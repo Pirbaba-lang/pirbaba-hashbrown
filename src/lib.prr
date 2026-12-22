@@ -251,7 +251,7 @@ kaj hb_alloc_arrays(st: songkhya, buckets: songkhya) -> bul {
     dhoro z: songkhya = hb_bset(ctrl, i, HB_EMPTY);
     i = i + 1;
   }
-  dhoro key_words: songkhya = buckets;
+  dhoro bodlano key_words: songkhya = buckets;
   jodi hb_is_str_kind(hb_w(st, 8)) { key_words = buckets * 2; }
   dhoro keys: songkhya = hb_buf(key_words);
   jodi keys == 0 { dhoro f: songkhya = mukto(ctrl); ferot mittha; }
@@ -384,7 +384,7 @@ kaj hb_rehash(st: songkhya, new_buckets: songkhya) -> bul {
     dhoro z: songkhya = hb_bset(ctrl, i, HB_EMPTY);
     i = i + 1;
   }
-  dhoro key_words: songkhya = new_buckets;
+  dhoro bodlano key_words: songkhya = new_buckets;
   jodi hb_is_str_kind(hb_w(st, 8)) { key_words = new_buckets * 2; }
   dhoro keys: songkhya = hb_buf(key_words);
   jodi keys == 0 { dhoro f: songkhya = mukto(ctrl); ferot mittha; }
