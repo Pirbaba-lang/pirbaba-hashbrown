@@ -22,7 +22,9 @@
 // hit (HB1...).
 //
 // Design: handle structs (one songkhya = address of a word
-// buffer), the pirbaba-clap / pirbaba-syn pattern. Copies of a
+// buffer), the pirbaba-clap / pirbaba-syn pattern. The generic
+// types expose `st` publicly (HB2: generic instantiation
+// loses gopon origin); do not touch it. Copies of a
 // handle alias the same table. Type names stay English (no
 // type alias in Pirbaba, clap CL1); Banglish + Bangla aliases
 // cover the main entry points (1:1:1 law, counts in README).
@@ -64,14 +66,14 @@ sthir HB_DELETED: songkhya = 128;
 sthir HB_GROUP: songkhya = 16;
 sthir HB_MIN_BUCKETS: songkhya = 16;
 
-kathamo HashMap<K, V> { gopon st: songkhya }
-kathamo HashSet<K> { gopon st: songkhya }
+kathamo HashMap<K, V> { st: songkhya }
+kathamo HashSet<K> { st: songkhya }
 kathamo StrHashMap { gopon st: songkhya }
 kathamo StrHashSet { gopon st: songkhya }
-kathamo Entry<K, V> { gopon st: songkhya }
+kathamo Entry<K, V> { st: songkhya }
 kathamo StrEntry { gopon st: songkhya }
-kathamo HashMapIter<K, V> { gopon st: songkhya }
-kathamo HashSetIter<K> { gopon st: songkhya }
+kathamo HashMapIter<K, V> { st: songkhya }
+kathamo HashSetIter<K> { st: songkhya }
 kathamo StrHashMapIter { gopon st: songkhya }
 kathamo StrHashSetIter { gopon st: songkhya }
 

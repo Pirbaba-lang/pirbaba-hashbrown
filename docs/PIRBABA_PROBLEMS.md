@@ -56,3 +56,25 @@ stay English), CL36 impl-method cap (lean std imports,
   associated form; associated `new`/`with_capacity`/...
   stay defined on the generic types for API shape but are
   not the supported consumer spelling until this resolves.
+
+## HB2 — Generic instantiation loses defining-file origin for gopon fields
+
+- Repro (Pirbaba 0.13.1, CI run 51140002075): library
+  defines `kathamo HashSet<K> { gopon st: songkhya }` and
+  `kaj hashset_notun<K>() -> HashSet<K> { ferot HashSet { st: ... }; }`;
+  a consumer calling `hashset_notun::<songkhya>()` fails:
+  `EN: private field: only the defining file may access it`
+  at an expanded-source location (`3289:45`, no file name).
+- Expected: LANGUAGE.md states inline/generic bodies keep
+  their defining file's origin, so the struct literal in
+  the generic constructor should be legal (the non-generic
+  equivalent, pirbaba-syn's `syn_error_notun`, works).
+- Actual: origin is lost on generic instantiation; the
+  error also lacks a usable source location.
+- Severity: medium (forces public handle fields on generic
+  types, weakening encapsulation for every generic library).
+- Workaround: `st` is a public field on the generic types
+  (HashMap/HashSet/Entry/HashMapIter/HashSetIter),
+  documented do-not-touch; non-generic Str* types keep
+  `gopon st`.
+- Agents: 3 triage.
