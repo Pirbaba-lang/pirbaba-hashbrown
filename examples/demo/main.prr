@@ -5,7 +5,19 @@ byabohar hashbrown;
 kaj mul() -> songkhya {
   dhoro bodlano map: HashMap<songkhya, songkhya> = hashmap_new::<songkhya, songkhya>();
   dhoro o: bikolpo<songkhya> = map.insert(1, 10);
-  dhoro q: songkhya = chhapao_line("probe1");
+  dhoro g: bikolpo<songkhya> = map.get(1);
+  dhoro c: bul = map.contains_key(1);
+  dhoro l: songkhya = map.len();
+  dhoro e: bul = map.is_empty();
+  dhoro cap: songkhya = map.capacity();
+  dhoro r: bul = map.reserve(10);
+  dhoro tr: bul = map.try_reserve(10);
+  dhoro b: songkhya = map.buckets();
+  dhoro hk: songkhya = map.hasher_kind();
+  dhoro rem: bikolpo<songkhya> = map.remove(1);
+  dhoro sh: songkhya = map.shrink_to_fit();
+  dhoro cl: songkhya = map.clear();
+  dhoro q: songkhya = chhapao_line("probe2");
   dhoro f: songkhya = map.free();
   ferot 0;
 }
