@@ -131,13 +131,11 @@ Alias counts (measured in src/lib.prr, Step 1): 108 English / 60 Banglish / 34 B
    `HashMap<String, V>`). Step 1 has that only inside `StrHashMap` /
    `StrHashSet` (lookup by string slice); the generic scalar map looks up
    by the key type itself.
-7. **Memory ownership / freeing.** No `Drop`-equivalent or explicit
-   free/dispose API is part of the Step 1 scope as specified; table
-   buffers (and owned string keys) follow the handle pattern of the
-   earlier Pirbaba dogfood libraries and are leaked unless the
-   coordinator's implementation adds a free path. Marked PARTIAL in the
-   engine table; long-running consumers that create many maps will grow
-   memory until this lands.
+7. **Memory ownership / freeing.** Explicit `free()` on every
+   map/set/entry/iterator type releases table buffers and owned
+   string keys (no `Drop`-equivalent; forgetting `free()` leaks,
+   double-free is unsupported, handle copies alias). Marked
+   PARTIAL vs upstream Drop.
 8. **Probing and group scan.** Upstream probes groups of 16 buckets with
    SSE2 on x86/x86_64, NEON on aarch64, LSX on loongarch64 (nightly), or
    a word-parallel generic group elsewhere, with quadratic probing
@@ -172,7 +170,7 @@ Alias counts (measured in src/lib.prr, Step 1): 108 English / 60 Banglish / 34 B
 | Engine | SIMD group impls: SSE2, NEON, LSX, generic word-parallel (`control/group/`) | MISSING | Needs Pirbaba SIMD/FFI story first. Later step. |
 | Engine | `BitMask` match iteration (`control/bitmask.rs`) | MISSING | Part of the SIMD group machinery. Later step. |
 | Engine | Allocation layout, `allocation_size` accounting | MISSING | No size reporting in Step 1. Step 2+. |
-| Engine | Drop / free of table buffer and owned keys | PARTIAL | No free API in Step 1 scope; buffers leaked (handle pattern). Step 2 priority. |
+| Engine | Drop / free of table buffer and owned keys | PARTIAL | Explicit `free()` releases buffers + owned keys; no Drop, forgetting leaks. |
 | Engine | Capacity-overflow / alloc-failure handling (`TryReserveError` path) | MISSING | No specified contract yet. Step: with `try_reserve`. |
 
 ### `HashMap` (`map.rs`, re-exported as `hashbrown::HashMap` and `hash_map::*`)
@@ -407,7 +405,7 @@ Everything marked MISSING or PARTIAL above, in plain terms:
   `FromIterator`, `Extend`, `IntoIterator`, iterator-protocol guarantees.
 - **No exact foldhash**: hash values, bucket placement, and iteration
   order differ from upstream; no random seeding by default.
-- **No free/Drop API** in scope: table buffers leak (deviation 7).
+- **No Drop**: explicit `free()` only (deviation 7).
 - **No macros and no feature flags.**
 
 ## Proposed Step 2+ ordering
@@ -417,8 +415,7 @@ is a gate: counted tests plus a differential check against real
 hashbrown for the newly covered rows, and this file updated in the same
 change.
 
-1. **Step 2 — finish the everyday map/set surface.** Free/dispose API
-   (stop the leak) · direct `get_mut` · `get_key_value(_mut)` ·
+1. **Step 2 — finish the everyday map/set surface.** Direct `get_mut` · `get_key_value(_mut)` ·
    `remove_entry` · `try_insert` + `OccupiedError` · entry completion
    (`or_insert_with(_key)`, `or_default`, `and_modify`, occupied/vacant
    method sets) · `drain`/`retain`/`extract_if` · `values_mut`/`iter_mut`
