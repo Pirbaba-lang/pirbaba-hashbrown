@@ -1,0 +1,15 @@
+pirbaba-hashbrown is an independent reimplementation of the
+behaviour and API shape of hashbrown (the SwissTable hash
+map), written in Pirbaba for dogfooding. No Rust source was
+copied. It is not affiliated with or endorsed by the
+hashbrown project or its authors.
+
+Upstream reference: hashbrown 0.17.2 by the rust-lang
+hashbrown contributors, https://github.com/rust-lang/hashbrown,
+MIT OR Apache-2.0. The SwissTable design originates with
+Google's SwissTable (Abseil); the default hasher here is
+FxHash-style (rustc-hash algorithm family), not upstream's
+foldhash.
+
+pirbaba-hashbrown itself is MIT OR Apache-2.0; see LICENSE
+and LICENSE-MIT.

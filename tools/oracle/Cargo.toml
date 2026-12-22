@@ -1,0 +1,11 @@
+[package]
+name = "hashbrown-oracle"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "hashbrown-oracle"
+path = "src/main.rs"
+
+[dependencies]
+hashbrown = "=0.17.2"

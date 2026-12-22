@@ -1,0 +1,59 @@
+byabohar alloc;
+byabohar io;
+byabohar string;
+byabohar hashbrown;
+// Consumer proof: downstream program using pirbaba-hashbrown
+// as a path dependency (word-count shape). Exact output is
+// asserted by scripts/run_tests.sh and the CI consumer job.
+kaj print_num(n: songkhya) -> songkhya {
+  dhoro bodlano x: songkhya = n;
+  jodi x == 0 { ferot chhapao("0"); }
+  jodi x < 0 {
+    dhoro m: songkhya = chhapao("-");
+    x = 0 - x;
+  }
+  dhoro bodlano rev: songkhya = 0;
+  dhoro bodlano digits: songkhya = 0;
+  jotokkhon x > 0 { rev = rev * 10 + (x % 10); digits = digits + 1; x = x / 10; }
+  dhoro bodlano out: nijlekha = nijlekha_notun();
+  dhoro a: songkhya = nijlekha_shuru(&bodlano out);
+  dhoro bodlano i: songkhya = 0;
+  jotokkhon i < digits {
+    dhoro ok: bul = bait_jog(&bodlano out, 48 + (rev % 10));
+    rev = rev / 10;
+    i = i + 1;
+  }
+  ferot nijlekha_chhapao(&out);
+}
+kaj bump(map: &bodlano StrHashMap, word: &lekha) -> songkhya {
+  dhoro bodlano e: StrEntry = map.entry(word);
+  dhoro cur: songkhya = e.or_insert(0);
+  dhoro old: bikolpo<songkhya> = e.insert(cur + 1);
+  dhoro f: songkhya = e.free();
+  ferot cur + 1;
+}
+kaj mul() -> songkhya {
+  dhoro bodlano counts: StrHashMap = str_hashmap_new();
+  dhoro a: songkhya = bump(&bodlano counts, "pirbaba");
+  dhoro b: songkhya = bump(&bodlano counts, "hashbrown");
+  dhoro c: songkhya = bump(&bodlano counts, "pirbaba");
+  dhoro d: songkhya = bump(&bodlano counts, "pirbaba");
+  dhoro bodlano seen: HashSet<songkhya> = hashset_notun();
+  dhoro s1: bul = seen.dhokao(42);
+  dhoro s2: bul = seen.ঢোকাও(42);
+  dhoro q1: songkhya = chhapao("consumer pirbaba=");
+  dhoro bodlano p: songkhya = 0;
+  milao counts.get("pirbaba") {
+    kichu(v) => { p = v; }
+    nei => { p = 0 - 1; }
+  }
+  dhoro q2: songkhya = print_num(p);
+  dhoro q3: songkhya = chhapao(" words=");
+  dhoro q4: songkhya = print_num(counts.len());
+  dhoro q5: songkhya = chhapao(" seen=");
+  dhoro q6: songkhya = print_num(seen.doirgho());
+  dhoro q7: songkhya = chhapao_line("");
+  dhoro f1: songkhya = counts.free();
+  dhoro f2: songkhya = seen.free();
+  ferot 0;
+}

@@ -1,0 +1,8 @@
+[package]
+name = "hashbrown-cases"
+version = "0.1.0"
+entry = "main.prr"
+output = "hashbrown-cases"
+
+[dependencies]
+hashbrown = { path = "../.." }

@@ -1,0 +1,118 @@
+byabohar alloc;
+byabohar io;
+byabohar string;
+byabohar hashbrown;
+// Demo: HashMap / HashSet / StrHashMap core ops, entry API,
+// iteration checksum (order unspecified), trilingual aliases.
+kaj print_num(n: songkhya) -> songkhya {
+  dhoro bodlano x: songkhya = n;
+  jodi x == 0 { ferot chhapao("0"); }
+  jodi x < 0 {
+    dhoro m: songkhya = chhapao("-");
+    x = 0 - x;
+  }
+  dhoro bodlano rev: songkhya = 0;
+  dhoro bodlano digits: songkhya = 0;
+  jotokkhon x > 0 { rev = rev * 10 + (x % 10); digits = digits + 1; x = x / 10; }
+  dhoro bodlano out: nijlekha = nijlekha_notun();
+  dhoro a: songkhya = nijlekha_shuru(&bodlano out);
+  dhoro bodlano i: songkhya = 0;
+  jotokkhon i < digits {
+    dhoro ok: bul = bait_jog(&bodlano out, 48 + (rev % 10));
+    rev = rev / 10;
+    i = i + 1;
+  }
+  ferot nijlekha_chhapao(&out);
+}
+kaj print_opt(o: bikolpo<songkhya>) -> songkhya {
+  milao o {
+    kichu(v) => { ferot print_num(v); }
+    nei => { ferot chhapao("-"); }
+  }
+}
+kaj print_bool(b: bul) -> songkhya {
+  jodi b { ferot chhapao("1"); }
+  ferot chhapao("0");
+}
+kaj mul() -> songkhya {
+  dhoro bodlano map: HashMap<songkhya, songkhya> = HashMap::new();
+  dhoro o1: bikolpo<songkhya> = map.insert(1, 10);
+  dhoro o2: bikolpo<songkhya> = map.insert(2, 20);
+  dhoro o3: bikolpo<songkhya> = map.insert(3, 30);
+  dhoro old: bikolpo<songkhya> = map.insert(2, 25);
+  dhoro q1: songkhya = chhapao("map len=");
+  dhoro q2: songkhya = print_num(map.len());
+  dhoro q3: songkhya = chhapao(" old=");
+  dhoro q4: songkhya = print_opt(old);
+  dhoro q5: songkhya = chhapao(" get2=");
+  dhoro q6: songkhya = print_opt(map.get(2));
+  dhoro q7: songkhya = chhapao(" has9=");
+  dhoro q8: songkhya = print_bool(map.contains_key(9));
+  dhoro rem: bikolpo<songkhya> = map.remove(1);
+  dhoro q9: songkhya = chhapao(" rem1=");
+  dhoro q10: songkhya = print_opt(rem);
+  dhoro q11: songkhya = chhapao(" len=");
+  dhoro q12: songkhya = print_num(map.len());
+  dhoro q13: songkhya = chhapao_line("");
+  // entry API: or_insert twice, second is a no-op
+  dhoro bodlano e1: Entry<songkhya, songkhya> = map.entry(5);
+  dhoro v1: songkhya = e1.or_insert(50);
+  dhoro bodlano e2: Entry<songkhya, songkhya> = map.entry(5);
+  dhoro v2: songkhya = e2.or_insert(99);
+  dhoro r1: songkhya = chhapao("entry v1=");
+  dhoro r2: songkhya = print_num(v1);
+  dhoro r3: songkhya = chhapao(" v2=");
+  dhoro r4: songkhya = print_num(v2);
+  dhoro r5: songkhya = chhapao(" occupied=");
+  dhoro r6: songkhya = print_bool(e2.is_occupied());
+  dhoro r7: songkhya = chhapao_line("");
+  // iteration checksum (order unspecified)
+  dhoro bodlano it: HashMapIter<songkhya, songkhya> = map.iter();
+  dhoro bodlano ksum: songkhya = 0;
+  dhoro bodlano vsum: songkhya = 0;
+  dhoro bodlano k: songkhya = 0;
+  dhoro bodlano v: songkhya = 0;
+  jotokkhon it.next_pair(&bodlano k, &bodlano v) {
+    ksum = ksum + k;
+    vsum = vsum + v;
+  }
+  dhoro s1: songkhya = chhapao("iter ksum=");
+  dhoro s2: songkhya = print_num(ksum);
+  dhoro s3: songkhya = chhapao(" vsum=");
+  dhoro s4: songkhya = print_num(vsum);
+  dhoro s5: songkhya = chhapao_line("");
+  // set
+  dhoro bodlano set: HashSet<songkhya> = HashSet::with_capacity(100);
+  dhoro n1: bul = set.insert(7);
+  dhoro n2: bul = set.insert(7);
+  dhoro n3: bul = set.insert(8);
+  dhoro t1: songkhya = chhapao("set len=");
+  dhoro t2: songkhya = print_num(set.len());
+  dhoro t3: songkhya = chhapao(" dup_new=");
+  dhoro t4: songkhya = print_bool(n2);
+  dhoro t5: songkhya = chhapao(" has8=");
+  dhoro t6: songkhya = print_bool(set.contains(8));
+  dhoro t7: songkhya = chhapao(" cap>=");
+  dhoro bodlano cap_ok: songkhya = 0;
+  jodi set.capacity() >= 100 { cap_ok = 1; }
+  dhoro t8: songkhya = print_num(cap_ok);
+  dhoro t9: songkhya = chhapao_line("");
+  // string map + Banglish/Bangla aliases
+  dhoro bodlano sm: StrHashMap = StrHashMap::new();
+  dhoro so1: bikolpo<songkhya> = sm.dhokao("apple", 3);
+  dhoro so2: bikolpo<songkhya> = sm.ঢোকাও("banana", 6);
+  dhoro so3: bikolpo<songkhya> = sm.insert("apple", 4);
+  dhoro u1: songkhya = chhapao("str len=");
+  dhoro u2: songkhya = print_num(sm.doirgho());
+  dhoro u3: songkhya = chhapao(" apple=");
+  dhoro u4: songkhya = print_opt(sm.pao("apple"));
+  dhoro u5: songkhya = chhapao(" banana=");
+  dhoro u6: songkhya = print_opt(sm.পাও("banana"));
+  dhoro u7: songkhya = chhapao(" cherry=");
+  dhoro u8: songkhya = print_opt(sm.get("cherry"));
+  dhoro u9: songkhya = chhapao_line("");
+  dhoro f1: songkhya = map.free();
+  dhoro f2: songkhya = set.free();
+  dhoro f3: songkhya = sm.free();
+  ferot 0;
+}

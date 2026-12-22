@@ -1,0 +1,119 @@
+# pirbaba-hashbrown
+
+A clone of [hashbrown](https://github.com/rust-lang/hashbrown)
+(the SwissTable hash map, v0.17.2) written in
+[Pirbaba](https://github.com/Pirbaba-lang/pirbaba-lang).
+Independent reimplementation for Pirbaba dogfooding;
+behaviour / API-shape copy with attribution, no Rust source
+copied, not affiliated with the hashbrown project. Every
+compiler/std problem hit is logged in
+[docs/PIRBABA_PROBLEMS.md](docs/PIRBABA_PROBLEMS.md) and
+forwarded to the Pirbaba creator chat.
+
+**Status: Step 1 (package 0.1.0, requires Pirbaba >= 0.13.1)
+— core only.** Own open-addressing table with SwissTable-
+spirit control bytes (7-bit h2 tag, EMPTY/DELETED), 16-wide
+group probing (scalar scan; SIMD probing is a later step),
+growth + rehash, tombstone deletion with same-size cleanup
+rehash, 7/8 load factor, `reserve`/`with_capacity`.
+`HashMap<K, V>` / `HashSet<K>` generic over scalar
+(word-sized) K/V, `StrHashMap` / `StrHashSet` for string
+keys, entry API, iteration (order unspecified), FxHash-style
+default hasher with kind+seed selection. This is not full
+hashbrown parity: no `HashTable`, raw entry, rayon, serde,
+allocator API, set operations, drain/retain, or SIMD yet —
+see [docs/PARITY.md](docs/PARITY.md) for the honest
+have/partial/missing matrix and [docs/API.md](docs/API.md)
+for the API reference.
+
+Verification is CI-only (GitHub Actions): in-binary counted
+cases, demo + consumer exact-output checks, a clean-HOME
+consumer proof, and a differential job against real
+hashbrown 0.17.2 — 5 seeded operation sequences, 18,000 ops
+(insert/get/contains/remove/len/clear/iterate-checksum over
+int map, string map, and set), transcripts compared
+byte-for-byte, allowlist 0. Iteration order and hash values
+are never compared (both differ by design).
+
+## Usage
+
+```pirbaba
+byabohar alloc;
+byabohar io;
+byabohar string;
+byabohar hashbrown;
+
+kaj mul() -> songkhya {
+  dhoro bodlano map: HashMap<songkhya, songkhya> = HashMap::new();
+  dhoro old: bikolpo<songkhya> = map.insert(1, 10);
+  dhoro bodlano e: Entry<songkhya, songkhya> = map.entry(2);
+  dhoro v: songkhya = e.or_insert(20);
+  milao map.get(1) {
+    kichu(x) => { dhoro q: songkhya = chhapao_line("found"); }
+    nei => { dhoro q: songkhya = chhapao_line("missing"); }
+  }
+  dhoro bodlano words: StrHashMap = StrHashMap::new();
+  dhoro o: bikolpo<songkhya> = words.insert("pirbaba", 1);
+  dhoro f1: songkhya = map.free();
+  dhoro f2: songkhya = words.free();
+  ferot 0;
+}
+```
+
+As a dependency (path form, as in `examples/consumer`):
+
+```toml
+[dependencies]
+hashbrown = { path = "../.." }
+```
+
+Import lean std modules (`alloc`/`io`/`string`), not full
+`std` — the impl-method cap (clap CL36) makes lean imports
+the supported shape for Pirbaba libraries. This library
+itself imports only `alloc` + `string`.
+
+## Trilingual API (1:1:1 law, measured)
+
+Type names stay English (Pirbaba has no type alias, clap
+CL1). Method counts in `src/lib.prr`, Step 1: **108 English,
+60 Banglish, 34 Bangla** impl methods, plus public free
+functions **6 English / 6 Banglish / 6 Bangla** (constructors
++ hash functions) and hasher-kind constants 3/3/3. Core ops
+(insert/get/contains/remove/len/is_empty/clear/capacity)
+are trilingual on every map/set type; Bangla coverage of
+constructors-as-methods, reserve, entry, and iteration is
+thinner — partial 1:1:1, counted honestly, completion is a
+later-step item (method-cap budget permitting).
+
+```pirbaba
+dhoro o1: bikolpo<songkhya> = map.dhokao(1, 10);   // Banglish
+dhoro o2: bikolpo<songkhya> = map.ঢোকাও(2, 20);    // Bangla
+dhoro v: bikolpo<songkhya> = map.pao(1);
+dhoro w: bikolpo<songkhya> = map.পাও(2);
+```
+
+## Design notes
+
+- Handle structs (one `songkhya` = address of a word
+  buffer), the pirbaba-clap / pirbaba-syn pattern. Handle
+  copies alias the same table; call `free()` once.
+- The table is this repo's own — it does not wrap the std
+  `Map`. Dogfooding the language on a real data structure
+  is the point.
+- Default hasher is FxHash-style (rotate-xor-multiply),
+  not upstream's foldhash: hash values and iteration order
+  are not compatible with upstream. `with_hasher(kind,
+  seed)` selects FX / splitmix64 / simple (identity/FNV).
+- `capacity()` = `buckets*7/8 - tombstones`; exact values
+  may differ from upstream for the same op sequence.
+- Allocation failure: insert returns `nei` / set insert
+  returns `mittha` and the table is unchanged (upstream
+  panics; Step 1 shape, see PARITY).
+- Single-threaded use; mutating a map while iterating it
+  or while holding an `Entry` is unsupported (upstream
+  forbids both by borrow).
+
+## License
+
+MIT OR Apache-2.0, same as upstream. See `LICENSE`
+(Apache-2.0), `LICENSE-MIT`, and `NOTICE`.

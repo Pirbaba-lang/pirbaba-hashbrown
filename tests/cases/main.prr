@@ -1,0 +1,433 @@
+byabohar alloc;
+byabohar io;
+byabohar string;
+byabohar hashbrown;
+// In-binary cases for pirbaba-hashbrown Step 1. Prints
+// PASS n/n, exit 0 only when every case passes.
+kaj print_num(n: songkhya) -> songkhya {
+  dhoro bodlano x: songkhya = n;
+  jodi x == 0 { ferot chhapao("0"); }
+  jodi x < 0 {
+    dhoro m: songkhya = chhapao("-");
+    x = 0 - x;
+  }
+  dhoro bodlano rev: songkhya = 0;
+  dhoro bodlano digits: songkhya = 0;
+  jotokkhon x > 0 { rev = rev * 10 + (x % 10); digits = digits + 1; x = x / 10; }
+  dhoro bodlano out: nijlekha = nijlekha_notun();
+  dhoro a: songkhya = nijlekha_shuru(&bodlano out);
+  dhoro bodlano i: songkhya = 0;
+  jotokkhon i < digits {
+    dhoro ok: bul = bait_jog(&bodlano out, 48 + (rev % 10));
+    rev = rev / 10;
+    i = i + 1;
+  }
+  ferot nijlekha_chhapao(&out);
+}
+kaj eq_num(name: &lekha, got: songkhya, want: songkhya) -> songkhya {
+  jodi got == want { ferot 1; }
+  dhoro a: songkhya = chhapao("FAIL ");
+  dhoro b: songkhya = chhapao(name);
+  dhoro c: songkhya = chhapao(" got=");
+  dhoro d: songkhya = print_num(got);
+  dhoro e: songkhya = chhapao(" want=");
+  dhoro f: songkhya = print_num(want);
+  dhoro g: songkhya = chhapao_line("");
+  ferot 0;
+}
+kaj eq_bool(name: &lekha, got: bul, want: bul) -> songkhya {
+  jodi got == want { ferot 1; }
+  dhoro a: songkhya = chhapao("FAIL ");
+  dhoro b: songkhya = chhapao_line(name);
+  ferot 0;
+}
+kaj eq_opt(name: &lekha, got: bikolpo<songkhya>, want: songkhya, has: bul) -> songkhya {
+  milao got {
+    kichu(v) => {
+      jodi has == mittha {
+        dhoro a: songkhya = chhapao("FAIL ");
+        dhoro b: songkhya = chhapao_line(name);
+        ferot 0;
+      }
+      ferot eq_num(name, v, want);
+    }
+    nei => {
+      jodi has {
+        dhoro a: songkhya = chhapao("FAIL ");
+        dhoro b: songkhya = chhapao_line(name);
+        ferot 0;
+      }
+      ferot 1;
+    }
+  }
+}
+kaj mul() -> songkhya {
+  dhoro bodlano pass: songkhya = 0;
+  dhoro bodlano total: songkhya = 0;
+  // ---- empty map ----
+  dhoro bodlano m: HashMap<songkhya, songkhya> = HashMap::new();
+  total = total + 1; pass = pass + eq_num("empty len", m.len(), 0);
+  total = total + 1; pass = pass + eq_bool("empty is_empty", m.is_empty(), sotto);
+  total = total + 1; pass = pass + eq_opt("empty get", m.get(1), 0, mittha);
+  total = total + 1; pass = pass + eq_bool("empty contains", m.contains_key(1), mittha);
+  total = total + 1; pass = pass + eq_opt("empty remove", m.remove(1), 0, mittha);
+  total = total + 1; pass = pass + eq_num("empty capacity", m.capacity(), 0);
+  total = total + 1; pass = pass + eq_num("empty buckets", m.buckets(), 0);
+  // ---- basic insert/get/replace/remove ----
+  total = total + 1; pass = pass + eq_opt("insert new old", m.insert(10, 100), 0, mittha);
+  total = total + 1; pass = pass + eq_opt("insert second old", m.insert(20, 200), 0, mittha);
+  total = total + 1; pass = pass + eq_num("len 2", m.len(), 2);
+  total = total + 1; pass = pass + eq_opt("get 10", m.get(10), 100, sotto);
+  total = total + 1; pass = pass + eq_opt("replace old", m.insert(10, 101), 100, sotto);
+  total = total + 1; pass = pass + eq_opt("get replaced", m.get(10), 101, sotto);
+  total = total + 1; pass = pass + eq_num("len still 2", m.len(), 2);
+  total = total + 1; pass = pass + eq_bool("contains 20", m.contains_key(20), sotto);
+  total = total + 1; pass = pass + eq_opt("remove 10", m.remove(10), 101, sotto);
+  total = total + 1; pass = pass + eq_opt("get removed", m.get(10), 0, mittha);
+  total = total + 1; pass = pass + eq_opt("remove again", m.remove(10), 0, mittha);
+  total = total + 1; pass = pass + eq_opt("reinsert after tombstone", m.insert(10, 102), 0, mittha);
+  total = total + 1; pass = pass + eq_opt("get reinserted", m.get(10), 102, sotto);
+  total = total + 1; pass = pass + eq_opt("get survivor", m.get(20), 200, sotto);
+  // negative / zero / large keys
+  dhoro z1: bikolpo<songkhya> = m.insert(0, 7);
+  dhoro z2: bikolpo<songkhya> = m.insert(0 - 5, 8);
+  dhoro z3: bikolpo<songkhya> = m.insert(9223372036854775807, 9);
+  dhoro z4: bikolpo<songkhya> = m.insert(0 - 9223372036854775807, 11);
+  total = total + 1; pass = pass + eq_opt("zero key", m.get(0), 7, sotto);
+  total = total + 1; pass = pass + eq_opt("negative key", m.get(0 - 5), 8, sotto);
+  total = total + 1; pass = pass + eq_opt("max key", m.get(9223372036854775807), 9, sotto);
+  total = total + 1; pass = pass + eq_opt("min-ish key", m.get(0 - 9223372036854775807), 11, sotto);
+  dhoro mf: songkhya = m.free();
+  // ---- growth: 10000 inserts, verify, remove half, clear ----
+  dhoro bodlano g: HashMap<songkhya, songkhya> = HashMap::new();
+  dhoro bodlano i: songkhya = 0;
+  jotokkhon i < 10000 {
+    dhoro o: bikolpo<songkhya> = g.insert(i, i * 3 + 1);
+    i = i + 1;
+  }
+  total = total + 1; pass = pass + eq_num("growth len", g.len(), 10000);
+  dhoro bodlano bad: songkhya = 0;
+  i = 0;
+  jotokkhon i < 10000 {
+    milao g.get(i) {
+      kichu(v) => { jodi v != i * 3 + 1 { bad = bad + 1; } }
+      nei => { bad = bad + 1; }
+    }
+    i = i + 1;
+  }
+  total = total + 1; pass = pass + eq_num("growth verify bad", bad, 0);
+  dhoro bodlano cap_ok: songkhya = 0;
+  jodi g.capacity() >= 10000 { cap_ok = 1; }
+  total = total + 1; pass = pass + eq_num("growth capacity", cap_ok, 1);
+  i = 0;
+  jotokkhon i < 10000 {
+    jodi i % 2 == 0 { dhoro o: bikolpo<songkhya> = g.remove(i); }
+    i = i + 1;
+  }
+  total = total + 1; pass = pass + eq_num("after remove half len", g.len(), 5000);
+  bad = 0;
+  i = 0;
+  jotokkhon i < 10000 {
+    jodi i % 2 == 0 {
+      jodi g.contains_key(i) { bad = bad + 1; }
+    } nahole {
+      milao g.get(i) {
+        kichu(v) => { jodi v != i * 3 + 1 { bad = bad + 1; } }
+        nei => { bad = bad + 1; }
+      }
+    }
+    i = i + 1;
+  }
+  total = total + 1; pass = pass + eq_num("remove half verify bad", bad, 0);
+  // iteration checksum over survivors: odd i in [0,10000)
+  dhoro bodlano it: HashMapIter<songkhya, songkhya> = g.iter();
+  dhoro bodlano count: songkhya = 0;
+  dhoro bodlano ksum: songkhya = 0;
+  dhoro bodlano vsum: songkhya = 0;
+  dhoro bodlano kk: songkhya = 0;
+  dhoro bodlano vv: songkhya = 0;
+  jotokkhon it.next_pair(&bodlano kk, &bodlano vv) {
+    count = count + 1;
+    ksum = ksum + kk;
+    vsum = vsum + vv;
+  }
+  total = total + 1; pass = pass + eq_num("iter count", count, 5000);
+  total = total + 1; pass = pass + eq_num("iter ksum", ksum, 25000000);
+  total = total + 1; pass = pass + eq_num("iter vsum", vsum, 75005000);
+  dhoro itf: songkhya = it.free();
+  // keys / values iterators
+  dhoro bodlano kit: HashMapIter<songkhya, songkhya> = g.keys();
+  dhoro bodlano kcount: songkhya = 0;
+  dhoro bodlano ksum2: songkhya = 0;
+  dhoro bodlano done: songkhya = 0;
+  jotokkhon done == 0 {
+    milao kit.next_key() {
+      kichu(k) => { kcount = kcount + 1; ksum2 = ksum2 + k; }
+      nei => { done = 1; }
+    }
+  }
+  total = total + 1; pass = pass + eq_num("keys count", kcount, 5000);
+  total = total + 1; pass = pass + eq_num("keys ksum", ksum2, 25000000);
+  dhoro bodlano vit: HashMapIter<songkhya, songkhya> = g.values();
+  dhoro bodlano vcount: songkhya = 0;
+  done = 0;
+  jotokkhon done == 0 {
+    milao vit.next_value() {
+      kichu(v) => { vcount = vcount + 1; }
+      nei => { done = 1; }
+    }
+  }
+  total = total + 1; pass = pass + eq_num("values count", vcount, 5000);
+  // shrink + clear + reuse
+  dhoro buckets_before: songkhya = g.buckets();
+  dhoro sh: songkhya = g.shrink_to_fit();
+  dhoro bodlano shrunk: songkhya = 0;
+  jodi g.buckets() < buckets_before { shrunk = 1; }
+  total = total + 1; pass = pass + eq_num("shrink buckets", shrunk, 1);
+  total = total + 1; pass = pass + eq_opt("get after shrink", g.get(9999), 29998, sotto);
+  dhoro cl: songkhya = g.clear();
+  total = total + 1; pass = pass + eq_num("clear len", g.len(), 0);
+  total = total + 1; pass = pass + eq_bool("clear is_empty", g.is_empty(), sotto);
+  dhoro re: bikolpo<songkhya> = g.insert(1, 2);
+  total = total + 1; pass = pass + eq_opt("reuse after clear", g.get(1), 2, sotto);
+  dhoro gf: songkhya = g.free();
+  // ---- with_capacity / reserve ----
+  dhoro bodlano wc: HashMap<songkhya, songkhya> = HashMap::with_capacity(1000);
+  dhoro bodlano wc_ok: songkhya = 0;
+  jodi wc.capacity() >= 1000 { wc_ok = 1; }
+  total = total + 1; pass = pass + eq_num("with_capacity 1000", wc_ok, 1);
+  total = total + 1; pass = pass + eq_num("with_capacity len", wc.len(), 0);
+  dhoro bodlano wc2: HashMap<songkhya, songkhya> = HashMap::with_capacity(0);
+  total = total + 1; pass = pass + eq_num("with_capacity 0 buckets", wc2.buckets(), 0);
+  total = total + 1; pass = pass + eq_bool("reserve ok", wc.reserve(5000), sotto);
+  dhoro bodlano res_ok: songkhya = 0;
+  jodi wc.capacity() >= 5000 { res_ok = 1; }
+  total = total + 1; pass = pass + eq_num("reserve capacity", res_ok, 1);
+  total = total + 1; pass = pass + eq_bool("try_reserve ok", wc.try_reserve(10), sotto);
+  dhoro wcf: songkhya = wc.free();
+  dhoro wc2f: songkhya = wc2.free();
+  // ---- entry API ----
+  dhoro bodlano em: HashMap<songkhya, songkhya> = HashMap::new();
+  dhoro bodlano e1: Entry<songkhya, songkhya> = em.entry(42);
+  total = total + 1; pass = pass + eq_bool("entry vacant", e1.is_vacant(), sotto);
+  total = total + 1; pass = pass + eq_bool("entry not occupied", e1.is_occupied(), mittha);
+  total = total + 1; pass = pass + eq_num("entry key", e1.key(), 42);
+  total = total + 1; pass = pass + eq_num("entry or_insert new", e1.or_insert(7), 7);
+  dhoro bodlano e2: Entry<songkhya, songkhya> = em.entry(42);
+  total = total + 1; pass = pass + eq_bool("entry occupied", e2.is_occupied(), sotto);
+  total = total + 1; pass = pass + eq_num("entry or_insert existing", e2.or_insert(9), 7);
+  total = total + 1; pass = pass + eq_opt("entry get", e2.get(), 7, sotto);
+  total = total + 1; pass = pass + eq_opt("entry insert old", e2.insert(8), 7, sotto);
+  total = total + 1; pass = pass + eq_opt("entry remove", e2.remove(), 8, sotto);
+  total = total + 1; pass = pass + eq_num("entry map len", em.len(), 0);
+  dhoro emf: songkhya = em.free();
+  // ---- generic bool key/value ----
+  dhoro bodlano bm: HashMap<bul, songkhya> = HashMap::new();
+  dhoro bo1: bikolpo<songkhya> = bm.insert(sotto, 1);
+  dhoro bo2: bikolpo<songkhya> = bm.insert(mittha, 2);
+  total = total + 1; pass = pass + eq_opt("bool key true", bm.get(sotto), 1, sotto);
+  total = total + 1; pass = pass + eq_opt("bool key false", bm.get(mittha), 2, sotto);
+  dhoro bodlano bv: HashMap<songkhya, bul> = HashMap::new();
+  dhoro bvo: bikolpo<bul> = bv.insert(3, sotto);
+  dhoro bodlano bv_got: songkhya = 0;
+  milao bv.get(3) {
+    kichu(v) => { jodi v { bv_got = 1; } }
+    nei => { bv_got = 0 - 1; }
+  }
+  total = total + 1; pass = pass + eq_num("bool value", bv_got, 1);
+  dhoro bmf: songkhya = bm.free();
+  dhoro bvf: songkhya = bv.free();
+  // ---- HashSet ----
+  dhoro bodlano set: HashSet<songkhya> = HashSet::new();
+  total = total + 1; pass = pass + eq_bool("set insert new", set.insert(5), sotto);
+  total = total + 1; pass = pass + eq_bool("set insert dup", set.insert(5), mittha);
+  total = total + 1; pass = pass + eq_num("set len", set.len(), 1);
+  total = total + 1; pass = pass + eq_bool("set contains", set.contains(5), sotto);
+  total = total + 1; pass = pass + eq_bool("set not contains", set.contains(6), mittha);
+  i = 0;
+  jotokkhon i < 2000 {
+    dhoro n: bul = set.insert(i);
+    i = i + 1;
+  }
+  total = total + 1; pass = pass + eq_num("set growth len", set.len(), 2000);
+  dhoro bodlano sit: HashSetIter<songkhya> = set.iter();
+  dhoro bodlano scount: songkhya = 0;
+  dhoro bodlano ssum: songkhya = 0;
+  done = 0;
+  jotokkhon done == 0 {
+    milao sit.next() {
+      kichu(v) => { scount = scount + 1; ssum = ssum + v; }
+      nei => { done = 1; }
+    }
+  }
+  total = total + 1; pass = pass + eq_num("set iter count", scount, 2000);
+  total = total + 1; pass = pass + eq_num("set iter sum", ssum, 1999000);
+  total = total + 1; pass = pass + eq_bool("set remove", set.remove(5), sotto);
+  total = total + 1; pass = pass + eq_bool("set remove again", set.remove(5), mittha);
+  dhoro scl: songkhya = set.clear();
+  total = total + 1; pass = pass + eq_bool("set clear empty", set.is_empty(), sotto);
+  dhoro setf: songkhya = set.free();
+  // ---- StrHashMap ----
+  dhoro bodlano sm: StrHashMap = StrHashMap::new();
+  total = total + 1; pass = pass + eq_opt("str insert old", sm.insert("apple", 3), 0, mittha);
+  total = total + 1; pass = pass + eq_opt("str insert2 old", sm.insert("banana", 6), 0, mittha);
+  total = total + 1; pass = pass + eq_opt("str get", sm.get("apple"), 3, sotto);
+  total = total + 1; pass = pass + eq_opt("str replace old", sm.insert("apple", 4), 3, sotto);
+  total = total + 1; pass = pass + eq_bool("str contains", sm.contains_key("banana"), sotto);
+  total = total + 1; pass = pass + eq_bool("str not contains", sm.contains_key("cherry"), mittha);
+  total = total + 1; pass = pass + eq_opt("str empty key insert", sm.insert("", 1), 0, mittha);
+  total = total + 1; pass = pass + eq_opt("str empty key get", sm.get(""), 1, sotto);
+  total = total + 1; pass = pass + eq_opt("str bangla key", sm.insert("ঢাকা", 10), 0, mittha);
+  total = total + 1; pass = pass + eq_opt("str bangla get", sm.get("ঢাকা"), 10, sotto);
+  total = total + 1; pass = pass + eq_num("str len", sm.len(), 4);
+  total = total + 1; pass = pass + eq_opt("str remove", sm.remove("banana"), 6, sotto);
+  total = total + 1; pass = pass + eq_opt("str get removed", sm.get("banana"), 0, mittha);
+  // str iteration checksum: keys apple(4) ""(1) ঢাকা(10)
+  dhoro bodlano smit: StrHashMapIter = sm.iter();
+  dhoro bodlano smcount: songkhya = 0;
+  dhoro bodlano smvsum: songkhya = 0;
+  dhoro bodlano smksum: songkhya = 0;
+  dhoro bodlano kout: nijlekha = nijlekha_notun();
+  dhoro ka: songkhya = nijlekha_shuru(&bodlano kout);
+  dhoro bodlano vout: songkhya = 0;
+  dhoro bodlano more: bul = sotto;
+  jotokkhon more {
+    dhoro kc: songkhya = nijlekha_khali(&bodlano kout);
+    more = smit.next_pair(&bodlano kout, &bodlano vout);
+    jodi more {
+      smcount = smcount + 1;
+      smvsum = smvsum + vout;
+      smksum = smksum + nijlekha_doirgho(&kout);
+    }
+  }
+  total = total + 1; pass = pass + eq_num("str iter count", smcount, 3);
+  total = total + 1; pass = pass + eq_num("str iter vsum", smvsum, 15);
+  // key byte lengths: "apple"=5, ""=0, "ঢাকা"=12 bytes UTF-8
+  total = total + 1; pass = pass + eq_num("str iter key bytes", smksum, 17);
+  dhoro smf: songkhya = sm.free();
+  // str entry
+  dhoro bodlano sem: StrHashMap = StrHashMap::new();
+  dhoro bodlano se1: StrEntry = sem.entry("word");
+  total = total + 1; pass = pass + eq_bool("str entry vacant", se1.is_vacant(), sotto);
+  total = total + 1; pass = pass + eq_num("str entry or_insert", se1.or_insert(1), 1);
+  dhoro bodlano se2: StrEntry = sem.entry("word");
+  total = total + 1; pass = pass + eq_num("str entry or_insert existing", se2.or_insert(2), 1);
+  dhoro sef1: songkhya = se1.free();
+  dhoro sef2: songkhya = se2.free();
+  dhoro semf: songkhya = sem.free();
+  // ---- StrHashSet ----
+  dhoro bodlano ss: StrHashSet = StrHashSet::new();
+  total = total + 1; pass = pass + eq_bool("strset insert", ss.insert("a"), sotto);
+  total = total + 1; pass = pass + eq_bool("strset dup", ss.insert("a"), mittha);
+  total = total + 1; pass = pass + eq_bool("strset contains", ss.contains("a"), sotto);
+  total = total + 1; pass = pass + eq_bool("strset remove", ss.remove("a"), sotto);
+  total = total + 1; pass = pass + eq_bool("strset gone", ss.contains("a"), mittha);
+  dhoro ssf: songkhya = ss.free();
+  // ---- hasher kinds ----
+  dhoro bodlano hm1: HashMap<songkhya, songkhya> = HashMap::with_hasher(HASHER_SPLITMIX, 12345);
+  dhoro bodlano hm2: HashMap<songkhya, songkhya> = HashMap::with_hasher(HASHER_SIMPLE, 0);
+  i = 0;
+  jotokkhon i < 1000 {
+    dhoro o1: bikolpo<songkhya> = hm1.insert(i, i + 1);
+    dhoro o2: bikolpo<songkhya> = hm2.insert(i * 16, i + 2);
+    i = i + 1;
+  }
+  bad = 0;
+  i = 0;
+  jotokkhon i < 1000 {
+    milao hm1.get(i) {
+      kichu(v) => { jodi v != i + 1 { bad = bad + 1; } }
+      nei => { bad = bad + 1; }
+    }
+    milao hm2.get(i * 16) {
+      kichu(v) => { jodi v != i + 2 { bad = bad + 1; } }
+      nei => { bad = bad + 1; }
+    }
+    i = i + 1;
+  }
+  total = total + 1; pass = pass + eq_num("hasher kinds verify bad", bad, 0);
+  total = total + 1; pass = pass + eq_num("hasher kind stored", hm1.hasher_kind(), HASHER_SPLITMIX);
+  dhoro hm1f: songkhya = hm1.free();
+  dhoro hm2f: songkhya = hm2.free();
+  // hash functions: deterministic, seed-sensitive
+  total = total + 1; pass = pass + eq_num("hash deterministic", hashbrown_hash_i64(0, 42), hashbrown_hash_i64(0, 42));
+  dhoro bodlano seed_diff: songkhya = 0;
+  jodi hashbrown_hash_i64(0, 42) != hashbrown_hash_i64(1, 42) { seed_diff = 1; }
+  total = total + 1; pass = pass + eq_num("hash seed differs", seed_diff, 1);
+  total = total + 1; pass = pass + eq_num("hash str deterministic", hashbrown_hash_str(0, "pirbaba"), hashbrown_hash_str(0, "pirbaba"));
+  dhoro bodlano str_diff: songkhya = 0;
+  jodi hashbrown_hash_str(0, "pirbaba") != hashbrown_hash_str(0, "pirbabaa") { str_diff = 1; }
+  total = total + 1; pass = pass + eq_num("hash str differs", str_diff, 1);
+  // ---- tombstone churn ----
+  dhoro bodlano churn: HashMap<songkhya, songkhya> = HashMap::with_capacity(64);
+  i = 0;
+  jotokkhon i < 500 {
+    dhoro o: bikolpo<songkhya> = churn.insert(i, i);
+    i = i + 1;
+  }
+  i = 0;
+  jotokkhon i < 490 {
+    dhoro o: bikolpo<songkhya> = churn.remove(i);
+    i = i + 1;
+  }
+  i = 0;
+  jotokkhon i < 500 {
+    dhoro o: bikolpo<songkhya> = churn.insert(10000 + i, i);
+    i = i + 1;
+  }
+  total = total + 1; pass = pass + eq_num("churn len", churn.len(), 510);
+  bad = 0;
+  i = 490;
+  jotokkhon i < 500 {
+    milao churn.get(i) {
+      kichu(v) => { jodi v != i { bad = bad + 1; } }
+      nei => { bad = bad + 1; }
+    }
+    i = i + 1;
+  }
+  i = 0;
+  jotokkhon i < 500 {
+    milao churn.get(10000 + i) {
+      kichu(v) => { jodi v != i { bad = bad + 1; } }
+      nei => { bad = bad + 1; }
+    }
+    jodi churn.contains_key(i) { jodi i < 490 { bad = bad + 1; } }
+    i = i + 1;
+  }
+  total = total + 1; pass = pass + eq_num("churn verify bad", bad, 0);
+  dhoro churnf: songkhya = churn.free();
+  // ---- trilingual aliases ----
+  dhoro bodlano am: HashMap<songkhya, songkhya> = hashmap_notun();
+  dhoro ao: bikolpo<songkhya> = am.dhokao(1, 10);
+  dhoro ao2: bikolpo<songkhya> = am.ঢোকাও(2, 20);
+  total = total + 1; pass = pass + eq_opt("banglish pao", am.pao(1), 10, sotto);
+  total = total + 1; pass = pass + eq_opt("bangla pao", am.পাও(2), 20, sotto);
+  total = total + 1; pass = pass + eq_num("banglish doirgho", am.doirgho(), 2);
+  total = total + 1; pass = pass + eq_num("bangla doirgho", am.দৈর্ঘ্য(), 2);
+  total = total + 1; pass = pass + eq_bool("banglish chabi_ache", am.chabi_ache(1), sotto);
+  total = total + 1; pass = pass + eq_bool("bangla chabi ache", am.চাবি_আছে(2), sotto);
+  dhoro bodlano asm: StrHashMap = লেখা_হ্যাশম্যাপ_নতুন();
+  dhoro aso: bikolpo<songkhya> = asm.dhokao("x", 1);
+  total = total + 1; pass = pass + eq_opt("str bangla pao", asm.পাও("x"), 1, sotto);
+  dhoro bodlano aset: HashSet<songkhya> = হ্যাশসেট_নতুন();
+  total = total + 1; pass = pass + eq_bool("set bangla dhokao", aset.ঢোকাও(3), sotto);
+  total = total + 1; pass = pass + eq_bool("set banglish ache", aset.ache(3), sotto);
+  dhoro amf: songkhya = am.mukto_koro();
+  dhoro asmf: songkhya = asm.free();
+  dhoro asetf: songkhya = aset.free();
+  // ---- verdict ----
+  jodi pass == total {
+    dhoro a: songkhya = chhapao("PASS ");
+    dhoro b: songkhya = print_num(pass);
+    dhoro c: songkhya = chhapao("/");
+    dhoro d: songkhya = print_num(total);
+    dhoro e: songkhya = chhapao_line("");
+    ferot 0;
+  }
+  dhoro a: songkhya = chhapao("FAIL ");
+  dhoro b: songkhya = print_num(pass);
+  dhoro c: songkhya = chhapao("/");
+  dhoro d: songkhya = print_num(total);
+  dhoro e: songkhya = chhapao_line("");
+  ferot 1;
+}

@@ -1,0 +1,10 @@
+vendor/
+pirbaba.lock
+.pirbaba-cache/
+.pirbaba-prebuilt-objs/
+examples/demo/demo
+examples/consumer/consumer
+tests/cases/hashbrown-cases
+tools/dump/hashbrown-dump
+tools/oracle/target/
+tools/oracle/Cargo.lock
