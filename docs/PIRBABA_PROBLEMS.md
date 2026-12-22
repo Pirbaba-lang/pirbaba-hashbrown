@@ -44,3 +44,15 @@ stay English), CL36 impl-method cap (lean std imports,
   (return-type context), but consumers are steered to the
   turbofish free forms in README/API.
 - Agents: 3 triage (diagnostic hint at minimum).
+- Update (CI run 51139768214): with turbofish at the call
+  site, instantiation then failed inside the library:
+  `kaj hashset_notun<K>() -> HashSet<K> { ferot HashSet::new(); }`
+  gives `EN: trait/impl/method error` at `HashSet::new()`.
+  So an associated-function call on a generic type inside
+  a generic function does not resolve on 0.13.1 (the
+  non-generic `StrHashMap::new()` shape works). Workaround
+  extended: free constructors build the handle directly
+  (`HashSet { st: hb_table_new(...) }`) and never call the
+  associated form; associated `new`/`with_capacity`/...
+  stay defined on the generic types for API shape but are
+  not the supported consumer spelling until this resolves.
