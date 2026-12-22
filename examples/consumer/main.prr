@@ -38,7 +38,7 @@ kaj mul() -> songkhya {
   dhoro b: songkhya = bump(&bodlano counts, "hashbrown");
   dhoro c: songkhya = bump(&bodlano counts, "pirbaba");
   dhoro d: songkhya = bump(&bodlano counts, "pirbaba");
-  dhoro bodlano seen: HashSet<songkhya> = hashset_notun();
+  dhoro bodlano seen: HashSet<songkhya> = hashset_notun::<songkhya>();
   dhoro s1: bul = seen.dhokao(42);
   dhoro s2: bul = seen.ঢোকাও(42);
   dhoro q1: songkhya = chhapao("consumer pirbaba=");

@@ -35,7 +35,7 @@ kaj print_bool(b: bul) -> songkhya {
   ferot chhapao("0");
 }
 kaj mul() -> songkhya {
-  dhoro bodlano map: HashMap<songkhya, songkhya> = HashMap::new();
+  dhoro bodlano map: HashMap<songkhya, songkhya> = hashmap_new::<songkhya, songkhya>();
   dhoro o1: bikolpo<songkhya> = map.insert(1, 10);
   dhoro o2: bikolpo<songkhya> = map.insert(2, 20);
   dhoro o3: bikolpo<songkhya> = map.insert(3, 30);
@@ -82,7 +82,7 @@ kaj mul() -> songkhya {
   dhoro s4: songkhya = print_num(vsum);
   dhoro s5: songkhya = chhapao_line("");
   // set
-  dhoro bodlano set: HashSet<songkhya> = HashSet::with_capacity(100);
+  dhoro bodlano set: HashSet<songkhya> = hashset_with_capacity::<songkhya>(100);
   dhoro n1: bul = set.insert(7);
   dhoro n2: bul = set.insert(7);
   dhoro n3: bul = set.insert(8);

@@ -12,3 +12,35 @@ re-reported as HB entries): CL1 no type alias (type names
 stay English), CL36 impl-method cap (lean std imports,
 202 own methods), CL45 boraddo contents unspecified
 (explicit zeroing), CL52 1 MB module cap (lib is far below).
+
+## HB1 — Generic constructor type not inferred from let annotation
+
+- Repro (Pirbaba 0.13.1, CI run 51139442399):
+  ```pirbaba
+  byabohar hashbrown;
+  kaj mul() -> songkhya {
+    dhoro bodlano seen: HashSet<songkhya> = hashset_notun();
+    ferot 0;
+  }
+  ```
+  Same shape with `HashMap::new()` assigned to an annotated
+  `HashMap<songkhya, songkhya>` binding (demo/cases/dump).
+- Expected: K/V inferred from the annotation (Rust does;
+  LANGUAGE.md says generics infer "from arguments and
+  struct literals" — return-position inference is not
+  listed, so this may be a documented limit rather than a
+  bug; logged because every generic-container consumer
+  hits it at the first line, and the diagnostic does not
+  hint at turbofish).
+- Actual: `EN: type mismatch` at the constructor call, no
+  suggestion. In demo/cases the error location was the
+  expanded `decl kaj mul...` line, not the call site.
+- Severity: medium (API-shape: upstream `HashMap::new()`
+  with annotation is the canonical spelling).
+- Workaround: turbofish free constructors everywhere:
+  `hashmap_new::<songkhya, songkhya>()`,
+  `hashset_notun::<songkhya>()`. Associated `HashMap::new()`
+  remains defined and works inside generic functions
+  (return-type context), but consumers are steered to the
+  turbofish free forms in README/API.
+- Agents: 3 triage (diagnostic hint at minimum).

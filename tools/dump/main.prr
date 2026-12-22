@@ -85,7 +85,7 @@ kaj int_checksum(map: &HashMap<songkhya, songkhya>, ksum_out: &bodlano songkhya,
 kaj int_seq(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: songkhya, clear_allowed: bul) -> songkhya {
   dhoro h: songkhya = print_header(letter, ops, keyspace);
   dhoro s: songkhya = rng_seed(seed);
-  dhoro bodlano map: HashMap<songkhya, songkhya> = HashMap::new();
+  dhoro bodlano map: HashMap<songkhya, songkhya> = hashmap_new::<songkhya, songkhya>();
   dhoro bodlano op: songkhya = 0;
   jotokkhon op < ops {
     dhoro r1: osongkhya64 = rng_next();
@@ -322,7 +322,7 @@ kaj str_seq(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: songkhya
 kaj set_seq(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: songkhya) -> songkhya {
   dhoro h: songkhya = print_header(letter, ops, keyspace);
   dhoro s: songkhya = rng_seed(seed);
-  dhoro bodlano set: HashSet<songkhya> = HashSet::new();
+  dhoro bodlano set: HashSet<songkhya> = hashset_new::<songkhya>();
   dhoro bodlano op: songkhya = 0;
   jotokkhon op < ops {
     dhoro r1: osongkhya64 = rng_next();

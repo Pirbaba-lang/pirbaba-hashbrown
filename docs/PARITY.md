@@ -91,7 +91,7 @@ first consumer needs are the DONE rows.
   strings, with public hash functions and a hasher-selection/seed hook.
 - Trilingual English/Banglish/Bangla aliases for the main entry points.
 
-Alias counts (measured in src/lib.prr, Step 1): 108 English / 60 Banglish / 34 Bangla impl methods; public free functions 6 / 6 / 6; hasher-kind constants 3 / 3 / 3. Core ops are trilingual on every map/set type; overall coverage is partial 1:1:1, not complete.
+Alias counts (measured in src/lib.prr, Step 1): 108 English / 60 Banglish / 34 Bangla impl methods; public free functions 8 / 8 / 8; hasher-kind constants 3 / 3 / 3. Core ops are trilingual on every map/set type; overall coverage is partial 1:1:1, not complete.
 
 ## Deviations and semantic differences (read before trusting parity)
 

@@ -44,7 +44,7 @@ byabohar string;
 byabohar hashbrown;
 
 kaj mul() -> songkhya {
-  dhoro bodlano map: HashMap<songkhya, songkhya> = HashMap::new();
+  dhoro bodlano map: HashMap<songkhya, songkhya> = hashmap_new::<songkhya, songkhya>();
   dhoro old: bikolpo<songkhya> = map.insert(1, 10);
   dhoro bodlano e: Entry<songkhya, songkhya> = map.entry(2);
   dhoro v: songkhya = e.or_insert(20);
@@ -77,7 +77,7 @@ itself imports only `alloc` + `string`.
 Type names stay English (Pirbaba has no type alias, clap
 CL1). Method counts in `src/lib.prr`, Step 1: **108 English,
 60 Banglish, 34 Bangla** impl methods, plus public free
-functions **6 English / 6 Banglish / 6 Bangla** (constructors
+functions **8 English / 8 Banglish / 8 Bangla** (constructors
 + hash functions) and hasher-kind constants 3/3/3. Core ops
 (insert/get/contains/remove/len/is_empty/clear/capacity)
 are trilingual on every map/set type; Bangla coverage of

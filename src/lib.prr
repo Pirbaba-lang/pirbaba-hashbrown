@@ -743,8 +743,17 @@ kaj hashmap_new<K, V>() -> HashMap<K, V> { ferot HashMap::new(); }
 kaj hashmap_with_capacity<K, V>(capacity: songkhya) -> HashMap<K, V> {
   ferot HashMap::with_capacity(capacity);
 }
+kaj hashmap_with_hasher<K, V>(hasher: songkhya, seed: songkhya) -> HashMap<K, V> {
+  ferot HashMap::with_hasher(hasher, seed);
+}
 kaj hashmap_notun<K, V>() -> HashMap<K, V> { ferot HashMap::new(); }
+kaj hashmap_hash_karok_diye<K, V>(hasher: songkhya, seed: songkhya) -> HashMap<K, V> {
+  ferot HashMap::with_hasher(hasher, seed);
+}
 কাজ হ্যাশম্যাপ_নতুন<K, V>() -> HashMap<K, V> { ফেরত HashMap::new(); }
+কাজ হ্যাশম্যাপ_হ্যাশ_কারক_দিয়ে<K, V>(hasher: songkhya, seed: songkhya) -> HashMap<K, V> {
+  ফেরত HashMap::with_hasher(hasher, seed);
+}
 
 // ================= Entry<K, V> =================
 // Buffer: 0 table, 1 key word, 2 occupied flag at creation.
@@ -923,8 +932,17 @@ kaj hashset_new<K>() -> HashSet<K> { ferot HashSet::new(); }
 kaj hashset_with_capacity<K>(capacity: songkhya) -> HashSet<K> {
   ferot HashSet::with_capacity(capacity);
 }
+kaj hashset_with_hasher<K>(hasher: songkhya, seed: songkhya) -> HashSet<K> {
+  ferot HashSet::with_hasher(hasher, seed);
+}
 kaj hashset_notun<K>() -> HashSet<K> { ferot HashSet::new(); }
+kaj hashset_hash_karok_diye<K>(hasher: songkhya, seed: songkhya) -> HashSet<K> {
+  ferot HashSet::with_hasher(hasher, seed);
+}
 কাজ হ্যাশসেট_নতুন<K>() -> HashSet<K> { ফেরত HashSet::new(); }
+কাজ হ্যাশসেট_হ্যাশ_কারক_দিয়ে<K>(hasher: songkhya, seed: songkhya) -> HashSet<K> {
+  ফেরত HashSet::with_hasher(hasher, seed);
+}
 
 bastobayon<K> HashSetIter<K> {
   kaj next(&bodlano ami) -> bikolpo<K> {

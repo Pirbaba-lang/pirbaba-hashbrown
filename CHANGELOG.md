@@ -17,7 +17,7 @@
 - FxHash-style default hasher; hasher kind+seed selection
   (FX / splitmix64 / simple); public hash functions.
 - Trilingual aliases: 108 English / 60 Banglish / 34 Bangla
-  impl methods; free functions 6/6/6 (partial 1:1:1).
+  impl methods; free functions 8/8/8 (partial 1:1:1).
 - Demo + consumer examples, counted in-binary cases,
   differential harness vs real hashbrown 0.17.2 (5 seeded
   sequences, 18,000 ops, allowlist 0), CI on Pirbaba 0.13.1.

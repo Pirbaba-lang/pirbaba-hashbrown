@@ -65,7 +65,7 @@ kaj mul() -> songkhya {
   dhoro bodlano pass: songkhya = 0;
   dhoro bodlano total: songkhya = 0;
   // ---- empty map ----
-  dhoro bodlano m: HashMap<songkhya, songkhya> = HashMap::new();
+  dhoro bodlano m: HashMap<songkhya, songkhya> = hashmap_new::<songkhya, songkhya>();
   total = total + 1; pass = pass + eq_num("empty len", m.len(), 0);
   total = total + 1; pass = pass + eq_bool("empty is_empty", m.is_empty(), sotto);
   total = total + 1; pass = pass + eq_opt("empty get", m.get(1), 0, mittha);
@@ -99,7 +99,7 @@ kaj mul() -> songkhya {
   total = total + 1; pass = pass + eq_opt("min-ish key", m.get(0 - 9223372036854775807), 11, sotto);
   dhoro mf: songkhya = m.free();
   // ---- growth: 10000 inserts, verify, remove half, clear ----
-  dhoro bodlano g: HashMap<songkhya, songkhya> = HashMap::new();
+  dhoro bodlano g: HashMap<songkhya, songkhya> = hashmap_new::<songkhya, songkhya>();
   dhoro bodlano i: songkhya = 0;
   jotokkhon i < 10000 {
     dhoro o: bikolpo<songkhya> = g.insert(i, i * 3 + 1);
@@ -192,12 +192,12 @@ kaj mul() -> songkhya {
   total = total + 1; pass = pass + eq_opt("reuse after clear", g.get(1), 2, sotto);
   dhoro gf: songkhya = g.free();
   // ---- with_capacity / reserve ----
-  dhoro bodlano wc: HashMap<songkhya, songkhya> = HashMap::with_capacity(1000);
+  dhoro bodlano wc: HashMap<songkhya, songkhya> = hashmap_with_capacity::<songkhya, songkhya>(1000);
   dhoro bodlano wc_ok: songkhya = 0;
   jodi wc.capacity() >= 1000 { wc_ok = 1; }
   total = total + 1; pass = pass + eq_num("with_capacity 1000", wc_ok, 1);
   total = total + 1; pass = pass + eq_num("with_capacity len", wc.len(), 0);
-  dhoro bodlano wc2: HashMap<songkhya, songkhya> = HashMap::with_capacity(0);
+  dhoro bodlano wc2: HashMap<songkhya, songkhya> = hashmap_with_capacity::<songkhya, songkhya>(0);
   total = total + 1; pass = pass + eq_num("with_capacity 0 buckets", wc2.buckets(), 0);
   total = total + 1; pass = pass + eq_bool("reserve ok", wc.reserve(5000), sotto);
   dhoro bodlano res_ok: songkhya = 0;
@@ -207,7 +207,7 @@ kaj mul() -> songkhya {
   dhoro wcf: songkhya = wc.free();
   dhoro wc2f: songkhya = wc2.free();
   // ---- entry API ----
-  dhoro bodlano em: HashMap<songkhya, songkhya> = HashMap::new();
+  dhoro bodlano em: HashMap<songkhya, songkhya> = hashmap_new::<songkhya, songkhya>();
   dhoro bodlano e1: Entry<songkhya, songkhya> = em.entry(42);
   total = total + 1; pass = pass + eq_bool("entry vacant", e1.is_vacant(), sotto);
   total = total + 1; pass = pass + eq_bool("entry not occupied", e1.is_occupied(), mittha);
@@ -222,12 +222,12 @@ kaj mul() -> songkhya {
   total = total + 1; pass = pass + eq_num("entry map len", em.len(), 0);
   dhoro emf: songkhya = em.free();
   // ---- generic bool key/value ----
-  dhoro bodlano bm: HashMap<bul, songkhya> = HashMap::new();
+  dhoro bodlano bm: HashMap<bul, songkhya> = hashmap_new::<bul, songkhya>();
   dhoro bo1: bikolpo<songkhya> = bm.insert(sotto, 1);
   dhoro bo2: bikolpo<songkhya> = bm.insert(mittha, 2);
   total = total + 1; pass = pass + eq_opt("bool key true", bm.get(sotto), 1, sotto);
   total = total + 1; pass = pass + eq_opt("bool key false", bm.get(mittha), 2, sotto);
-  dhoro bodlano bv: HashMap<songkhya, bul> = HashMap::new();
+  dhoro bodlano bv: HashMap<songkhya, bul> = hashmap_new::<songkhya, bul>();
   dhoro bvo: bikolpo<bul> = bv.insert(3, sotto);
   dhoro bodlano bv_got: songkhya = 0;
   milao bv.get(3) {
@@ -238,7 +238,7 @@ kaj mul() -> songkhya {
   dhoro bmf: songkhya = bm.free();
   dhoro bvf: songkhya = bv.free();
   // ---- HashSet ----
-  dhoro bodlano set: HashSet<songkhya> = HashSet::new();
+  dhoro bodlano set: HashSet<songkhya> = hashset_new::<songkhya>();
   total = total + 1; pass = pass + eq_bool("set insert new", set.insert(5), sotto);
   total = total + 1; pass = pass + eq_bool("set insert dup", set.insert(5), mittha);
   total = total + 1; pass = pass + eq_num("set len", set.len(), 1);
@@ -324,8 +324,8 @@ kaj mul() -> songkhya {
   total = total + 1; pass = pass + eq_bool("strset gone", ss.contains("a"), mittha);
   dhoro ssf: songkhya = ss.free();
   // ---- hasher kinds ----
-  dhoro bodlano hm1: HashMap<songkhya, songkhya> = HashMap::with_hasher(HASHER_SPLITMIX, 12345);
-  dhoro bodlano hm2: HashMap<songkhya, songkhya> = HashMap::with_hasher(HASHER_SIMPLE, 0);
+  dhoro bodlano hm1: HashMap<songkhya, songkhya> = hashmap_with_hasher::<songkhya, songkhya>(HASHER_SPLITMIX, 12345);
+  dhoro bodlano hm2: HashMap<songkhya, songkhya> = hashmap_with_hasher::<songkhya, songkhya>(HASHER_SIMPLE, 0);
   i = 0;
   jotokkhon i < 1000 {
     dhoro o1: bikolpo<songkhya> = hm1.insert(i, i + 1);
@@ -359,7 +359,7 @@ kaj mul() -> songkhya {
   jodi hashbrown_hash_str(0, "pirbaba") != hashbrown_hash_str(0, "pirbabaa") { str_diff = 1; }
   total = total + 1; pass = pass + eq_num("hash str differs", str_diff, 1);
   // ---- tombstone churn ----
-  dhoro bodlano churn: HashMap<songkhya, songkhya> = HashMap::with_capacity(64);
+  dhoro bodlano churn: HashMap<songkhya, songkhya> = hashmap_with_capacity::<songkhya, songkhya>(64);
   i = 0;
   jotokkhon i < 500 {
     dhoro o: bikolpo<songkhya> = churn.insert(i, i);
@@ -397,7 +397,7 @@ kaj mul() -> songkhya {
   total = total + 1; pass = pass + eq_num("churn verify bad", bad, 0);
   dhoro churnf: songkhya = churn.free();
   // ---- trilingual aliases ----
-  dhoro bodlano am: HashMap<songkhya, songkhya> = hashmap_notun();
+  dhoro bodlano am: HashMap<songkhya, songkhya> = hashmap_notun::<songkhya, songkhya>();
   dhoro ao: bikolpo<songkhya> = am.dhokao(1, 10);
   dhoro ao2: bikolpo<songkhya> = am.ঢোকাও(2, 20);
   total = total + 1; pass = pass + eq_opt("banglish pao", am.pao(1), 10, sotto);
@@ -409,7 +409,7 @@ kaj mul() -> songkhya {
   dhoro bodlano asm: StrHashMap = লেখা_হ্যাশম্যাপ_নতুন();
   dhoro aso: bikolpo<songkhya> = asm.dhokao("x", 1);
   total = total + 1; pass = pass + eq_opt("str bangla pao", asm.পাও("x"), 1, sotto);
-  dhoro bodlano aset: HashSet<songkhya> = হ্যাশসেট_নতুন();
+  dhoro bodlano aset: HashSet<songkhya> = হ্যাশসেট_নতুন::<songkhya>();
   total = total + 1; pass = pass + eq_bool("set bangla dhokao", aset.ঢোকাও(3), sotto);
   total = total + 1; pass = pass + eq_bool("set banglish ache", aset.ache(3), sotto);
   dhoro amf: songkhya = am.mukto_koro();
