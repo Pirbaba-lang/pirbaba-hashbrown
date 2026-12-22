@@ -78,3 +78,33 @@ stay English), CL36 impl-method cap (lean std imports,
   documented do-not-touch; non-generic Str* types keep
   `gopon st`.
 - Agents: 3 triage.
+
+## HB3 — By-value Option parameter: misleading diagnostic, wrong location
+
+- Repro (Pirbaba 0.13.1, CI runs 51140250392 + probe PR #1):
+  ```pirbaba
+  kaj print_opt(o: bikolpo<songkhya>) -> songkhya {
+    milao o {
+      kichu(v) => { ferot chhapao("x"); }
+      nei => { ferot chhapao("-"); }
+    }
+  }
+  ```
+  called from `mul` in a program importing a library.
+- Expected: this is the known CL5 limit (enum/Option
+  by-value parameters unsupported) — a diagnostic naming
+  that limit at the parameter, like other trilingual
+  limit errors.
+- Actual: `EN: type mismatch` pointing at the expanded
+  `decl kaj mul() -> songkhya ;` line of the *caller*
+  file (demo `main.prr:4:105`), nothing about Option
+  parameters. Bisecting took 7 probe CI runs. The
+  `&bikolpo<songkhya>` parameter + `milao o` shape fails
+  the same way.
+- Severity: medium (diagnostic quality; the limit itself
+  is known/documented as CL5, but every hash-map consumer
+  writes an Option-printing helper on day one).
+- Workaround: has/val helper pairs
+  (`eq_opt_parts(name, got_has, got_val, ...)`) with
+  `milao` at each call site.
+- Agents: 3 triage (diagnostic + location).

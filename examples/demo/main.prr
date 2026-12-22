@@ -24,12 +24,6 @@ kaj print_num(n: songkhya) -> songkhya {
   }
   ferot nijlekha_chhapao(&out);
 }
-kaj print_opt(o: bikolpo<songkhya>) -> songkhya {
-  milao o {
-    kichu(v) => { ferot print_num(v); }
-    nei => { ferot chhapao("-"); }
-  }
-}
 kaj print_bool(b: bul) -> songkhya {
   jodi b { ferot chhapao("1"); }
   ferot chhapao("0");
@@ -43,14 +37,17 @@ kaj mul() -> songkhya {
   dhoro q1: songkhya = chhapao("map len=");
   dhoro q2: songkhya = print_num(map.len());
   dhoro q3: songkhya = chhapao(" old=");
-  dhoro q4: songkhya = print_opt(old);
+  dhoro bodlano po_tmp_1: bikolpo<songkhya> = old;
+  milao po_tmp_1 { kichu(po_v_1) => { dhoro po_z_1: songkhya = print_num(po_v_1); } nei => { dhoro po_z_1: songkhya = chhapao("-"); } }
   dhoro q5: songkhya = chhapao(" get2=");
-  dhoro q6: songkhya = print_opt(map.get(2));
+  dhoro bodlano po_tmp_2: bikolpo<songkhya> = map.get(2);
+  milao po_tmp_2 { kichu(po_v_2) => { dhoro po_z_2: songkhya = print_num(po_v_2); } nei => { dhoro po_z_2: songkhya = chhapao("-"); } }
   dhoro q7: songkhya = chhapao(" has9=");
   dhoro q8: songkhya = print_bool(map.contains_key(9));
   dhoro rem: bikolpo<songkhya> = map.remove(1);
   dhoro q9: songkhya = chhapao(" rem1=");
-  dhoro q10: songkhya = print_opt(rem);
+  dhoro bodlano po_tmp_3: bikolpo<songkhya> = rem;
+  milao po_tmp_3 { kichu(po_v_3) => { dhoro po_z_3: songkhya = print_num(po_v_3); } nei => { dhoro po_z_3: songkhya = chhapao("-"); } }
   dhoro q11: songkhya = chhapao(" len=");
   dhoro q12: songkhya = print_num(map.len());
   dhoro q13: songkhya = chhapao_line("");
@@ -105,11 +102,14 @@ kaj mul() -> songkhya {
   dhoro u1: songkhya = chhapao("str len=");
   dhoro u2: songkhya = print_num(sm.doirgho());
   dhoro u3: songkhya = chhapao(" apple=");
-  dhoro u4: songkhya = print_opt(sm.pao("apple"));
+  dhoro bodlano po_tmp_4: bikolpo<songkhya> = sm.pao("apple");
+  milao po_tmp_4 { kichu(po_v_4) => { dhoro po_z_4: songkhya = print_num(po_v_4); } nei => { dhoro po_z_4: songkhya = chhapao("-"); } }
   dhoro u5: songkhya = chhapao(" banana=");
-  dhoro u6: songkhya = print_opt(sm.পাও("banana"));
+  dhoro bodlano po_tmp_5: bikolpo<songkhya> = sm.পাও("banana");
+  milao po_tmp_5 { kichu(po_v_5) => { dhoro po_z_5: songkhya = print_num(po_v_5); } nei => { dhoro po_z_5: songkhya = chhapao("-"); } }
   dhoro u7: songkhya = chhapao(" cherry=");
-  dhoro u8: songkhya = print_opt(sm.get("cherry"));
+  dhoro bodlano po_tmp_6: bikolpo<songkhya> = sm.get("cherry");
+  milao po_tmp_6 { kichu(po_v_6) => { dhoro po_z_6: songkhya = print_num(po_v_6); } nei => { dhoro po_z_6: songkhya = chhapao("-"); } }
   dhoro u9: songkhya = chhapao_line("");
   dhoro f1: songkhya = map.free();
   dhoro f2: songkhya = set.free();

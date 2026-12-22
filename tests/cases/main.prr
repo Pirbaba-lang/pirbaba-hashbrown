@@ -41,25 +41,14 @@ kaj eq_bool(name: &lekha, got: bul, want: bul) -> songkhya {
   dhoro b: songkhya = chhapao_line(name);
   ferot 0;
 }
-kaj eq_opt(name: &lekha, got: bikolpo<songkhya>, want: songkhya, has: bul) -> songkhya {
-  milao got {
-    kichu(v) => {
-      jodi has == mittha {
-        dhoro a: songkhya = chhapao("FAIL ");
-        dhoro b: songkhya = chhapao_line(name);
-        ferot 0;
-      }
-      ferot eq_num(name, v, want);
-    }
-    nei => {
-      jodi has {
-        dhoro a: songkhya = chhapao("FAIL ");
-        dhoro b: songkhya = chhapao_line(name);
-        ferot 0;
-      }
-      ferot 1;
-    }
+kaj eq_opt_parts(name: &lekha, got_has: bul, got_val: songkhya, want: songkhya, has: bul) -> songkhya {
+  jodi got_has == has {
+    jodi has == mittha { ferot 1; }
+    ferot eq_num(name, got_val, want);
   }
+  dhoro a: songkhya = chhapao("FAIL ");
+  dhoro b: songkhya = chhapao_line(name);
+  ferot 0;
 }
 kaj mul() -> songkhya {
   dhoro bodlano pass: songkhya = 0;
@@ -68,35 +57,52 @@ kaj mul() -> songkhya {
   dhoro bodlano m: HashMap<songkhya, songkhya> = hashmap_new::<songkhya, songkhya>();
   total = total + 1; pass = pass + eq_num("empty len", m.len(), 0);
   total = total + 1; pass = pass + eq_bool("empty is_empty", m.is_empty(), sotto);
-  total = total + 1; pass = pass + eq_opt("empty get", m.get(1), 0, mittha);
+  dhoro bodlano eq_tmp_1: bikolpo<songkhya> = m.get(1);
+  milao eq_tmp_1 { kichu(eq_v_1) => { pass = pass + eq_opt_parts("empty get", sotto, eq_v_1, 0, mittha); } nei => { pass = pass + eq_opt_parts("empty get", mittha, 0, 0, mittha); } }
   total = total + 1; pass = pass + eq_bool("empty contains", m.contains_key(1), mittha);
-  total = total + 1; pass = pass + eq_opt("empty remove", m.remove(1), 0, mittha);
+  dhoro bodlano eq_tmp_2: bikolpo<songkhya> = m.remove(1);
+  milao eq_tmp_2 { kichu(eq_v_2) => { pass = pass + eq_opt_parts("empty remove", sotto, eq_v_2, 0, mittha); } nei => { pass = pass + eq_opt_parts("empty remove", mittha, 0, 0, mittha); } }
   total = total + 1; pass = pass + eq_num("empty capacity", m.capacity(), 0);
   total = total + 1; pass = pass + eq_num("empty buckets", m.buckets(), 0);
   // ---- basic insert/get/replace/remove ----
-  total = total + 1; pass = pass + eq_opt("insert new old", m.insert(10, 100), 0, mittha);
-  total = total + 1; pass = pass + eq_opt("insert second old", m.insert(20, 200), 0, mittha);
+  dhoro bodlano eq_tmp_3: bikolpo<songkhya> = m.insert(10, 100);
+  milao eq_tmp_3 { kichu(eq_v_3) => { pass = pass + eq_opt_parts("insert new old", sotto, eq_v_3, 0, mittha); } nei => { pass = pass + eq_opt_parts("insert new old", mittha, 0, 0, mittha); } }
+  dhoro bodlano eq_tmp_4: bikolpo<songkhya> = m.insert(20, 200);
+  milao eq_tmp_4 { kichu(eq_v_4) => { pass = pass + eq_opt_parts("insert second old", sotto, eq_v_4, 0, mittha); } nei => { pass = pass + eq_opt_parts("insert second old", mittha, 0, 0, mittha); } }
   total = total + 1; pass = pass + eq_num("len 2", m.len(), 2);
-  total = total + 1; pass = pass + eq_opt("get 10", m.get(10), 100, sotto);
-  total = total + 1; pass = pass + eq_opt("replace old", m.insert(10, 101), 100, sotto);
-  total = total + 1; pass = pass + eq_opt("get replaced", m.get(10), 101, sotto);
+  dhoro bodlano eq_tmp_5: bikolpo<songkhya> = m.get(10);
+  milao eq_tmp_5 { kichu(eq_v_5) => { pass = pass + eq_opt_parts("get 10", sotto, eq_v_5, 100, sotto); } nei => { pass = pass + eq_opt_parts("get 10", mittha, 0, 100, sotto); } }
+  dhoro bodlano eq_tmp_6: bikolpo<songkhya> = m.insert(10, 101);
+  milao eq_tmp_6 { kichu(eq_v_6) => { pass = pass + eq_opt_parts("replace old", sotto, eq_v_6, 100, sotto); } nei => { pass = pass + eq_opt_parts("replace old", mittha, 0, 100, sotto); } }
+  dhoro bodlano eq_tmp_7: bikolpo<songkhya> = m.get(10);
+  milao eq_tmp_7 { kichu(eq_v_7) => { pass = pass + eq_opt_parts("get replaced", sotto, eq_v_7, 101, sotto); } nei => { pass = pass + eq_opt_parts("get replaced", mittha, 0, 101, sotto); } }
   total = total + 1; pass = pass + eq_num("len still 2", m.len(), 2);
   total = total + 1; pass = pass + eq_bool("contains 20", m.contains_key(20), sotto);
-  total = total + 1; pass = pass + eq_opt("remove 10", m.remove(10), 101, sotto);
-  total = total + 1; pass = pass + eq_opt("get removed", m.get(10), 0, mittha);
-  total = total + 1; pass = pass + eq_opt("remove again", m.remove(10), 0, mittha);
-  total = total + 1; pass = pass + eq_opt("reinsert after tombstone", m.insert(10, 102), 0, mittha);
-  total = total + 1; pass = pass + eq_opt("get reinserted", m.get(10), 102, sotto);
-  total = total + 1; pass = pass + eq_opt("get survivor", m.get(20), 200, sotto);
+  dhoro bodlano eq_tmp_8: bikolpo<songkhya> = m.remove(10);
+  milao eq_tmp_8 { kichu(eq_v_8) => { pass = pass + eq_opt_parts("remove 10", sotto, eq_v_8, 101, sotto); } nei => { pass = pass + eq_opt_parts("remove 10", mittha, 0, 101, sotto); } }
+  dhoro bodlano eq_tmp_9: bikolpo<songkhya> = m.get(10);
+  milao eq_tmp_9 { kichu(eq_v_9) => { pass = pass + eq_opt_parts("get removed", sotto, eq_v_9, 0, mittha); } nei => { pass = pass + eq_opt_parts("get removed", mittha, 0, 0, mittha); } }
+  dhoro bodlano eq_tmp_10: bikolpo<songkhya> = m.remove(10);
+  milao eq_tmp_10 { kichu(eq_v_10) => { pass = pass + eq_opt_parts("remove again", sotto, eq_v_10, 0, mittha); } nei => { pass = pass + eq_opt_parts("remove again", mittha, 0, 0, mittha); } }
+  dhoro bodlano eq_tmp_11: bikolpo<songkhya> = m.insert(10, 102);
+  milao eq_tmp_11 { kichu(eq_v_11) => { pass = pass + eq_opt_parts("reinsert after tombstone", sotto, eq_v_11, 0, mittha); } nei => { pass = pass + eq_opt_parts("reinsert after tombstone", mittha, 0, 0, mittha); } }
+  dhoro bodlano eq_tmp_12: bikolpo<songkhya> = m.get(10);
+  milao eq_tmp_12 { kichu(eq_v_12) => { pass = pass + eq_opt_parts("get reinserted", sotto, eq_v_12, 102, sotto); } nei => { pass = pass + eq_opt_parts("get reinserted", mittha, 0, 102, sotto); } }
+  dhoro bodlano eq_tmp_13: bikolpo<songkhya> = m.get(20);
+  milao eq_tmp_13 { kichu(eq_v_13) => { pass = pass + eq_opt_parts("get survivor", sotto, eq_v_13, 200, sotto); } nei => { pass = pass + eq_opt_parts("get survivor", mittha, 0, 200, sotto); } }
   // negative / zero / large keys
   dhoro z1: bikolpo<songkhya> = m.insert(0, 7);
   dhoro z2: bikolpo<songkhya> = m.insert(0 - 5, 8);
   dhoro z3: bikolpo<songkhya> = m.insert(9223372036854775807, 9);
   dhoro z4: bikolpo<songkhya> = m.insert(0 - 9223372036854775807, 11);
-  total = total + 1; pass = pass + eq_opt("zero key", m.get(0), 7, sotto);
-  total = total + 1; pass = pass + eq_opt("negative key", m.get(0 - 5), 8, sotto);
-  total = total + 1; pass = pass + eq_opt("max key", m.get(9223372036854775807), 9, sotto);
-  total = total + 1; pass = pass + eq_opt("min-ish key", m.get(0 - 9223372036854775807), 11, sotto);
+  dhoro bodlano eq_tmp_14: bikolpo<songkhya> = m.get(0);
+  milao eq_tmp_14 { kichu(eq_v_14) => { pass = pass + eq_opt_parts("zero key", sotto, eq_v_14, 7, sotto); } nei => { pass = pass + eq_opt_parts("zero key", mittha, 0, 7, sotto); } }
+  dhoro bodlano eq_tmp_15: bikolpo<songkhya> = m.get(0 - 5);
+  milao eq_tmp_15 { kichu(eq_v_15) => { pass = pass + eq_opt_parts("negative key", sotto, eq_v_15, 8, sotto); } nei => { pass = pass + eq_opt_parts("negative key", mittha, 0, 8, sotto); } }
+  dhoro bodlano eq_tmp_16: bikolpo<songkhya> = m.get(9223372036854775807);
+  milao eq_tmp_16 { kichu(eq_v_16) => { pass = pass + eq_opt_parts("max key", sotto, eq_v_16, 9, sotto); } nei => { pass = pass + eq_opt_parts("max key", mittha, 0, 9, sotto); } }
+  dhoro bodlano eq_tmp_17: bikolpo<songkhya> = m.get(0 - 9223372036854775807);
+  milao eq_tmp_17 { kichu(eq_v_17) => { pass = pass + eq_opt_parts("min-ish key", sotto, eq_v_17, 11, sotto); } nei => { pass = pass + eq_opt_parts("min-ish key", mittha, 0, 11, sotto); } }
   dhoro mf: songkhya = m.free();
   // ---- growth: 10000 inserts, verify, remove half, clear ----
   dhoro bodlano g: HashMap<songkhya, songkhya> = hashmap_new::<songkhya, songkhya>();
@@ -184,12 +190,14 @@ kaj mul() -> songkhya {
   dhoro bodlano shrunk: songkhya = 0;
   jodi g.buckets() < buckets_before { shrunk = 1; }
   total = total + 1; pass = pass + eq_num("shrink buckets", shrunk, 1);
-  total = total + 1; pass = pass + eq_opt("get after shrink", g.get(9999), 29998, sotto);
+  dhoro bodlano eq_tmp_18: bikolpo<songkhya> = g.get(9999);
+  milao eq_tmp_18 { kichu(eq_v_18) => { pass = pass + eq_opt_parts("get after shrink", sotto, eq_v_18, 29998, sotto); } nei => { pass = pass + eq_opt_parts("get after shrink", mittha, 0, 29998, sotto); } }
   dhoro cl: songkhya = g.clear();
   total = total + 1; pass = pass + eq_num("clear len", g.len(), 0);
   total = total + 1; pass = pass + eq_bool("clear is_empty", g.is_empty(), sotto);
   dhoro re: bikolpo<songkhya> = g.insert(1, 2);
-  total = total + 1; pass = pass + eq_opt("reuse after clear", g.get(1), 2, sotto);
+  dhoro bodlano eq_tmp_19: bikolpo<songkhya> = g.get(1);
+  milao eq_tmp_19 { kichu(eq_v_19) => { pass = pass + eq_opt_parts("reuse after clear", sotto, eq_v_19, 2, sotto); } nei => { pass = pass + eq_opt_parts("reuse after clear", mittha, 0, 2, sotto); } }
   dhoro gf: songkhya = g.free();
   // ---- with_capacity / reserve ----
   dhoro bodlano wc: HashMap<songkhya, songkhya> = hashmap_with_capacity::<songkhya, songkhya>(1000);
@@ -216,17 +224,22 @@ kaj mul() -> songkhya {
   dhoro bodlano e2: Entry<songkhya, songkhya> = em.entry(42);
   total = total + 1; pass = pass + eq_bool("entry occupied", e2.is_occupied(), sotto);
   total = total + 1; pass = pass + eq_num("entry or_insert existing", e2.or_insert(9), 7);
-  total = total + 1; pass = pass + eq_opt("entry get", e2.get(), 7, sotto);
-  total = total + 1; pass = pass + eq_opt("entry insert old", e2.insert(8), 7, sotto);
-  total = total + 1; pass = pass + eq_opt("entry remove", e2.remove(), 8, sotto);
+  dhoro bodlano eq_tmp_20: bikolpo<songkhya> = e2.get();
+  milao eq_tmp_20 { kichu(eq_v_20) => { pass = pass + eq_opt_parts("entry get", sotto, eq_v_20, 7, sotto); } nei => { pass = pass + eq_opt_parts("entry get", mittha, 0, 7, sotto); } }
+  dhoro bodlano eq_tmp_21: bikolpo<songkhya> = e2.insert(8);
+  milao eq_tmp_21 { kichu(eq_v_21) => { pass = pass + eq_opt_parts("entry insert old", sotto, eq_v_21, 7, sotto); } nei => { pass = pass + eq_opt_parts("entry insert old", mittha, 0, 7, sotto); } }
+  dhoro bodlano eq_tmp_22: bikolpo<songkhya> = e2.remove();
+  milao eq_tmp_22 { kichu(eq_v_22) => { pass = pass + eq_opt_parts("entry remove", sotto, eq_v_22, 8, sotto); } nei => { pass = pass + eq_opt_parts("entry remove", mittha, 0, 8, sotto); } }
   total = total + 1; pass = pass + eq_num("entry map len", em.len(), 0);
   dhoro emf: songkhya = em.free();
   // ---- generic bool key/value ----
   dhoro bodlano bm: HashMap<bul, songkhya> = hashmap_new::<bul, songkhya>();
   dhoro bo1: bikolpo<songkhya> = bm.insert(sotto, 1);
   dhoro bo2: bikolpo<songkhya> = bm.insert(mittha, 2);
-  total = total + 1; pass = pass + eq_opt("bool key true", bm.get(sotto), 1, sotto);
-  total = total + 1; pass = pass + eq_opt("bool key false", bm.get(mittha), 2, sotto);
+  dhoro bodlano eq_tmp_23: bikolpo<songkhya> = bm.get(sotto);
+  milao eq_tmp_23 { kichu(eq_v_23) => { pass = pass + eq_opt_parts("bool key true", sotto, eq_v_23, 1, sotto); } nei => { pass = pass + eq_opt_parts("bool key true", mittha, 0, 1, sotto); } }
+  dhoro bodlano eq_tmp_24: bikolpo<songkhya> = bm.get(mittha);
+  milao eq_tmp_24 { kichu(eq_v_24) => { pass = pass + eq_opt_parts("bool key false", sotto, eq_v_24, 2, sotto); } nei => { pass = pass + eq_opt_parts("bool key false", mittha, 0, 2, sotto); } }
   dhoro bodlano bv: HashMap<songkhya, bul> = hashmap_new::<songkhya, bul>();
   dhoro bvo: bikolpo<bul> = bv.insert(3, sotto);
   dhoro bodlano bv_got: songkhya = 0;
@@ -269,19 +282,29 @@ kaj mul() -> songkhya {
   dhoro setf: songkhya = set.free();
   // ---- StrHashMap ----
   dhoro bodlano sm: StrHashMap = StrHashMap::new();
-  total = total + 1; pass = pass + eq_opt("str insert old", sm.insert("apple", 3), 0, mittha);
-  total = total + 1; pass = pass + eq_opt("str insert2 old", sm.insert("banana", 6), 0, mittha);
-  total = total + 1; pass = pass + eq_opt("str get", sm.get("apple"), 3, sotto);
-  total = total + 1; pass = pass + eq_opt("str replace old", sm.insert("apple", 4), 3, sotto);
+  dhoro bodlano eq_tmp_25: bikolpo<songkhya> = sm.insert("apple", 3);
+  milao eq_tmp_25 { kichu(eq_v_25) => { pass = pass + eq_opt_parts("str insert old", sotto, eq_v_25, 0, mittha); } nei => { pass = pass + eq_opt_parts("str insert old", mittha, 0, 0, mittha); } }
+  dhoro bodlano eq_tmp_26: bikolpo<songkhya> = sm.insert("banana", 6);
+  milao eq_tmp_26 { kichu(eq_v_26) => { pass = pass + eq_opt_parts("str insert2 old", sotto, eq_v_26, 0, mittha); } nei => { pass = pass + eq_opt_parts("str insert2 old", mittha, 0, 0, mittha); } }
+  dhoro bodlano eq_tmp_27: bikolpo<songkhya> = sm.get("apple");
+  milao eq_tmp_27 { kichu(eq_v_27) => { pass = pass + eq_opt_parts("str get", sotto, eq_v_27, 3, sotto); } nei => { pass = pass + eq_opt_parts("str get", mittha, 0, 3, sotto); } }
+  dhoro bodlano eq_tmp_28: bikolpo<songkhya> = sm.insert("apple", 4);
+  milao eq_tmp_28 { kichu(eq_v_28) => { pass = pass + eq_opt_parts("str replace old", sotto, eq_v_28, 3, sotto); } nei => { pass = pass + eq_opt_parts("str replace old", mittha, 0, 3, sotto); } }
   total = total + 1; pass = pass + eq_bool("str contains", sm.contains_key("banana"), sotto);
   total = total + 1; pass = pass + eq_bool("str not contains", sm.contains_key("cherry"), mittha);
-  total = total + 1; pass = pass + eq_opt("str empty key insert", sm.insert("", 1), 0, mittha);
-  total = total + 1; pass = pass + eq_opt("str empty key get", sm.get(""), 1, sotto);
-  total = total + 1; pass = pass + eq_opt("str bangla key", sm.insert("ঢাকা", 10), 0, mittha);
-  total = total + 1; pass = pass + eq_opt("str bangla get", sm.get("ঢাকা"), 10, sotto);
+  dhoro bodlano eq_tmp_29: bikolpo<songkhya> = sm.insert("", 1);
+  milao eq_tmp_29 { kichu(eq_v_29) => { pass = pass + eq_opt_parts("str empty key insert", sotto, eq_v_29, 0, mittha); } nei => { pass = pass + eq_opt_parts("str empty key insert", mittha, 0, 0, mittha); } }
+  dhoro bodlano eq_tmp_30: bikolpo<songkhya> = sm.get("");
+  milao eq_tmp_30 { kichu(eq_v_30) => { pass = pass + eq_opt_parts("str empty key get", sotto, eq_v_30, 1, sotto); } nei => { pass = pass + eq_opt_parts("str empty key get", mittha, 0, 1, sotto); } }
+  dhoro bodlano eq_tmp_31: bikolpo<songkhya> = sm.insert("ঢাকা", 10);
+  milao eq_tmp_31 { kichu(eq_v_31) => { pass = pass + eq_opt_parts("str bangla key", sotto, eq_v_31, 0, mittha); } nei => { pass = pass + eq_opt_parts("str bangla key", mittha, 0, 0, mittha); } }
+  dhoro bodlano eq_tmp_32: bikolpo<songkhya> = sm.get("ঢাকা");
+  milao eq_tmp_32 { kichu(eq_v_32) => { pass = pass + eq_opt_parts("str bangla get", sotto, eq_v_32, 10, sotto); } nei => { pass = pass + eq_opt_parts("str bangla get", mittha, 0, 10, sotto); } }
   total = total + 1; pass = pass + eq_num("str len", sm.len(), 4);
-  total = total + 1; pass = pass + eq_opt("str remove", sm.remove("banana"), 6, sotto);
-  total = total + 1; pass = pass + eq_opt("str get removed", sm.get("banana"), 0, mittha);
+  dhoro bodlano eq_tmp_33: bikolpo<songkhya> = sm.remove("banana");
+  milao eq_tmp_33 { kichu(eq_v_33) => { pass = pass + eq_opt_parts("str remove", sotto, eq_v_33, 6, sotto); } nei => { pass = pass + eq_opt_parts("str remove", mittha, 0, 6, sotto); } }
+  dhoro bodlano eq_tmp_34: bikolpo<songkhya> = sm.get("banana");
+  milao eq_tmp_34 { kichu(eq_v_34) => { pass = pass + eq_opt_parts("str get removed", sotto, eq_v_34, 0, mittha); } nei => { pass = pass + eq_opt_parts("str get removed", mittha, 0, 0, mittha); } }
   // str iteration checksum: keys apple(4) ""(1) ঢাকা(10)
   dhoro bodlano smit: StrHashMapIter = sm.iter();
   dhoro bodlano smcount: songkhya = 0;
@@ -400,15 +423,18 @@ kaj mul() -> songkhya {
   dhoro bodlano am: HashMap<songkhya, songkhya> = hashmap_notun::<songkhya, songkhya>();
   dhoro ao: bikolpo<songkhya> = am.dhokao(1, 10);
   dhoro ao2: bikolpo<songkhya> = am.ঢোকাও(2, 20);
-  total = total + 1; pass = pass + eq_opt("banglish pao", am.pao(1), 10, sotto);
-  total = total + 1; pass = pass + eq_opt("bangla pao", am.পাও(2), 20, sotto);
+  dhoro bodlano eq_tmp_35: bikolpo<songkhya> = am.pao(1);
+  milao eq_tmp_35 { kichu(eq_v_35) => { pass = pass + eq_opt_parts("banglish pao", sotto, eq_v_35, 10, sotto); } nei => { pass = pass + eq_opt_parts("banglish pao", mittha, 0, 10, sotto); } }
+  dhoro bodlano eq_tmp_36: bikolpo<songkhya> = am.পাও(2);
+  milao eq_tmp_36 { kichu(eq_v_36) => { pass = pass + eq_opt_parts("bangla pao", sotto, eq_v_36, 20, sotto); } nei => { pass = pass + eq_opt_parts("bangla pao", mittha, 0, 20, sotto); } }
   total = total + 1; pass = pass + eq_num("banglish doirgho", am.doirgho(), 2);
   total = total + 1; pass = pass + eq_num("bangla doirgho", am.দৈর্ঘ্য(), 2);
   total = total + 1; pass = pass + eq_bool("banglish chabi_ache", am.chabi_ache(1), sotto);
   total = total + 1; pass = pass + eq_bool("bangla chabi ache", am.চাবি_আছে(2), sotto);
   dhoro bodlano asm: StrHashMap = লেখা_হ্যাশম্যাপ_নতুন();
   dhoro aso: bikolpo<songkhya> = asm.dhokao("x", 1);
-  total = total + 1; pass = pass + eq_opt("str bangla pao", asm.পাও("x"), 1, sotto);
+  dhoro bodlano eq_tmp_37: bikolpo<songkhya> = asm.পাও("x");
+  milao eq_tmp_37 { kichu(eq_v_37) => { pass = pass + eq_opt_parts("str bangla pao", sotto, eq_v_37, 1, sotto); } nei => { pass = pass + eq_opt_parts("str bangla pao", mittha, 0, 1, sotto); } }
   dhoro bodlano aset: HashSet<songkhya> = হ্যাশসেট_নতুন::<songkhya>();
   total = total + 1; pass = pass + eq_bool("set bangla dhokao", aset.ঢোকাও(3), sotto);
   total = total + 1; pass = pass + eq_bool("set banglish ache", aset.ache(3), sotto);
