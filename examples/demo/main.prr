@@ -2,17 +2,22 @@ byabohar alloc;
 byabohar io;
 byabohar string;
 byabohar hashbrown;
+kaj print_opt(o: bikolpo<songkhya>) -> songkhya {
+  milao o {
+    kichu(v) => { ferot chhapao("x"); }
+    nei => { ferot chhapao("-"); }
+  }
+}
 kaj mul() -> songkhya {
-  dhoro bodlano map: HashMap<songkhya, songkhya> = hashmap_new::<songkhya, songkhya>();
-  dhoro o: bikolpo<songkhya> = map.insert(1, 10);
-  dhoro bodlano e: Entry<songkhya, songkhya> = map.entry(2);
-  dhoro v: songkhya = e.or_insert(20);
-  dhoro bodlano it: HashMapIter<songkhya, songkhya> = map.iter();
-  dhoro bodlano k: songkhya = 0;
-  dhoro bodlano val: songkhya = 0;
-  dhoro bodlano n: songkhya = 0;
-  jotokkhon it.next_pair(&bodlano k, &bodlano val) { n = n + 1; }
-  dhoro q: songkhya = chhapao_line("probe3");
-  dhoro f: songkhya = map.free();
+  dhoro bodlano set: HashSet<songkhya> = hashset_with_capacity::<songkhya>(100);
+  dhoro n1: bul = set.insert(7);
+  dhoro bodlano sm: StrHashMap = StrHashMap::new();
+  dhoro so1: bikolpo<songkhya> = sm.dhokao("apple", 3);
+  dhoro so2: bikolpo<songkhya> = sm.ঢোকাও("banana", 6);
+  dhoro u4: songkhya = print_opt(sm.pao("apple"));
+  dhoro u6: songkhya = print_opt(sm.পাও("banana"));
+  dhoro q: songkhya = chhapao_line("probe4");
+  dhoro f2: songkhya = set.free();
+  dhoro f3: songkhya = sm.free();
   ferot 0;
 }
