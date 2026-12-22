@@ -22,3 +22,7 @@
   differential harness vs real hashbrown 0.17.2 (5 seeded
   sequences, 18,000 ops, allowlist 0), CI on Pirbaba 0.13.1.
 - No registry publish/signing in Step 1 (next-gate option).
+- Verdict: CI run 51142181458 green (commit 5c9fbcc,
+  Pirbaba 0.13.1): cases 112/112, run_tests 10/10,
+  differential 18,011/18,011 exact, allowlisted 0.
+  Problems HB1-HB3 logged for the creator chat.

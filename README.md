@@ -26,6 +26,15 @@ see [docs/PARITY.md](docs/PARITY.md) for the honest
 have/partial/missing matrix and [docs/API.md](docs/API.md)
 for the API reference.
 
+Step 1 verdict (CI run 51142181458, commit 5c9fbcc, all
+three jobs green on Pirbaba 0.13.1, checksum-verified
+install): in-binary cases **112/112**, run_tests **10/10**,
+differential **18,011/18,011 lines exact, mismatched 0,
+allowlisted 0** (5 sequences, 18,000 ops), clean-HOME
+consumer proof exact. Library 1,282 lines; parity
+25 DONE / 21 PARTIAL / 108 MISSING of 154 inventoried rows.
+Problems HB1-HB3 in docs/PIRBABA_PROBLEMS.md.
+
 Verification is CI-only (GitHub Actions): in-binary counted
 cases, demo + consumer exact-output checks, a clean-HOME
 consumer proof, and a differential job against real
