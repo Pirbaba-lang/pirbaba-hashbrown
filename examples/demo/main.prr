@@ -13,9 +13,9 @@ kaj mul() -> songkhya {
   dhoro n1: bul = set.insert(7);
   dhoro bodlano sm: StrHashMap = StrHashMap::new();
   dhoro so1: bikolpo<songkhya> = sm.dhokao("apple", 3);
-  dhoro so2: bikolpo<songkhya> = sm.ঢোকাও("banana", 6);
+  dhoro so2: bikolpo<songkhya> = sm.insert("banana", 6);
   dhoro u4: songkhya = print_opt(sm.pao("apple"));
-  dhoro u6: songkhya = print_opt(sm.পাও("banana"));
+  dhoro u6: songkhya = print_opt(sm.get("banana"));
   dhoro q: songkhya = chhapao_line("probe4");
   dhoro f2: songkhya = set.free();
   dhoro f3: songkhya = sm.free();
