@@ -1265,7 +1265,8 @@ bastobayon StrTableEntry {
     jodi ami.is_vacant() == mittha { ferot mittha; }
     dhoro bodlano occ: StrTableOccupiedEntry = ami.insert(val);
     dhoro got: bul = ami.get(out);
-    dhoro f: songkhya = occ.free();
+    dhoro f: songkhya = mukto(occ.st);
+    occ.st = 0;
     ferot got;
   }
   // or_insert_with equivalent: maker closure fills `out`
@@ -1276,7 +1277,8 @@ bastobayon StrTableEntry {
     jodi f(out) == mittha { ferot mittha; }
     dhoro v: &lekha = nijlekha_lekha(out);
     dhoro bodlano occ: StrTableOccupiedEntry = ami.insert(v);
-    dhoro occf: songkhya = occ.free();
+    dhoro occf: songkhya = mukto(occ.st);
+    occ.st = 0;
     ferot sotto;
   }
   // and_modify equivalent: replacement value applied only
