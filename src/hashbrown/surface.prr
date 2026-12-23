@@ -146,10 +146,12 @@ kaj hashmap_get_disjoint_mut2(map: &bodlano HashMap<songkhya, songkhya>, k1: son
   dhoro cell: songkhya = hb_buf(2);
   jodi cell == 0 { ferot 0; }
   dhoro mask: songkhya = hb_disjoint2_word(map.st, k1, k2, 0, cell);
-  idx1 = hb_w(cell, 0);
-  idx2 = hb_w(cell, 1);
-  jodi idx1 >= 0 { out1 = hb_w(hb_w(map.st, 2), idx1); }
-  jodi idx2 >= 0 { out2 = hb_w(hb_w(map.st, 2), idx2); }
+  dhoro i1: songkhya = hb_w(cell, 0);
+  dhoro i2: songkhya = hb_w(cell, 1);
+  idx1 = i1;
+  idx2 = i2;
+  jodi i1 >= 0 { out1 = hb_w(hb_w(map.st, 2), i1); }
+  jodi i2 >= 0 { out2 = hb_w(hb_w(map.st, 2), i2); }
   dhoro f: songkhya = mukto(cell);
   ferot mask;
 }
@@ -160,10 +162,12 @@ kaj hashmap_get_disjoint_unchecked_mut2(map: &bodlano HashMap<songkhya, songkhya
   dhoro cell: songkhya = hb_buf(2);
   jodi cell == 0 { ferot 0; }
   dhoro mask: songkhya = hb_disjoint2_word(map.st, k1, k2, 1, cell);
-  idx1 = hb_w(cell, 0);
-  idx2 = hb_w(cell, 1);
-  jodi idx1 >= 0 { out1 = hb_w(hb_w(map.st, 2), idx1); }
-  jodi idx2 >= 0 { out2 = hb_w(hb_w(map.st, 2), idx2); }
+  dhoro i1: songkhya = hb_w(cell, 0);
+  dhoro i2: songkhya = hb_w(cell, 1);
+  idx1 = i1;
+  idx2 = i2;
+  jodi i1 >= 0 { out1 = hb_w(hb_w(map.st, 2), i1); }
+  jodi i2 >= 0 { out2 = hb_w(hb_w(map.st, 2), i2); }
   dhoro f: songkhya = mukto(cell);
   ferot mask;
 }
@@ -241,10 +245,12 @@ bastobayon StrHashMap {
     dhoro cell: songkhya = hb_buf(2);
     jodi cell == 0 { ferot 0; }
     dhoro mask: songkhya = hb_disjoint2_str(ami.st, hb_lekha_ptr(k1), k1.doirgho(), hb_lekha_ptr(k2), k2.doirgho(), 0, cell);
-    idx1 = hb_w(cell, 0);
-    idx2 = hb_w(cell, 1);
-    jodi idx1 >= 0 { out1 = hb_w(hb_w(ami.st, 2), idx1); }
-    jodi idx2 >= 0 { out2 = hb_w(hb_w(ami.st, 2), idx2); }
+    dhoro i1: songkhya = hb_w(cell, 0);
+    dhoro i2: songkhya = hb_w(cell, 1);
+    idx1 = i1;
+    idx2 = i2;
+    jodi i1 >= 0 { out1 = hb_w(hb_w(ami.st, 2), i1); }
+    jodi i2 >= 0 { out2 = hb_w(hb_w(ami.st, 2), i2); }
     dhoro f: songkhya = mukto(cell);
     ferot mask;
   }
@@ -255,10 +261,12 @@ bastobayon StrHashMap {
     dhoro cell: songkhya = hb_buf(2);
     jodi cell == 0 { ferot 0; }
     dhoro mask: songkhya = hb_disjoint2_str(ami.st, hb_lekha_ptr(k1), k1.doirgho(), hb_lekha_ptr(k2), k2.doirgho(), 1, cell);
-    idx1 = hb_w(cell, 0);
-    idx2 = hb_w(cell, 1);
-    jodi idx1 >= 0 { out1 = hb_w(hb_w(ami.st, 2), idx1); }
-    jodi idx2 >= 0 { out2 = hb_w(hb_w(ami.st, 2), idx2); }
+    dhoro i1: songkhya = hb_w(cell, 0);
+    dhoro i2: songkhya = hb_w(cell, 1);
+    idx1 = i1;
+    idx2 = i2;
+    jodi i1 >= 0 { out1 = hb_w(hb_w(ami.st, 2), i1); }
+    jodi i2 >= 0 { out2 = hb_w(hb_w(ami.st, 2), i2); }
     dhoro f: songkhya = mukto(cell);
     ferot mask;
   }
