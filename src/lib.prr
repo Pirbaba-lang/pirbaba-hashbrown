@@ -1383,7 +1383,8 @@ bastobayon<K, V> Entry<K, V> {
     ferot ami.or_insert(f(ami.key()));
   }
   kaj or_insert_default(&bodlano ami) -> V {
-    ferot ami.or_insert(rupantor::<V>(0));
+    dhoro zero: V = rupantor::<V>(0);
+    ferot ami.or_insert(zero);
   }
   // Returns a handle to the same entry buffer for chaining
   // (upstream returns Self); free only one of the handles.
