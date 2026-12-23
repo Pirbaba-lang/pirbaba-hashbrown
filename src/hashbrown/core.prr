@@ -4006,6 +4006,7 @@ kaj hb_strset_wrap(st: songkhya) -> StrHashSet { ferot StrHashSet { st: st }; }
 // table construction for allocator.prr.
 kaj hb_allocator_buf(alloc: &HbAllocator) -> songkhya { ferot alloc.st; }
 kaj hb_allocator_wrap(buf: songkhya) -> HbAllocator { ferot HbAllocator { st: buf }; }
+kaj hb_allocator_zero(alloc: &bodlano HbAllocator) -> songkhya { alloc.st = 0; ferot 0; }
 kaj hb_table_new_builder_alloc(kind: songkhya, builder: songkhya, cap_items: songkhya, alloc: songkhya) -> songkhya {
   jodi builder == 0 {
     ferot hb_table_new_alloc(kind, HASHER_FX, hb_random_seed(), cap_items, alloc);

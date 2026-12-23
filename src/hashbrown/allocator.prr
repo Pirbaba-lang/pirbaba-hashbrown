@@ -72,7 +72,7 @@ bastobayon HbAllocator {
   }
   kaj free(&bodlano ami) -> songkhya {
     dhoro buf: songkhya = hb_allocator_buf(ami);
-    ami = hb_allocator_wrap(0);
+    dhoro z: songkhya = hb_allocator_zero(&bodlano ami);
     jodi buf == 0 { ferot 0; }
     ferot mukto(buf);
   }
