@@ -92,9 +92,9 @@ kathamo StrHashSetIter { gopon st: songkhya }
 // fn field (probe-proven shape, CI 51218002712); fields are
 // public on generic types (HB2), do not touch.
 kathamo Drain<K, V> { st: songkhya }
-kathamo ExtractIf<K, V> { st: songkhya, pred: kaj(K, V) -> bul }
+kathamo ExtractIf<K, V> { st: songkhya, pred: kaj(songkhya, songkhya) -> bul }
 kathamo SetDrain<K> { st: songkhya }
-kathamo SetExtractIf<K> { st: songkhya, pred: kaj(K) -> bul }
+kathamo SetExtractIf<K> { st: songkhya, pred: kaj(songkhya) -> bul }
 kathamo StrDrain { gopon st: songkhya }
 kathamo StrExtractIf { gopon st: songkhya, pred: kaj(&lekha, songkhya) -> bul }
 kathamo StrSetDrain { gopon st: songkhya }
@@ -1086,11 +1086,11 @@ bastobayon<K, V> HashMap<K, V> {
     val_out = rupantor::<V>(hb_w(hb_w(ami.st, 2), idx));
     ferot sotto;
   }
-  kaj update(&bodlano ami, key: K, f: kaj(V) -> V) -> bul {
+  kaj update(&bodlano ami, key: K, f: kaj(songkhya) -> songkhya) -> bul {
     dhoro idx: songkhya = hb_find_word(ami.st, rupantor::<songkhya>(key));
     jodi idx < 0 { ferot mittha; }
-    dhoro cur: V = rupantor::<V>(hb_w(hb_w(ami.st, 2), idx));
-    dhoro zv: songkhya = hb_wset(hb_w(ami.st, 2), idx, rupantor::<songkhya>(f(cur)));
+    dhoro cur: songkhya = hb_w(hb_w(ami.st, 2), idx);
+    dhoro zv: songkhya = hb_wset(hb_w(ami.st, 2), idx, f(cur));
     ferot sotto;
   }
   // (K, V) tuple return is not expressible (HB4): out-params.
@@ -1127,12 +1127,12 @@ bastobayon<K, V> HashMap<K, V> {
   kaj drain(&bodlano ami) -> Drain<K, V> {
     ferot Drain { st: hb_drain_new(ami.st) };
   }
-  kaj retain(&bodlano ami, f: kaj(K, V) -> bul) -> songkhya {
+  kaj retain(&bodlano ami, f: kaj(songkhya, songkhya) -> bul) -> songkhya {
     dhoro bodlano removed: songkhya = 0;
     dhoro bodlano idx: songkhya = hb_next_occupied(ami.st, 0);
     jotokkhon idx >= 0 {
-      dhoro k: K = rupantor::<K>(hb_w(hb_w(ami.st, 1), idx));
-      dhoro v: V = rupantor::<V>(hb_w(hb_w(ami.st, 2), idx));
+      dhoro k: songkhya = hb_w(hb_w(ami.st, 1), idx);
+      dhoro v: songkhya = hb_w(hb_w(ami.st, 2), idx);
       jodi f(k, v) == mittha {
         dhoro r: songkhya = hb_remove_at(ami.st, idx);
         removed = removed + 1;
@@ -1141,7 +1141,7 @@ bastobayon<K, V> HashMap<K, V> {
     }
     ferot removed;
   }
-  kaj extract_if(&bodlano ami, f: kaj(K, V) -> bul) -> ExtractIf<K, V> {
+  kaj extract_if(&bodlano ami, f: kaj(songkhya, songkhya) -> bul) -> ExtractIf<K, V> {
     ferot ExtractIf { st: hb_drain_new(ami.st), pred: f };
   }
   kaj values_mut(&bodlano ami) -> HashMapIter<K, V> {
@@ -1412,7 +1412,7 @@ bastobayon<K, V> ExtractIf<K, V> {
       dhoro k: K = rupantor::<K>(hb_w(hb_w(st, 1), idx));
       dhoro v: V = rupantor::<V>(hb_w(hb_w(st, 2), idx));
       dhoro z: songkhya = hb_wset(ami.st, 1, idx + 1);
-      jodi ami.pred(k, v) {
+      jodi ami.pred(rupantor::<songkhya>(k), rupantor::<songkhya>(v)) {
         key_out = k;
         val_out = v;
         dhoro r: songkhya = hb_remove_at(st, idx);
@@ -1574,11 +1574,11 @@ bastobayon<K> HashSet<K> {
   kaj drain(&bodlano ami) -> SetDrain<K> {
     ferot SetDrain { st: hb_drain_new(ami.st) };
   }
-  kaj retain(&bodlano ami, f: kaj(K) -> bul) -> songkhya {
+  kaj retain(&bodlano ami, f: kaj(songkhya) -> bul) -> songkhya {
     dhoro bodlano removed: songkhya = 0;
     dhoro bodlano idx: songkhya = hb_next_occupied(ami.st, 0);
     jotokkhon idx >= 0 {
-      dhoro k: K = rupantor::<K>(hb_w(hb_w(ami.st, 1), idx));
+      dhoro k: songkhya = hb_w(hb_w(ami.st, 1), idx);
       jodi f(k) == mittha {
         dhoro r: songkhya = hb_remove_at(ami.st, idx);
         removed = removed + 1;
@@ -1587,7 +1587,7 @@ bastobayon<K> HashSet<K> {
     }
     ferot removed;
   }
-  kaj extract_if(&bodlano ami, f: kaj(K) -> bul) -> SetExtractIf<K> {
+  kaj extract_if(&bodlano ami, f: kaj(songkhya) -> bul) -> SetExtractIf<K> {
     ferot SetExtractIf { st: hb_drain_new(ami.st), pred: f };
   }
   kaj into_iter(&bodlano ami) -> HashSetIter<K> {
@@ -1706,7 +1706,7 @@ bastobayon<K> SetExtractIf<K> {
     jotokkhon idx >= 0 {
       dhoro k: K = rupantor::<K>(hb_w(hb_w(st, 1), idx));
       dhoro z: songkhya = hb_wset(ami.st, 1, idx + 1);
-      jodi ami.pred(k) {
+      jodi ami.pred(rupantor::<songkhya>(k)) {
         dhoro r: songkhya = hb_remove_at(st, idx);
         ferot kichu(k);
       }
