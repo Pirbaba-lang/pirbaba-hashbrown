@@ -1380,19 +1380,6 @@ bastobayon<K, V> Entry<K, V> {
   }
   // Returns a handle to the same entry buffer for chaining
   // (upstream returns Self); free only one of the handles.
-  kaj modify_entry(&bodlano ami, f: kaj(songkhya) -> songkhya) -> bul {
-    dhoro st: songkhya = hb_w(ami.st, 0);
-    jodi st != 0 {
-      dhoro idx: songkhya = hb_find_word(st, hb_w(ami.st, 1));
-      jodi idx >= 0 {
-        dhoro cur: songkhya = hb_w(hb_w(st, 2), idx);
-        dhoro zv: songkhya = hb_wset(hb_w(st, 2), idx, f(cur));
-        dhoro z: songkhya = hb_wset(ami.st, 2, 1);
-      }
-    }
-    dhoro occ: bul = hb_w(ami.st, 2) == 1;
-    ferot occ;
-  }
   kaj get_mut(&bodlano ami, val_out: &bodlano V) -> bul {
     dhoro st: songkhya = hb_w(ami.st, 0);
     jodi st == 0 { ferot mittha; }
@@ -1444,6 +1431,19 @@ bastobayon<K, V> Entry<K, V> {
     }
     dhoro made: V = f(k);
     ferot ami.or_insert(made);
+  }
+  kaj modify_entry(&bodlano ami, f: kaj(songkhya) -> songkhya) -> bul {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    jodi st != 0 {
+      dhoro idx: songkhya = hb_find_word(st, hb_w(ami.st, 1));
+      jodi idx >= 0 {
+        dhoro cur: songkhya = hb_w(hb_w(st, 2), idx);
+        dhoro zv: songkhya = hb_wset(hb_w(st, 2), idx, f(cur));
+        dhoro z: songkhya = hb_wset(ami.st, 2, 1);
+      }
+    }
+    dhoro occ: bul = hb_w(ami.st, 2) == 1;
+    ferot occ;
   }
   kaj dokhol_ache(&ami) -> bul { ferot ami.is_occupied(); }
   kaj khali_ache(&ami) -> bul { ferot ami.is_vacant(); }
