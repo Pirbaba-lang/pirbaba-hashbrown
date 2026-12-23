@@ -742,30 +742,30 @@ kaj hb_try_reserve_result(st: songkhya, additional: songkhya) -> folafol<bul, Tr
   ferot bhul(TryReserveError::AllocError(size));
 }
 bastobayon TryReserveError {
-  kaj is_capacity_overflow(&ami) -> bul {
+  kaj is_capacity_overflow(ami) -> bul {
     milao ami {
       TryReserveError::CapacityOverflow => { ferot sotto; }
       TryReserveError::AllocError(n) => { ferot mittha; }
     }
   }
-  kaj is_alloc_error(&ami) -> bul {
+  kaj is_alloc_error(ami) -> bul {
     milao ami {
       TryReserveError::CapacityOverflow => { ferot mittha; }
       TryReserveError::AllocError(n) => { ferot sotto; }
     }
   }
-  kaj alloc_size(&ami) -> songkhya {
+  kaj alloc_size(ami) -> songkhya {
     milao ami {
       TryReserveError::CapacityOverflow => { ferot 0; }
       TryReserveError::AllocError(n) => { ferot n; }
     }
   }
-  kaj dharon_upche_ki(&ami) -> bul { ferot ami.is_capacity_overflow(); }
-  kaj boraddo_bhul_ki(&ami) -> bul { ferot ami.is_alloc_error(); }
-  kaj boraddo_akar(&ami) -> songkhya { ferot ami.alloc_size(); }
-  কাজ ধারণ_উপচে_কি(&আমি) -> bul { ফেরত আমি.is_capacity_overflow(); }
-  কাজ বরাদ্দ_ভুল_কি(&আমি) -> bul { ফেরত আমি.is_alloc_error(); }
-  কাজ বরাদ্দ_আকার(&আমি) -> songkhya { ফেরত আমি.alloc_size(); }
+  kaj dharon_upche_ki(ami) -> bul { ferot ami.is_capacity_overflow(); }
+  kaj boraddo_bhul_ki(ami) -> bul { ferot ami.is_alloc_error(); }
+  kaj boraddo_akar(ami) -> songkhya { ferot ami.alloc_size(); }
+  কাজ ধারণ_উপচে_কি(আমি) -> bul { ফেরত আমি.is_capacity_overflow(); }
+  কাজ বরাদ্দ_ভুল_কি(আমি) -> bul { ফেরত আমি.is_alloc_error(); }
+  কাজ বরাদ্দ_আকার(আমি) -> songkhya { ফেরত আমি.alloc_size(); }
 }
 // Next occupied bucket at or after `from`, or -1.
 kaj hb_next_occupied(st: songkhya, from: songkhya) -> songkhya {
