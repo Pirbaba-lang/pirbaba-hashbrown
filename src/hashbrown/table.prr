@@ -1,0 +1,1425 @@
+// pirbaba-hashbrown internal module: table
+// Step 4 caller-hash HashTable/StrHashTable surface
+// (English). Spliced after core; see HB13 module-cap note
+// in src/lib.prr.
+// ================= Step 4: HashTable core =================
+// Caller-hash table on the same core: kinds 4 (word element)
+// and 5 (owned-string element); vals[idx] stores the full
+// caller-supplied hash. Safety contract (same as upstream
+// HashTable): the caller must supply a hash and equality
+// that agree — equal elements must be probed with the same
+// hash, and growth hashers must return the hash each element
+// was inserted with. Violating it cannot corrupt memory in
+// Pirbaba (every access stays bounds/occupancy checked);
+// the observable effect is lookup misses / unreachable
+// entries, never undefined behaviour. Wrong-hash find is a
+// deterministic miss when the wrong hash probes a different
+// group/tag; entries inserted under inconsistent hashes may
+// become unreachable until removed by bucket/iteration.
+kaj hb_entry_buf(table: songkhya, hash: songkhya, idx: songkhya, state: songkhya) -> songkhya {
+  dhoro buf: songkhya = hb_buf(4);
+  jodi buf == 0 { ferot 0; }
+  dhoro z0: songkhya = hb_wset(buf, 0, table);
+  dhoro z1: songkhya = hb_wset(buf, 1, hash);
+  dhoro z2: songkhya = hb_wset(buf, 2, idx);
+  dhoro z3: songkhya = hb_wset(buf, 3, state);
+  ferot buf;
+}
+kaj hb_table_new_kind(kind: songkhya, cap: songkhya) -> songkhya {
+  ferot hb_table_new(kind, HASHER_FX, 0, cap);
+}
+kaj hb_bucket_occupied(st: songkhya, idx: songkhya) -> bul {
+  jodi st == 0 { ferot mittha; }
+  jodi idx < 0 { ferot mittha; }
+  jodi idx >= hb_w(st, 3) { ferot mittha; }
+  jodi hb_b(hb_w(st, 0), idx) < HB_DELETED { ferot sotto; }
+  ferot mittha;
+}
+kaj hb_table_find_idx(st: songkhya, hash: songkhya, eq_code: songkhya, eq_env: songkhya) -> songkhya {
+  jodi st == 0 { ferot 0 - 1; }
+  dhoro r: songkhya = hb_probe_mode(st, rupantor::<osongkhya64>(hash), 0, 0, 0, 1, eq_code, eq_env);
+  jodi r >= 0 { ferot r; }
+  ferot 0 - 1;
+}
+kaj hb_table_insert_slot(st: songkhya, hash: songkhya) -> songkhya {
+  dhoro r: songkhya = hb_probe_mode(st, rupantor::<osongkhya64>(hash), 0, 0, 0, 2, 0, 0);
+  jodi r >= 0 { ferot r; }
+  jodi r == 0 - 1 { ferot 0 - 1; }
+  ferot 0 - r - 2;
+}
+kaj hb_table_place_word(st: songkhya, slot: songkhya, hash: songkhya, val: songkhya) -> songkhya {
+  dhoro old: songkhya = hb_b(hb_w(st, 0), slot);
+  dhoro zc: songkhya = hb_bset(hb_w(st, 0), slot, hb_h2(rupantor::<osongkhya64>(hash)));
+  dhoro zk: songkhya = hb_wset(hb_w(st, 1), slot, val);
+  dhoro zv: songkhya = hb_wset(hb_w(st, 2), slot, hash);
+  jodi old == HB_DELETED {
+    dhoro zt: songkhya = hb_wset(st, 5, hb_w(st, 5) - 1);
+  }
+  dhoro zl: songkhya = hb_wset(st, 4, hb_w(st, 4) + 1);
+  ferot slot;
+}
+kaj hb_table_place_str(st: songkhya, slot: songkhya, hash: songkhya, p: songkhya, len: songkhya) -> songkhya {
+  dhoro cp: songkhya = hb_dup(p, len);
+  jodi cp == 0 { jodi len > 0 { ferot 0 - 1; } }
+  dhoro old: songkhya = hb_b(hb_w(st, 0), slot);
+  dhoro zc: songkhya = hb_bset(hb_w(st, 0), slot, hb_h2(rupantor::<osongkhya64>(hash)));
+  dhoro zk0: songkhya = hb_wset(hb_w(st, 1), slot * 2, cp);
+  dhoro zk1: songkhya = hb_wset(hb_w(st, 1), slot * 2 + 1, len);
+  dhoro zv: songkhya = hb_wset(hb_w(st, 2), slot, hash);
+  jodi old == HB_DELETED {
+    dhoro zt: songkhya = hb_wset(st, 5, hb_w(st, 5) - 1);
+  }
+  dhoro zl: songkhya = hb_wset(st, 4, hb_w(st, 4) + 1);
+  ferot slot;
+}
+// insert_unique: no duplicate check (upstream contract —
+// caller guarantees uniqueness; duplicates are stored if
+// the caller inserts them anyway). Returns bucket or -1.
+kaj hb_table_insert_unique_word(st: songkhya, hash: songkhya, val: songkhya, hash_code: songkhya, hash_env: songkhya) -> songkhya {
+  jodi st == 0 { ferot 0 - 1; }
+  jodi hb_ensure_room_mode(st, hash_code, hash_env, 1) == mittha { ferot 0 - 1; }
+  dhoro slot: songkhya = hb_table_insert_slot(st, hash);
+  jodi slot < 0 { ferot 0 - 1; }
+  ferot hb_table_place_word(st, slot, hash, val);
+}
+kaj hb_table_insert_unique_str(st: songkhya, hash: songkhya, p: songkhya, len: songkhya, hash_code: songkhya, hash_env: songkhya) -> songkhya {
+  jodi st == 0 { ferot 0 - 1; }
+  jodi hb_ensure_room_mode(st, hash_code, hash_env, 1) == mittha { ferot 0 - 1; }
+  dhoro slot: songkhya = hb_table_insert_slot(st, hash);
+  jodi slot < 0 { ferot 0 - 1; }
+  ferot hb_table_place_str(st, slot, hash, p, len);
+}
+// entry(hash, eq, hasher): reserves room for one more entry
+// first (upstream behaviour), then probes.
+kaj hb_table_entry_buf(st: songkhya, hash: songkhya, eq_code: songkhya, eq_env: songkhya, hash_code: songkhya, hash_env: songkhya) -> songkhya {
+  jodi st == 0 { ferot hb_entry_buf(0, hash, 0 - 1, 2); }
+  jodi hb_ensure_room_mode(st, hash_code, hash_env, 1) == mittha {
+    ferot hb_entry_buf(st, hash, 0 - 1, 2);
+  }
+  dhoro r: songkhya = hb_probe_mode(st, rupantor::<osongkhya64>(hash), 0, 0, 0, 1, eq_code, eq_env);
+  jodi r >= 0 { ferot hb_entry_buf(st, hash, r, 1); }
+  jodi r == 0 - 1 { ferot hb_entry_buf(st, hash, 0 - 1, 2); }
+  ferot hb_entry_buf(st, hash, 0 - r - 2, 0);
+}
+kaj hb_table_find_entry_buf(st: songkhya, hash: songkhya, eq_code: songkhya, eq_env: songkhya) -> songkhya {
+  jodi st == 0 { ferot hb_entry_buf(0, hash, 0 - 1, 2); }
+  dhoro idx: songkhya = hb_table_find_idx(st, hash, eq_code, eq_env);
+  jodi idx >= 0 { ferot hb_entry_buf(st, hash, idx, 1); }
+  ferot hb_entry_buf(st, hash, 0 - 1, 2);
+}
+kaj hb_table_bucket_entry_buf(st: songkhya, idx: songkhya) -> songkhya {
+  jodi st == 0 { ferot hb_entry_buf(0, 0, 0 - 1, 2); }
+  jodi hb_bucket_occupied(st, idx) {
+    ferot hb_entry_buf(st, hb_w(hb_w(st, 2), idx), idx, 1);
+  }
+  ferot hb_entry_buf(st, 0, 0 - 1, 2);
+}
+// retain: keep elements the predicate accepts; returns the
+// removed count. Word predicate kaj(element) -> bul, string
+// predicate kaj(&lekha) -> bul.
+kaj hb_table_retain(st: songkhya, pred_code: songkhya, pred_env: songkhya) -> songkhya {
+  jodi st == 0 { ferot 0; }
+  dhoro buckets: songkhya = hb_w(st, 3);
+  dhoro bodlano removed: songkhya = 0;
+  dhoro bodlano idx: songkhya = 0;
+  jotokkhon idx < buckets {
+    jodi hb_bucket_occupied(st, idx) {
+      dhoro bodlano keep: bul = mittha;
+      jodi hb_is_str_kind(hb_w(st, 8)) {
+        dhoro kp: songkhya = hb_w(hb_w(st, 1), idx * 2);
+        dhoro kl: songkhya = hb_w(hb_w(st, 1), idx * 2 + 1);
+        dhoro bodlano r: songkhya = 0;
+        onirapod { r = thikana_dako3(pred_code, pred_env, kp, kl); }
+        jodi r != 0 { keep = sotto; }
+      } nahole {
+        dhoro bodlano r: songkhya = 0;
+        onirapod { r = thikana_dako2(pred_code, pred_env, hb_w(hb_w(st, 1), idx)); }
+        jodi r != 0 { keep = sotto; }
+      }
+      jodi keep == mittha {
+        dhoro gone: songkhya = hb_remove_at(st, idx);
+        removed = removed + 1;
+      }
+    }
+    idx = idx + 1;
+  }
+  ferot removed;
+}
+// Multiset equality: same kind/len and a bijection matching
+// element + stored caller hash (duplicates counted).
+kaj hb_table_eq(a: songkhya, b: songkhya) -> bul {
+  jodi a == b { ferot sotto; }
+  jodi a == 0 { ferot mittha; }
+  jodi b == 0 { ferot mittha; }
+  jodi hb_w(a, 8) != hb_w(b, 8) { ferot mittha; }
+  jodi hb_w(a, 4) != hb_w(b, 4) { ferot mittha; }
+  dhoro bb: songkhya = hb_w(b, 3);
+  dhoro matched: songkhya = hb_buf(bb);
+  jodi matched == 0 { jodi bb > 0 { ferot mittha; } }
+  dhoro bodlano ok: bul = sotto;
+  dhoro bodlano idx: songkhya = 0;
+  jotokkhon idx < hb_w(a, 3) {
+    jodi ok {
+      jodi hb_bucket_occupied(a, idx) {
+        dhoro bodlano found: bul = mittha;
+        dhoro bodlano j: songkhya = 0;
+        jotokkhon j < bb {
+          jodi found == mittha {
+            jodi hb_bucket_occupied(b, j) {
+              jodi hb_w(matched, j) == 0 {
+                jodi hb_w(hb_w(a, 2), idx) == hb_w(hb_w(b, 2), j) {
+                  dhoro bodlano same: bul = mittha;
+                  jodi hb_is_str_kind(hb_w(a, 8)) {
+                    same = hb_ptr_eq(hb_w(hb_w(a, 1), idx * 2), hb_w(hb_w(a, 1), idx * 2 + 1), hb_w(hb_w(b, 1), j * 2), hb_w(hb_w(b, 1), j * 2 + 1));
+                  } nahole {
+                    jodi hb_w(hb_w(a, 1), idx) == hb_w(hb_w(b, 1), j) { same = sotto; }
+                  }
+                  jodi same {
+                    dhoro zm: songkhya = hb_wset(matched, j, 1);
+                    found = sotto;
+                  }
+                }
+              }
+            }
+          }
+          j = j + 1;
+        }
+        jodi found == mittha { ok = mittha; }
+      }
+    }
+    idx = idx + 1;
+  }
+  jodi matched != 0 { dhoro f: songkhya = mukto(matched); }
+  ferot ok;
+}
+// Exact-hash iteration over stored full hashes (stronger
+// than upstream iter_hash, which may yield same-tag
+// different-hash candidates the caller must validate; here
+// every yielded bucket's stored hash equals the query).
+kaj hb_hash_iter_new(st: songkhya, hash: songkhya) -> songkhya {
+  dhoro buf: songkhya = hb_buf(4);
+  jodi buf == 0 { ferot 0; }
+  dhoro z0: songkhya = hb_wset(buf, 0, st);
+  dhoro z1: songkhya = hb_wset(buf, 1, 0);
+  dhoro z2: songkhya = hb_wset(buf, 2, hash);
+  dhoro z3: songkhya = hb_wset(buf, 3, 0 - 1);
+  ferot buf;
+}
+kaj hb_hash_iter_next(buf: songkhya) -> songkhya {
+  jodi buf == 0 { ferot 0 - 1; }
+  dhoro st: songkhya = hb_w(buf, 0);
+  jodi st == 0 { ferot 0 - 1; }
+  dhoro hash: songkhya = hb_w(buf, 2);
+  dhoro tag: songkhya = hb_h2(rupantor::<osongkhya64>(hash));
+  dhoro bodlano idx: songkhya = hb_w(buf, 1);
+  jotokkhon idx < hb_w(st, 3) {
+    jodi hb_b(hb_w(st, 0), idx) == tag {
+      jodi hb_w(hb_w(st, 2), idx) == hash {
+        dhoro z1: songkhya = hb_wset(buf, 1, idx + 1);
+        dhoro z3: songkhya = hb_wset(buf, 3, idx);
+        ferot idx;
+      }
+    }
+    idx = idx + 1;
+  }
+  dhoro z1: songkhya = hb_wset(buf, 1, idx);
+  dhoro z3: songkhya = hb_wset(buf, 3, 0 - 1);
+  ferot 0 - 1;
+}
+kaj hb_hash_iter_count(st: songkhya, hash: songkhya) -> songkhya {
+  dhoro buf: songkhya = hb_hash_iter_new(st, hash);
+  dhoro bodlano n: songkhya = 0;
+  dhoro bodlano idx: songkhya = hb_hash_iter_next(buf);
+  jotokkhon idx >= 0 {
+    n = n + 1;
+    idx = hb_hash_iter_next(buf);
+  }
+  jodi buf != 0 { dhoro f: songkhya = mukto(buf); }
+  ferot n;
+}
+// get_disjoint_mut arity-2 core (word elements; indexed eq
+// kaj(which, element) -> bul). cell out: idx1, idx2.
+// Returns found bitmask, or -1 on overlap when disjointness
+// is required (upstream panics; we report). Unchecked forms
+// pass allow_overlap=1 and stay memory-safe.
+kaj hb_table_disjoint2(st: songkhya, hash1: songkhya, hash2: songkhya, eq_code: songkhya, eq_env: songkhya, allow_overlap: songkhya, cell: songkhya) -> songkhya {
+  dhoro z0: songkhya = hb_wset(cell, 0, 0 - 1);
+  dhoro z1: songkhya = hb_wset(cell, 1, 0 - 1);
+  jodi st == 0 { ferot 0; }
+  dhoro zs0: songkhya = hb_wset(st, 9, 0);
+  dhoro idx1: songkhya = hb_probe_mode(st, rupantor::<osongkhya64>(hash1), 0, 0, 0, 3, eq_code, eq_env);
+  dhoro zs1: songkhya = hb_wset(st, 9, 1);
+  dhoro idx2: songkhya = hb_probe_mode(st, rupantor::<osongkhya64>(hash2), 0, 0, 0, 3, eq_code, eq_env);
+  dhoro bodlano mask: songkhya = 0;
+  jodi idx1 >= 0 { mask = mask + 1; dhoro za: songkhya = hb_wset(cell, 0, idx1); }
+  jodi idx2 >= 0 { mask = mask + 2; dhoro zb: songkhya = hb_wset(cell, 1, idx2); }
+  jodi allow_overlap == 0 {
+    jodi idx1 >= 0 {
+      jodi idx1 == idx2 { ferot 0 - 1; }
+    }
+  }
+  ferot mask;
+}
+// String-element disjoint core: indexed eq receives the
+// element as &lekha plus which in scratch word 9 is not
+// visible to the closure, so string form takes two eq
+// closures (one per slot) kaj(&lekha) -> bul.
+kaj hb_table_disjoint2_str(st: songkhya, hash1: songkhya, hash2: songkhya, eq1_code: songkhya, eq1_env: songkhya, eq2_code: songkhya, eq2_env: songkhya, allow_overlap: songkhya, cell: songkhya) -> songkhya {
+  dhoro z0: songkhya = hb_wset(cell, 0, 0 - 1);
+  dhoro z1: songkhya = hb_wset(cell, 1, 0 - 1);
+  jodi st == 0 { ferot 0; }
+  dhoro idx1: songkhya = hb_table_find_idx(st, hash1, eq1_code, eq1_env);
+  dhoro idx2: songkhya = hb_table_find_idx(st, hash2, eq2_code, eq2_env);
+  dhoro bodlano mask: songkhya = 0;
+  jodi idx1 >= 0 { mask = mask + 1; dhoro za: songkhya = hb_wset(cell, 0, idx1); }
+  jodi idx2 >= 0 { mask = mask + 2; dhoro zb: songkhya = hb_wset(cell, 1, idx2); }
+  jodi allow_overlap == 0 {
+    jodi idx1 >= 0 {
+      jodi idx1 == idx2 { ferot 0 - 1; }
+    }
+  }
+  ferot mask;
+}
+
+// ================= HashTable<T> free functions =================
+// Generic surface as free functions (HB7: 126/128 generic
+// impl methods used). Element closures are word-typed:
+// eq kaj(element_word) -> bul, hasher kaj(element_word) ->
+// hash_word, predicate kaj(element_word) -> bul. Hashes are
+// songkhya bit patterns of the caller's u64 hash.
+kaj hashtable_new<T>() -> HashTable<T> {
+  ferot HashTable { st: hb_table_new_kind(4, 0) };
+}
+kaj hashtable_with_capacity<T>(capacity: songkhya) -> HashTable<T> {
+  ferot HashTable { st: hb_table_new_kind(4, capacity) };
+}
+kaj hashtable_default<T>() -> HashTable<T> {
+  ferot hashtable_new::<T>();
+}
+kaj hashtable_clone<T>(table: &HashTable<T>) -> HashTable<T> {
+  ferot HashTable { st: hb_clone_table(table.st) };
+}
+kaj hashtable_alias<T>(table: &HashTable<T>) -> HashTable<T> {
+  ferot HashTable { st: table.st };
+}
+kaj hashtable_free<T>(table: &bodlano HashTable<T>) -> songkhya {
+  dhoro r: songkhya = hb_table_free(table.st);
+  table.st = 0;
+  ferot r;
+}
+kaj hashtable_len<T>(table: &HashTable<T>) -> songkhya {
+  jodi table.st == 0 { ferot 0; }
+  ferot hb_w(table.st, 4);
+}
+kaj hashtable_is_empty<T>(table: &HashTable<T>) -> bul {
+  jodi hashtable_len::<T>(table) == 0 { ferot sotto; }
+  ferot mittha;
+}
+kaj hashtable_capacity<T>(table: &HashTable<T>) -> songkhya {
+  jodi table.st == 0 { ferot 0; }
+  ferot hb_capacity(table.st);
+}
+kaj hashtable_num_buckets<T>(table: &HashTable<T>) -> songkhya {
+  jodi table.st == 0 { ferot 0; }
+  ferot hb_w(table.st, 3);
+}
+kaj hashtable_allocation_size<T>(table: &HashTable<T>) -> songkhya {
+  ferot hb_allocation_size(table.st);
+}
+kaj hashtable_clear<T>(table: &bodlano HashTable<T>) -> songkhya {
+  ferot hb_clear(table.st);
+}
+kaj hashtable_find<T>(table: &HashTable<T>, hash: songkhya, eq: kaj(songkhya) -> bul) -> bikolpo<T> {
+  dhoro idx: songkhya = hb_table_find_idx(table.st, hash, kaj_code(eq), kaj_poribesh(eq));
+  jodi idx < 0 { ferot nei; }
+  ferot kichu(rupantor::<T>(hb_w(hb_w(table.st, 1), idx)));
+}
+// find_mut equivalent: copy-out into out; write back with
+// hashtable_update / hashtable_set_bucket. Changing the
+// element's identity without rehashing breaks the caller
+// contract exactly as upstream find_mut warns.
+kaj hashtable_find_mut<T>(table: &bodlano HashTable<T>, hash: songkhya, eq: kaj(songkhya) -> bul, out: &bodlano T) -> bul {
+  dhoro idx: songkhya = hb_table_find_idx(table.st, hash, kaj_code(eq), kaj_poribesh(eq));
+  jodi idx < 0 { ferot mittha; }
+  out = rupantor::<T>(hb_w(hb_w(table.st, 1), idx));
+  ferot sotto;
+}
+kaj hashtable_update<T>(table: &bodlano HashTable<T>, hash: songkhya, eq: kaj(songkhya) -> bul, f: kaj(songkhya) -> songkhya) -> bul {
+  dhoro idx: songkhya = hb_table_find_idx(table.st, hash, kaj_code(eq), kaj_poribesh(eq));
+  jodi idx < 0 { ferot mittha; }
+  dhoro bodlano nv: songkhya = 0;
+  onirapod { nv = thikana_dako2(kaj_code(f), kaj_poribesh(f), hb_w(hb_w(table.st, 1), idx)); }
+  dhoro z: songkhya = hb_wset(hb_w(table.st, 1), idx, nv);
+  ferot sotto;
+}
+kaj hashtable_find_bucket_index<T>(table: &HashTable<T>, hash: songkhya, eq: kaj(songkhya) -> bul) -> bikolpo<songkhya> {
+  dhoro idx: songkhya = hb_table_find_idx(table.st, hash, kaj_code(eq), kaj_poribesh(eq));
+  jodi idx < 0 { ferot nei; }
+  ferot kichu(idx);
+}
+kaj hashtable_entry<T>(table: &bodlano HashTable<T>, hash: songkhya, eq: kaj(songkhya) -> bul, hasher: kaj(songkhya) -> songkhya) -> TableEntry<T> {
+  ferot TableEntry { st: hb_table_entry_buf(table.st, hash, kaj_code(eq), kaj_poribesh(eq), kaj_code(hasher), kaj_poribesh(hasher)) };
+}
+kaj hashtable_find_entry<T>(table: &bodlano HashTable<T>, hash: songkhya, eq: kaj(songkhya) -> bul) -> folafol<TableOccupiedEntry<T>, TableAbsentEntry<T>> {
+  dhoro buf: songkhya = hb_table_find_entry_buf(table.st, hash, kaj_code(eq), kaj_poribesh(eq));
+  jodi buf != 0 {
+    jodi hb_w(buf, 3) == 1 { ferot thik(TableOccupiedEntry { st: buf }); }
+  }
+  ferot bhul(TableAbsentEntry { st: buf });
+}
+kaj hashtable_get_bucket_entry<T>(table: &bodlano HashTable<T>, index: songkhya) -> folafol<TableOccupiedEntry<T>, TableAbsentEntry<T>> {
+  dhoro buf: songkhya = hb_table_bucket_entry_buf(table.st, index);
+  jodi buf != 0 {
+    jodi hb_w(buf, 3) == 1 { ferot thik(TableOccupiedEntry { st: buf }); }
+  }
+  ferot bhul(TableAbsentEntry { st: buf });
+}
+// Unchecked forms stay checked in Pirbaba (no UB surface):
+// an invalid index yields an absent-state entry / zero /
+// mittha instead of upstream's undefined behaviour.
+kaj hashtable_get_bucket_entry_unchecked<T>(table: &bodlano HashTable<T>, index: songkhya) -> TableOccupiedEntry<T> {
+  ferot TableOccupiedEntry { st: hb_table_bucket_entry_buf(table.st, index) };
+}
+kaj hashtable_get_bucket<T>(table: &HashTable<T>, index: songkhya) -> bikolpo<T> {
+  jodi hb_bucket_occupied(table.st, index) == mittha { ferot nei; }
+  ferot kichu(rupantor::<T>(hb_w(hb_w(table.st, 1), index)));
+}
+kaj hashtable_get_bucket_unchecked<T>(table: &HashTable<T>, index: songkhya) -> T {
+  jodi hb_bucket_occupied(table.st, index) == mittha { ferot rupantor::<T>(0); }
+  ferot rupantor::<T>(hb_w(hb_w(table.st, 1), index));
+}
+kaj hashtable_get_bucket_mut<T>(table: &bodlano HashTable<T>, index: songkhya, out: &bodlano T) -> bul {
+  jodi hb_bucket_occupied(table.st, index) == mittha { ferot mittha; }
+  out = rupantor::<T>(hb_w(hb_w(table.st, 1), index));
+  ferot sotto;
+}
+kaj hashtable_get_bucket_unchecked_mut<T>(table: &bodlano HashTable<T>, index: songkhya, out: &bodlano T) -> bul {
+  ferot hashtable_get_bucket_mut::<T>(table, index, out);
+}
+kaj hashtable_set_bucket<T>(table: &bodlano HashTable<T>, index: songkhya, val: T) -> bul {
+  jodi hb_bucket_occupied(table.st, index) == mittha { ferot mittha; }
+  dhoro z: songkhya = hb_wset(hb_w(table.st, 1), index, rupantor::<songkhya>(val));
+  ferot sotto;
+}
+kaj hashtable_insert_unique<T>(table: &bodlano HashTable<T>, hash: songkhya, val: T, hasher: kaj(songkhya) -> songkhya) -> TableOccupiedEntry<T> {
+  dhoro idx: songkhya = hb_table_insert_unique_word(table.st, hash, rupantor::<songkhya>(val), kaj_code(hasher), kaj_poribesh(hasher));
+  jodi idx < 0 { ferot TableOccupiedEntry { st: hb_entry_buf(table.st, hash, 0 - 1, 2) }; }
+  ferot TableOccupiedEntry { st: hb_entry_buf(table.st, hash, idx, 1) };
+}
+kaj hashtable_reserve<T>(table: &bodlano HashTable<T>, additional: songkhya, hasher: kaj(songkhya) -> songkhya) -> bul {
+  ferot hb_reserve_mode(table.st, additional, kaj_code(hasher), kaj_poribesh(hasher), 1);
+}
+kaj hashtable_try_reserve<T>(table: &bodlano HashTable<T>, additional: songkhya, hasher: kaj(songkhya) -> songkhya) -> folafol<bul, TryReserveError> {
+  ferot hb_try_reserve_result_mode(table.st, additional, kaj_code(hasher), kaj_poribesh(hasher), 1);
+}
+kaj hashtable_shrink_to_fit<T>(table: &bodlano HashTable<T>, hasher: kaj(songkhya) -> songkhya) -> songkhya {
+  ferot hb_shrink_to_fit_mode(table.st, kaj_code(hasher), kaj_poribesh(hasher), 1);
+}
+kaj hashtable_shrink_to<T>(table: &bodlano HashTable<T>, min_capacity: songkhya, hasher: kaj(songkhya) -> songkhya) -> songkhya {
+  ferot hb_shrink_to_mode(table.st, min_capacity, kaj_code(hasher), kaj_poribesh(hasher), 1);
+}
+kaj hashtable_iter<T>(table: &HashTable<T>) -> HashTableIter<T> {
+  ferot HashTableIter { st: hb_iter_new(table.st, 1) };
+}
+kaj hashtable_iter_mut<T>(table: &bodlano HashTable<T>) -> HashTableIter<T> {
+  ferot HashTableIter { st: hb_iter_new(table.st, 3) };
+}
+// unsafe_iter equivalent: yields element copies; bucket
+// index + set_bucket give the write-back path. No raw
+// pointers are exposed.
+kaj hashtable_unsafe_iter<T>(table: &bodlano HashTable<T>) -> HashTableIter<T> {
+  ferot HashTableIter { st: hb_iter_new(table.st, 3) };
+}
+kaj hashtable_into_iter<T>(table: &bodlano HashTable<T>) -> HashTableIter<T> {
+  dhoro it: songkhya = hb_iter_new(table.st, 1);
+  jodi it != 0 { dhoro z: songkhya = hb_wset(it, 3, 1); }
+  table.st = 0;
+  ferot HashTableIter { st: it };
+}
+kaj hashtable_iter_buckets<T>(table: &HashTable<T>) -> HashTableBuckets<T> {
+  ferot HashTableBuckets { st: hb_iter_new(table.st, 1) };
+}
+kaj hashtable_iter_hash<T>(table: &HashTable<T>, hash: songkhya) -> HashTableHashIter<T> {
+  ferot HashTableHashIter { st: hb_hash_iter_new(table.st, hash) };
+}
+kaj hashtable_iter_hash_mut<T>(table: &bodlano HashTable<T>, hash: songkhya) -> HashTableHashIter<T> {
+  ferot HashTableHashIter { st: hb_hash_iter_new(table.st, hash) };
+}
+kaj hashtable_iter_hash_buckets<T>(table: &HashTable<T>, hash: songkhya) -> HashTableHashBuckets<T> {
+  ferot HashTableHashBuckets { st: hb_hash_iter_new(table.st, hash) };
+}
+kaj hashtable_retain<T>(table: &bodlano HashTable<T>, f: kaj(songkhya) -> bul) -> songkhya {
+  ferot hb_table_retain(table.st, kaj_code(f), kaj_poribesh(f));
+}
+kaj hashtable_drain<T>(table: &bodlano HashTable<T>) -> TableDrain<T> {
+  ferot TableDrain { st: hb_drain_new(table.st) };
+}
+kaj hashtable_extract_if<T>(table: &bodlano HashTable<T>, f: kaj(songkhya) -> bul) -> TableExtractIf<T> {
+  ferot TableExtractIf { st: hb_drain_new(table.st), pred: f };
+}
+// get_disjoint_mut / get_many_mut arity-2 equivalents
+// (upstream is const-generic over N with &mut results;
+// HB4/HB5 shape: copy-out + bucket indices + found mask,
+// -1 on overlap for the disjoint form).
+kaj hashtable_get_disjoint_mut2<T>(table: &bodlano HashTable<T>, hash1: songkhya, hash2: songkhya, eq: kaj(songkhya, songkhya) -> bul, out1: &bodlano T, out2: &bodlano T, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya {
+  dhoro cell: songkhya = hb_buf(2);
+  dhoro mask: songkhya = hb_table_disjoint2(table.st, hash1, hash2, kaj_code(eq), kaj_poribesh(eq), 0, cell);
+  idx1 = hb_w(cell, 0);
+  idx2 = hb_w(cell, 1);
+  jodi idx1 >= 0 { out1 = rupantor::<T>(hb_w(hb_w(table.st, 1), idx1)); }
+  jodi idx2 >= 0 { out2 = rupantor::<T>(hb_w(hb_w(table.st, 1), idx2)); }
+  dhoro f: songkhya = mukto(cell);
+  ferot mask;
+}
+kaj hashtable_get_many_mut2<T>(table: &bodlano HashTable<T>, hash1: songkhya, hash2: songkhya, eq: kaj(songkhya, songkhya) -> bul, out1: &bodlano T, out2: &bodlano T, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya {
+  ferot hashtable_get_disjoint_mut2::<T>(table, hash1, hash2, eq, out1, out2, idx1, idx2);
+}
+kaj hashtable_get_disjoint_unchecked_mut2<T>(table: &bodlano HashTable<T>, hash1: songkhya, hash2: songkhya, eq: kaj(songkhya, songkhya) -> bul, out1: &bodlano T, out2: &bodlano T, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya {
+  dhoro cell: songkhya = hb_buf(2);
+  dhoro mask: songkhya = hb_table_disjoint2(table.st, hash1, hash2, kaj_code(eq), kaj_poribesh(eq), 1, cell);
+  idx1 = hb_w(cell, 0);
+  idx2 = hb_w(cell, 1);
+  jodi idx1 >= 0 { out1 = rupantor::<T>(hb_w(hb_w(table.st, 1), idx1)); }
+  jodi idx2 >= 0 { out2 = rupantor::<T>(hb_w(hb_w(table.st, 1), idx2)); }
+  dhoro f: songkhya = mukto(cell);
+  ferot mask;
+}
+kaj hashtable_get_many_unchecked_mut2<T>(table: &bodlano HashTable<T>, hash1: songkhya, hash2: songkhya, eq: kaj(songkhya, songkhya) -> bul, out1: &bodlano T, out2: &bodlano T, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya {
+  ferot hashtable_get_disjoint_unchecked_mut2::<T>(table, hash1, hash2, eq, out1, out2, idx1, idx2);
+}
+kaj hashtable_eq<T>(a: &HashTable<T>, b: &HashTable<T>) -> bul {
+  ferot hb_table_eq(a.st, b.st);
+}
+kaj hashtable_debug_format<T>(table: &HashTable<T>, out: &bodlano nijlekha) -> songkhya {
+  ferot hb_debug_table(table.st, out);
+}
+
+// ================= TableEntry<T> free functions =================
+kaj table_entry_is_occupied<T>(e: &TableEntry<T>) -> bul {
+  jodi e.st == 0 { ferot mittha; }
+  jodi hb_w(e.st, 3) == 1 { ferot sotto; }
+  ferot mittha;
+}
+kaj table_entry_is_vacant<T>(e: &TableEntry<T>) -> bul {
+  jodi e.st == 0 { ferot mittha; }
+  jodi hb_w(e.st, 3) == 0 { ferot sotto; }
+  ferot mittha;
+}
+kaj table_entry_is_absent<T>(e: &TableEntry<T>) -> bul {
+  jodi e.st == 0 { ferot sotto; }
+  jodi hb_w(e.st, 3) == 2 { ferot sotto; }
+  ferot mittha;
+}
+kaj table_entry_get<T>(e: &TableEntry<T>) -> bikolpo<T> {
+  jodi table_entry_is_occupied::<T>(e) == mittha { ferot nei; }
+  dhoro st: songkhya = hb_w(e.st, 0);
+  jodi hb_bucket_occupied(st, hb_w(e.st, 2)) == mittha { ferot nei; }
+  ferot kichu(rupantor::<T>(hb_w(hb_w(st, 1), hb_w(e.st, 2))));
+}
+kaj table_entry_insert<T>(e: &bodlano TableEntry<T>, val: T) -> TableOccupiedEntry<T> {
+  jodi e.st == 0 { ferot TableOccupiedEntry { st: hb_entry_buf(0, 0, 0 - 1, 2) }; }
+  dhoro st: songkhya = hb_w(e.st, 0);
+  dhoro state: songkhya = hb_w(e.st, 3);
+  jodi state == 1 {
+    dhoro z: songkhya = hb_wset(hb_w(st, 1), hb_w(e.st, 2), rupantor::<songkhya>(val));
+    ferot TableOccupiedEntry { st: hb_entry_buf(st, hb_w(e.st, 1), hb_w(e.st, 2), 1) };
+  }
+  jodi state == 0 {
+    dhoro slot: songkhya = hb_table_place_word(st, hb_w(e.st, 2), hb_w(e.st, 1), rupantor::<songkhya>(val));
+    dhoro zs: songkhya = hb_wset(e.st, 3, 1);
+    ferot TableOccupiedEntry { st: hb_entry_buf(st, hb_w(e.st, 1), slot, 1) };
+  }
+  ferot TableOccupiedEntry { st: hb_entry_buf(st, hb_w(e.st, 1), 0 - 1, 2) };
+}
+kaj table_entry_or_insert<T>(e: &bodlano TableEntry<T>, val: T) -> T {
+  jodi table_entry_is_occupied::<T>(e) {
+    milao table_entry_get::<T>(e) {
+      kichu(v) => { ferot v; }
+      nei => { ferot val; }
+    }
+  }
+  dhoro occ: TableOccupiedEntry<T> = table_entry_insert::<T>(e, val);
+  dhoro f: songkhya = table_occupied_free::<T>(&bodlano occ);
+  ferot val;
+}
+kaj table_entry_or_insert_with<T>(e: &bodlano TableEntry<T>, f: kaj(songkhya) -> T) -> T {
+  jodi table_entry_is_occupied::<T>(e) {
+    milao table_entry_get::<T>(e) {
+      kichu(v) => { ferot v; }
+      nei => { }
+    }
+  }
+  dhoro v: T = f(0);
+  ferot table_entry_or_insert::<T>(e, v);
+}
+kaj table_entry_and_modify<T>(e: &bodlano TableEntry<T>, f: kaj(songkhya) -> songkhya) -> bul {
+  jodi table_entry_is_occupied::<T>(e) == mittha { ferot mittha; }
+  dhoro st: songkhya = hb_w(e.st, 0);
+  dhoro idx: songkhya = hb_w(e.st, 2);
+  jodi hb_bucket_occupied(st, idx) == mittha { ferot mittha; }
+  dhoro bodlano nv: songkhya = 0;
+  onirapod { nv = thikana_dako2(kaj_code(f), kaj_poribesh(f), hb_w(hb_w(st, 1), idx)); }
+  dhoro z: songkhya = hb_wset(hb_w(st, 1), idx, nv);
+  ferot sotto;
+}
+kaj table_entry_remove<T>(e: &bodlano TableEntry<T>) -> bikolpo<T> {
+  jodi table_entry_is_occupied::<T>(e) == mittha { ferot nei; }
+  dhoro st: songkhya = hb_w(e.st, 0);
+  dhoro idx: songkhya = hb_w(e.st, 2);
+  jodi hb_bucket_occupied(st, idx) == mittha { ferot nei; }
+  dhoro v: T = rupantor::<T>(hb_w(hb_w(st, 1), idx));
+  dhoro r: songkhya = hb_remove_at(st, idx);
+  dhoro zs: songkhya = hb_wset(e.st, 3, 0);
+  ferot kichu(v);
+}
+kaj table_entry_bucket_index<T>(e: &TableEntry<T>) -> bikolpo<songkhya> {
+  jodi table_entry_is_absent::<T>(e) { ferot nei; }
+  ferot kichu(hb_w(e.st, 2));
+}
+kaj table_entry_into_table<T>(e: &TableEntry<T>) -> HashTable<T> {
+  jodi e.st == 0 { ferot HashTable { st: 0 }; }
+  ferot HashTable { st: hb_w(e.st, 0) };
+}
+kaj table_entry_free<T>(e: &bodlano TableEntry<T>) -> songkhya {
+  dhoro r: songkhya = mukto(e.st);
+  e.st = 0;
+  ferot r;
+}
+// OccupiedEntry equivalents on the split handle.
+kaj table_occupied_get<T>(e: &TableOccupiedEntry<T>) -> bikolpo<T> {
+  jodi e.st == 0 { ferot nei; }
+  dhoro st: songkhya = hb_w(e.st, 0);
+  jodi hb_bucket_occupied(st, hb_w(e.st, 2)) == mittha { ferot nei; }
+  ferot kichu(rupantor::<T>(hb_w(hb_w(st, 1), hb_w(e.st, 2))));
+}
+kaj table_occupied_get_mut<T>(e: &bodlano TableOccupiedEntry<T>, out: &bodlano T) -> bul {
+  milao table_occupied_get::<T>(e) {
+    kichu(v) => { out = v; ferot sotto; }
+    nei => { ferot mittha; }
+  }
+}
+kaj table_occupied_into_mut<T>(e: &bodlano TableOccupiedEntry<T>, out: &bodlano T) -> bul {
+  ferot table_occupied_get_mut::<T>(e, out);
+}
+kaj table_occupied_set<T>(e: &bodlano TableOccupiedEntry<T>, val: T) -> bul {
+  jodi e.st == 0 { ferot mittha; }
+  dhoro st: songkhya = hb_w(e.st, 0);
+  jodi hb_bucket_occupied(st, hb_w(e.st, 2)) == mittha { ferot mittha; }
+  dhoro z: songkhya = hb_wset(hb_w(st, 1), hb_w(e.st, 2), rupantor::<songkhya>(val));
+  ferot sotto;
+}
+// remove -> (value, VacantEntry) upstream; HB4 shape:
+// value out-param + returned vacant entry, bul success.
+kaj table_occupied_remove<T>(e: &bodlano TableOccupiedEntry<T>, out: &bodlano T) -> TableVacantEntry<T> {
+  jodi e.st == 0 { ferot TableVacantEntry { st: hb_entry_buf(0, 0, 0 - 1, 2) }; }
+  dhoro st: songkhya = hb_w(e.st, 0);
+  dhoro idx: songkhya = hb_w(e.st, 2);
+  jodi hb_bucket_occupied(st, idx) == mittha {
+    ferot TableVacantEntry { st: hb_entry_buf(st, hb_w(e.st, 1), 0 - 1, 2) };
+  }
+  out = rupantor::<T>(hb_w(hb_w(st, 1), idx));
+  dhoro r: songkhya = hb_remove_at(st, idx);
+  dhoro zs: songkhya = hb_wset(e.st, 3, 0);
+  ferot TableVacantEntry { st: hb_entry_buf(st, hb_w(e.st, 1), idx, 0) };
+}
+kaj table_occupied_bucket_index<T>(e: &TableOccupiedEntry<T>) -> songkhya {
+  jodi e.st == 0 { ferot 0 - 1; }
+  ferot hb_w(e.st, 2);
+}
+kaj table_occupied_into_table<T>(e: &TableOccupiedEntry<T>) -> HashTable<T> {
+  jodi e.st == 0 { ferot HashTable { st: 0 }; }
+  ferot HashTable { st: hb_w(e.st, 0) };
+}
+// replace_entry_with: f(element) -> bikolpo<T>; kichu
+// replaces in place (same hash contract), nei removes and
+// yields a vacant entry. Returns the unified entry.
+kaj table_occupied_replace_entry_with<T>(e: &bodlano TableOccupiedEntry<T>, f: kaj(songkhya) -> bikolpo<T>) -> TableEntry<T> {
+  jodi e.st == 0 { ferot TableEntry { st: hb_entry_buf(0, 0, 0 - 1, 2) }; }
+  dhoro st: songkhya = hb_w(e.st, 0);
+  dhoro idx: songkhya = hb_w(e.st, 2);
+  jodi hb_bucket_occupied(st, idx) == mittha {
+    ferot TableEntry { st: hb_entry_buf(st, hb_w(e.st, 1), 0 - 1, 2) };
+  }
+  milao f(hb_w(hb_w(st, 1), idx)) {
+    kichu(v) => {
+      dhoro z: songkhya = hb_wset(hb_w(st, 1), idx, rupantor::<songkhya>(v));
+      ferot TableEntry { st: hb_entry_buf(st, hb_w(e.st, 1), idx, 1) };
+    }
+    nei => {
+      dhoro r: songkhya = hb_remove_at(st, idx);
+      ferot TableEntry { st: hb_entry_buf(st, hb_w(e.st, 1), idx, 0) };
+    }
+  }
+}
+kaj table_occupied_free<T>(e: &bodlano TableOccupiedEntry<T>) -> songkhya {
+  dhoro r: songkhya = mukto(e.st);
+  e.st = 0;
+  ferot r;
+}
+kaj table_vacant_insert<T>(e: &bodlano TableVacantEntry<T>, val: T) -> TableOccupiedEntry<T> {
+  jodi e.st == 0 { ferot TableOccupiedEntry { st: hb_entry_buf(0, 0, 0 - 1, 2) }; }
+  dhoro st: songkhya = hb_w(e.st, 0);
+  jodi hb_w(e.st, 3) != 0 {
+    ferot TableOccupiedEntry { st: hb_entry_buf(st, hb_w(e.st, 1), 0 - 1, 2) };
+  }
+  dhoro slot: songkhya = hb_table_place_word(st, hb_w(e.st, 2), hb_w(e.st, 1), rupantor::<songkhya>(val));
+  dhoro zs: songkhya = hb_wset(e.st, 3, 1);
+  ferot TableOccupiedEntry { st: hb_entry_buf(st, hb_w(e.st, 1), slot, 1) };
+}
+kaj table_vacant_into_table<T>(e: &TableVacantEntry<T>) -> HashTable<T> {
+  jodi e.st == 0 { ferot HashTable { st: 0 }; }
+  ferot HashTable { st: hb_w(e.st, 0) };
+}
+kaj table_vacant_free<T>(e: &bodlano TableVacantEntry<T>) -> songkhya {
+  dhoro r: songkhya = mukto(e.st);
+  e.st = 0;
+  ferot r;
+}
+kaj table_absent_into_table<T>(e: &TableAbsentEntry<T>) -> HashTable<T> {
+  jodi e.st == 0 { ferot HashTable { st: 0 }; }
+  ferot HashTable { st: hb_w(e.st, 0) };
+}
+kaj table_absent_free<T>(e: &bodlano TableAbsentEntry<T>) -> songkhya {
+  dhoro r: songkhya = mukto(e.st);
+  e.st = 0;
+  ferot r;
+}
+// ================= HashTable iterators =================
+kaj hashtable_iter_next<T>(it: &bodlano HashTableIter<T>) -> bikolpo<T> {
+  dhoro idx: songkhya = hb_iter_next(it.st);
+  jodi idx < 0 { ferot nei; }
+  ferot kichu(rupantor::<T>(hb_w(hb_w(hb_w(it.st, 0), 1), idx)));
+}
+kaj hashtable_iter_bucket<T>(it: &HashTableIter<T>) -> songkhya {
+  jodi it.st == 0 { ferot 0 - 1; }
+  ferot hb_w(it.st, 4);
+}
+kaj hashtable_iter_set<T>(it: &bodlano HashTableIter<T>, val: T) -> bul {
+  jodi it.st == 0 { ferot mittha; }
+  dhoro st: songkhya = hb_w(it.st, 0);
+  dhoro idx: songkhya = hb_w(it.st, 4);
+  jodi hb_bucket_occupied(st, idx) == mittha { ferot mittha; }
+  dhoro z: songkhya = hb_wset(hb_w(st, 1), idx, rupantor::<songkhya>(val));
+  ferot sotto;
+}
+kaj hashtable_iter_remaining<T>(it: &HashTableIter<T>) -> songkhya {
+  ferot hb_iter_remaining(it.st);
+}
+kaj hashtable_iter_clone<T>(it: &HashTableIter<T>) -> HashTableIter<T> {
+  dhoro copy: songkhya = hb_buf(5);
+  jodi copy == 0 { ferot HashTableIter { st: 0 }; }
+  dhoro bodlano i: songkhya = 0;
+  jotokkhon i < 5 {
+    dhoro z: songkhya = hb_wset(copy, i, hb_w(it.st, i));
+    i = i + 1;
+  }
+  dhoro z3: songkhya = hb_wset(copy, 3, 0);
+  ferot HashTableIter { st: copy };
+}
+kaj hashtable_iter_free<T>(it: &bodlano HashTableIter<T>) -> songkhya {
+  dhoro r: songkhya = hb_iter_free(it.st);
+  it.st = 0;
+  ferot r;
+}
+// IterMut/UnsafeIter/IntoIter/Drain::iter() equivalents:
+// a fresh shared iterator over the same table.
+kaj hashtable_iter_as_iter<T>(table: &HashTable<T>) -> HashTableIter<T> {
+  ferot hashtable_iter::<T>(table);
+}
+kaj hashtable_buckets_next<T>(it: &bodlano HashTableBuckets<T>) -> bikolpo<songkhya> {
+  dhoro idx: songkhya = hb_iter_next(it.st);
+  jodi idx < 0 { ferot nei; }
+  ferot kichu(idx);
+}
+kaj hashtable_buckets_remaining<T>(it: &HashTableBuckets<T>) -> songkhya {
+  ferot hb_iter_remaining(it.st);
+}
+kaj hashtable_buckets_clone<T>(it: &HashTableBuckets<T>) -> HashTableBuckets<T> {
+  dhoro copy: songkhya = hb_buf(5);
+  jodi copy == 0 { ferot HashTableBuckets { st: 0 }; }
+  dhoro bodlano i: songkhya = 0;
+  jotokkhon i < 5 {
+    dhoro z: songkhya = hb_wset(copy, i, hb_w(it.st, i));
+    i = i + 1;
+  }
+  dhoro z3: songkhya = hb_wset(copy, 3, 0);
+  ferot HashTableBuckets { st: copy };
+}
+kaj hashtable_buckets_free<T>(it: &bodlano HashTableBuckets<T>) -> songkhya {
+  dhoro r: songkhya = hb_iter_free(it.st);
+  it.st = 0;
+  ferot r;
+}
+kaj hashtable_hash_iter_next<T>(it: &bodlano HashTableHashIter<T>) -> bikolpo<T> {
+  dhoro idx: songkhya = hb_hash_iter_next(it.st);
+  jodi idx < 0 { ferot nei; }
+  ferot kichu(rupantor::<T>(hb_w(hb_w(hb_w(it.st, 0), 1), idx)));
+}
+kaj hashtable_hash_iter_bucket<T>(it: &HashTableHashIter<T>) -> songkhya {
+  jodi it.st == 0 { ferot 0 - 1; }
+  ferot hb_w(it.st, 3);
+}
+kaj hashtable_hash_iter_set<T>(it: &bodlano HashTableHashIter<T>, val: T) -> bul {
+  jodi it.st == 0 { ferot mittha; }
+  dhoro st: songkhya = hb_w(it.st, 0);
+  dhoro idx: songkhya = hb_w(it.st, 3);
+  jodi hb_bucket_occupied(st, idx) == mittha { ferot mittha; }
+  dhoro z: songkhya = hb_wset(hb_w(st, 1), idx, rupantor::<songkhya>(val));
+  ferot sotto;
+}
+kaj hashtable_hash_iter_count<T>(table: &HashTable<T>, hash: songkhya) -> songkhya {
+  ferot hb_hash_iter_count(table.st, hash);
+}
+kaj hashtable_hash_iter_clone<T>(it: &HashTableHashIter<T>) -> HashTableHashIter<T> {
+  dhoro copy: songkhya = hb_buf(4);
+  jodi copy == 0 { ferot HashTableHashIter { st: 0 }; }
+  dhoro bodlano i: songkhya = 0;
+  jotokkhon i < 4 {
+    dhoro z: songkhya = hb_wset(copy, i, hb_w(it.st, i));
+    i = i + 1;
+  }
+  ferot HashTableHashIter { st: copy };
+}
+kaj hashtable_hash_iter_free<T>(it: &bodlano HashTableHashIter<T>) -> songkhya {
+  dhoro r: songkhya = mukto(it.st);
+  it.st = 0;
+  ferot r;
+}
+kaj hashtable_hash_buckets_next<T>(it: &bodlano HashTableHashBuckets<T>) -> bikolpo<songkhya> {
+  dhoro idx: songkhya = hb_hash_iter_next(it.st);
+  jodi idx < 0 { ferot nei; }
+  ferot kichu(idx);
+}
+kaj hashtable_hash_buckets_clone<T>(it: &HashTableHashBuckets<T>) -> HashTableHashBuckets<T> {
+  dhoro copy: songkhya = hb_buf(4);
+  jodi copy == 0 { ferot HashTableHashBuckets { st: 0 }; }
+  dhoro bodlano i: songkhya = 0;
+  jotokkhon i < 4 {
+    dhoro z: songkhya = hb_wset(copy, i, hb_w(it.st, i));
+    i = i + 1;
+  }
+  ferot HashTableHashBuckets { st: copy };
+}
+kaj hashtable_hash_buckets_free<T>(it: &bodlano HashTableHashBuckets<T>) -> songkhya {
+  dhoro r: songkhya = mukto(it.st);
+  it.st = 0;
+  ferot r;
+}
+kaj table_drain_next<T>(d: &bodlano TableDrain<T>) -> bikolpo<T> {
+  jodi d.st == 0 { ferot nei; }
+  dhoro st: songkhya = hb_w(d.st, 0);
+  dhoro idx: songkhya = hb_next_occupied(st, hb_w(d.st, 1));
+  jodi idx < 0 { ferot nei; }
+  dhoro v: T = rupantor::<T>(hb_w(hb_w(st, 1), idx));
+  dhoro r: songkhya = hb_remove_at(st, idx);
+  dhoro z: songkhya = hb_wset(d.st, 1, idx + 1);
+  ferot kichu(v);
+}
+kaj table_drain_remaining<T>(d: &TableDrain<T>) -> songkhya {
+  jodi d.st == 0 { ferot 0; }
+  dhoro st: songkhya = hb_w(d.st, 0);
+  jodi st == 0 { ferot 0; }
+  ferot hb_w(st, 4);
+}
+kaj table_drain_free<T>(d: &bodlano TableDrain<T>) -> songkhya {
+  dhoro n: songkhya = hb_drain_rest(d.st);
+  dhoro r: songkhya = mukto(d.st);
+  d.st = 0;
+  ferot n;
+}
+kaj table_extract_if_next<T>(d: &bodlano TableExtractIf<T>) -> bikolpo<T> {
+  jodi d.st == 0 { ferot nei; }
+  dhoro st: songkhya = hb_w(d.st, 0);
+  dhoro bodlano idx: songkhya = hb_next_occupied(st, hb_w(d.st, 1));
+  jotokkhon idx >= 0 {
+    dhoro bodlano r: songkhya = 0;
+    onirapod { r = thikana_dako2(kaj_code(d.pred), kaj_poribesh(d.pred), hb_w(hb_w(st, 1), idx)); }
+    jodi r != 0 {
+      dhoro v: T = rupantor::<T>(hb_w(hb_w(st, 1), idx));
+      dhoro rm: songkhya = hb_remove_at(st, idx);
+      dhoro z: songkhya = hb_wset(d.st, 1, idx + 1);
+      ferot kichu(v);
+    }
+    idx = hb_next_occupied(st, idx + 1);
+  }
+  dhoro z: songkhya = hb_wset(d.st, 1, hb_w(st, 3));
+  ferot nei;
+}
+kaj table_extract_if_free<T>(d: &bodlano TableExtractIf<T>) -> songkhya {
+  dhoro r: songkhya = mukto(d.st);
+  d.st = 0;
+  ferot r;
+}
+
+// ================= StrHashTable =================
+// Owned-string elements; eq/hasher/predicate closures take
+// &lekha. Element copy-out goes through &bodlano nijlekha
+// out-params (appended; caller clears first).
+kaj hb_str_copy_out(st: songkhya, idx: songkhya, out: &bodlano nijlekha) -> songkhya {
+  dhoro kp: songkhya = hb_w(hb_w(st, 1), idx * 2);
+  dhoro kl: songkhya = hb_w(hb_w(st, 1), idx * 2 + 1);
+  dhoro bodlano i: songkhya = 0;
+  jotokkhon i < kl {
+    dhoro ok: bul = bait_jog(out, hb_b(kp, i));
+    i = i + 1;
+  }
+  ferot kl;
+}
+kaj hb_str_replace_at(st: songkhya, idx: songkhya, p: songkhya, len: songkhya) -> bul {
+  dhoro cp: songkhya = hb_dup(p, len);
+  jodi cp == 0 { jodi len > 0 { ferot mittha; } }
+  dhoro f: songkhya = mukto(hb_w(hb_w(st, 1), idx * 2));
+  dhoro zk0: songkhya = hb_wset(hb_w(st, 1), idx * 2, cp);
+  dhoro zk1: songkhya = hb_wset(hb_w(st, 1), idx * 2 + 1, len);
+  ferot sotto;
+}
+bastobayon StrHashTable {
+  kaj new() -> StrHashTable {
+    ferot StrHashTable { st: hb_table_new_kind(5, 0) };
+  }
+  kaj with_capacity(capacity: songkhya) -> StrHashTable {
+    ferot StrHashTable { st: hb_table_new_kind(5, capacity) };
+  }
+  kaj default() -> StrHashTable { ferot StrHashTable::new(); }
+  kaj clone(&ami) -> StrHashTable {
+    ferot StrHashTable { st: hb_clone_table(ami.st) };
+  }
+  kaj alias(&ami) -> StrHashTable {
+    ferot StrHashTable { st: ami.st };
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = hb_table_free(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+  kaj len(&ami) -> songkhya {
+    jodi ami.st == 0 { ferot 0; }
+    ferot hb_w(ami.st, 4);
+  }
+  kaj is_empty(&ami) -> bul {
+    jodi ami.len() == 0 { ferot sotto; }
+    ferot mittha;
+  }
+  kaj capacity(&ami) -> songkhya {
+    jodi ami.st == 0 { ferot 0; }
+    ferot hb_capacity(ami.st);
+  }
+  kaj num_buckets(&ami) -> songkhya {
+    jodi ami.st == 0 { ferot 0; }
+    ferot hb_w(ami.st, 3);
+  }
+  kaj allocation_size(&ami) -> songkhya { ferot hb_allocation_size(ami.st); }
+  kaj clear(&bodlano ami) -> songkhya { ferot hb_clear(ami.st); }
+  kaj find(&ami, hash: songkhya, eq: kaj(&lekha) -> bul, out: &bodlano nijlekha) -> bul {
+    dhoro idx: songkhya = hb_table_find_idx(ami.st, hash, kaj_code(eq), kaj_poribesh(eq));
+    jodi idx < 0 { ferot mittha; }
+    dhoro n: songkhya = hb_str_copy_out(ami.st, idx, out);
+    ferot sotto;
+  }
+  kaj find_mut(&bodlano ami, hash: songkhya, eq: kaj(&lekha) -> bul, out: &bodlano nijlekha) -> bul {
+    ferot ami.find(hash, eq, out);
+  }
+  kaj update(&bodlano ami, hash: songkhya, eq: kaj(&lekha) -> bul, val: &lekha) -> bul {
+    dhoro idx: songkhya = hb_table_find_idx(ami.st, hash, kaj_code(eq), kaj_poribesh(eq));
+    jodi idx < 0 { ferot mittha; }
+    ferot hb_str_replace_at(ami.st, idx, hb_lekha_ptr(val), val.doirgho());
+  }
+  kaj find_bucket_index(&ami, hash: songkhya, eq: kaj(&lekha) -> bul) -> bikolpo<songkhya> {
+    dhoro idx: songkhya = hb_table_find_idx(ami.st, hash, kaj_code(eq), kaj_poribesh(eq));
+    jodi idx < 0 { ferot nei; }
+    ferot kichu(idx);
+  }
+  kaj entry(&bodlano ami, hash: songkhya, eq: kaj(&lekha) -> bul, hasher: kaj(&lekha) -> songkhya) -> StrTableEntry {
+    ferot StrTableEntry { st: hb_table_entry_buf(ami.st, hash, kaj_code(eq), kaj_poribesh(eq), kaj_code(hasher), kaj_poribesh(hasher)) };
+  }
+  kaj find_entry(&bodlano ami, hash: songkhya, eq: kaj(&lekha) -> bul) -> folafol<StrTableOccupiedEntry, StrTableAbsentEntry> {
+    dhoro buf: songkhya = hb_table_find_entry_buf(ami.st, hash, kaj_code(eq), kaj_poribesh(eq));
+    jodi buf != 0 {
+      jodi hb_w(buf, 3) == 1 { ferot thik(StrTableOccupiedEntry { st: buf }); }
+    }
+    ferot bhul(StrTableAbsentEntry { st: buf });
+  }
+  kaj get_bucket_entry(&bodlano ami, index: songkhya) -> folafol<StrTableOccupiedEntry, StrTableAbsentEntry> {
+    dhoro buf: songkhya = hb_table_bucket_entry_buf(ami.st, index);
+    jodi buf != 0 {
+      jodi hb_w(buf, 3) == 1 { ferot thik(StrTableOccupiedEntry { st: buf }); }
+    }
+    ferot bhul(StrTableAbsentEntry { st: buf });
+  }
+  kaj get_bucket_entry_unchecked(&bodlano ami, index: songkhya) -> StrTableOccupiedEntry {
+    ferot StrTableOccupiedEntry { st: hb_table_bucket_entry_buf(ami.st, index) };
+  }
+  kaj get_bucket(&ami, index: songkhya, out: &bodlano nijlekha) -> bul {
+    jodi hb_bucket_occupied(ami.st, index) == mittha { ferot mittha; }
+    dhoro n: songkhya = hb_str_copy_out(ami.st, index, out);
+    ferot sotto;
+  }
+  kaj get_bucket_unchecked(&ami, index: songkhya, out: &bodlano nijlekha) -> bul {
+    ferot ami.get_bucket(index, out);
+  }
+  kaj get_bucket_mut(&bodlano ami, index: songkhya, out: &bodlano nijlekha) -> bul {
+    ferot ami.get_bucket(index, out);
+  }
+  kaj get_bucket_unchecked_mut(&bodlano ami, index: songkhya, out: &bodlano nijlekha) -> bul {
+    ferot ami.get_bucket(index, out);
+  }
+  kaj set_bucket(&bodlano ami, index: songkhya, val: &lekha) -> bul {
+    jodi hb_bucket_occupied(ami.st, index) == mittha { ferot mittha; }
+    ferot hb_str_replace_at(ami.st, index, hb_lekha_ptr(val), val.doirgho());
+  }
+  kaj insert_unique(&bodlano ami, hash: songkhya, val: &lekha, hasher: kaj(&lekha) -> songkhya) -> StrTableOccupiedEntry {
+    dhoro idx: songkhya = hb_table_insert_unique_str(ami.st, hash, hb_lekha_ptr(val), val.doirgho(), kaj_code(hasher), kaj_poribesh(hasher));
+    jodi idx < 0 { ferot StrTableOccupiedEntry { st: hb_entry_buf(ami.st, hash, 0 - 1, 2) }; }
+    ferot StrTableOccupiedEntry { st: hb_entry_buf(ami.st, hash, idx, 1) };
+  }
+  kaj reserve(&bodlano ami, additional: songkhya, hasher: kaj(&lekha) -> songkhya) -> bul {
+    ferot hb_reserve_mode(ami.st, additional, kaj_code(hasher), kaj_poribesh(hasher), 1);
+  }
+  kaj try_reserve(&bodlano ami, additional: songkhya, hasher: kaj(&lekha) -> songkhya) -> folafol<bul, TryReserveError> {
+    ferot hb_try_reserve_result_mode(ami.st, additional, kaj_code(hasher), kaj_poribesh(hasher), 1);
+  }
+  kaj shrink_to_fit(&bodlano ami, hasher: kaj(&lekha) -> songkhya) -> songkhya {
+    ferot hb_shrink_to_fit_mode(ami.st, kaj_code(hasher), kaj_poribesh(hasher), 1);
+  }
+  kaj shrink_to(&bodlano ami, min_capacity: songkhya, hasher: kaj(&lekha) -> songkhya) -> songkhya {
+    ferot hb_shrink_to_mode(ami.st, min_capacity, kaj_code(hasher), kaj_poribesh(hasher), 1);
+  }
+  kaj iter(&ami) -> StrHashTableIter {
+    ferot StrHashTableIter { st: hb_iter_new(ami.st, 1) };
+  }
+  kaj iter_mut(&bodlano ami) -> StrHashTableIter {
+    ferot StrHashTableIter { st: hb_iter_new(ami.st, 3) };
+  }
+  kaj unsafe_iter(&bodlano ami) -> StrHashTableIter {
+    ferot StrHashTableIter { st: hb_iter_new(ami.st, 3) };
+  }
+  kaj into_iter(&bodlano ami) -> StrHashTableIter {
+    dhoro it: songkhya = hb_iter_new(ami.st, 1);
+    jodi it != 0 { dhoro z: songkhya = hb_wset(it, 3, 1); }
+    ami.st = 0;
+    ferot StrHashTableIter { st: it };
+  }
+  kaj iter_buckets(&ami) -> StrHashTableBuckets {
+    ferot StrHashTableBuckets { st: hb_iter_new(ami.st, 1) };
+  }
+  kaj iter_hash(&ami, hash: songkhya) -> StrHashTableHashIter {
+    ferot StrHashTableHashIter { st: hb_hash_iter_new(ami.st, hash) };
+  }
+  kaj iter_hash_mut(&bodlano ami, hash: songkhya) -> StrHashTableHashIter {
+    ferot StrHashTableHashIter { st: hb_hash_iter_new(ami.st, hash) };
+  }
+  kaj iter_hash_buckets(&ami, hash: songkhya) -> StrHashTableHashBuckets {
+    ferot StrHashTableHashBuckets { st: hb_hash_iter_new(ami.st, hash) };
+  }
+  kaj iter_hash_count(&ami, hash: songkhya) -> songkhya {
+    ferot hb_hash_iter_count(ami.st, hash);
+  }
+  kaj retain(&bodlano ami, f: kaj(&lekha) -> bul) -> songkhya {
+    ferot hb_table_retain(ami.st, kaj_code(f), kaj_poribesh(f));
+  }
+  kaj drain(&bodlano ami) -> StrTableDrain {
+    ferot StrTableDrain { st: hb_drain_new(ami.st) };
+  }
+  kaj extract_if(&bodlano ami, f: kaj(&lekha) -> bul) -> StrTableExtractIf {
+    ferot StrTableExtractIf { st: hb_drain_new(ami.st), pred: f };
+  }
+  kaj get_disjoint_mut2(&bodlano ami, hash1: songkhya, hash2: songkhya, eq1: kaj(&lekha) -> bul, eq2: kaj(&lekha) -> bul, out1: &bodlano nijlekha, out2: &bodlano nijlekha, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya {
+    dhoro cell: songkhya = hb_buf(2);
+    dhoro mask: songkhya = hb_table_disjoint2_str(ami.st, hash1, hash2, kaj_code(eq1), kaj_poribesh(eq1), kaj_code(eq2), kaj_poribesh(eq2), 0, cell);
+    idx1 = hb_w(cell, 0);
+    idx2 = hb_w(cell, 1);
+    jodi idx1 >= 0 { dhoro n1: songkhya = hb_str_copy_out(ami.st, idx1, out1); }
+    jodi idx2 >= 0 { dhoro n2: songkhya = hb_str_copy_out(ami.st, idx2, out2); }
+    dhoro f: songkhya = mukto(cell);
+    ferot mask;
+  }
+  kaj get_many_mut2(&bodlano ami, hash1: songkhya, hash2: songkhya, eq1: kaj(&lekha) -> bul, eq2: kaj(&lekha) -> bul, out1: &bodlano nijlekha, out2: &bodlano nijlekha, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya {
+    ferot ami.get_disjoint_mut2(hash1, hash2, eq1, eq2, out1, out2, idx1, idx2);
+  }
+  kaj get_disjoint_unchecked_mut2(&bodlano ami, hash1: songkhya, hash2: songkhya, eq1: kaj(&lekha) -> bul, eq2: kaj(&lekha) -> bul, out1: &bodlano nijlekha, out2: &bodlano nijlekha, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya {
+    dhoro cell: songkhya = hb_buf(2);
+    dhoro mask: songkhya = hb_table_disjoint2_str(ami.st, hash1, hash2, kaj_code(eq1), kaj_poribesh(eq1), kaj_code(eq2), kaj_poribesh(eq2), 1, cell);
+    idx1 = hb_w(cell, 0);
+    idx2 = hb_w(cell, 1);
+    jodi idx1 >= 0 { dhoro n1: songkhya = hb_str_copy_out(ami.st, idx1, out1); }
+    jodi idx2 >= 0 { dhoro n2: songkhya = hb_str_copy_out(ami.st, idx2, out2); }
+    dhoro f: songkhya = mukto(cell);
+    ferot mask;
+  }
+  kaj get_many_unchecked_mut2(&bodlano ami, hash1: songkhya, hash2: songkhya, eq1: kaj(&lekha) -> bul, eq2: kaj(&lekha) -> bul, out1: &bodlano nijlekha, out2: &bodlano nijlekha, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya {
+    ferot ami.get_disjoint_unchecked_mut2(hash1, hash2, eq1, eq2, out1, out2, idx1, idx2);
+  }
+  kaj eq(&ami, other: &StrHashTable) -> bul {
+    ferot hb_table_eq(ami.st, other.st);
+  }
+  kaj debug_format(&ami, out: &bodlano nijlekha) -> songkhya {
+    ferot hb_debug_table(ami.st, out);
+  }
+}
+kaj str_hashtable_new() -> StrHashTable { ferot StrHashTable::new(); }
+kaj str_hashtable_with_capacity(capacity: songkhya) -> StrHashTable { ferot StrHashTable::with_capacity(capacity); }
+kaj str_hashtable_default() -> StrHashTable { ferot StrHashTable::new(); }
+bastobayon StrTableEntry {
+  kaj is_occupied(&ami) -> bul {
+    jodi ami.st == 0 { ferot mittha; }
+    jodi hb_w(ami.st, 3) == 1 { ferot sotto; }
+    ferot mittha;
+  }
+  kaj is_vacant(&ami) -> bul {
+    jodi ami.st == 0 { ferot mittha; }
+    jodi hb_w(ami.st, 3) == 0 { ferot sotto; }
+    ferot mittha;
+  }
+  kaj is_absent(&ami) -> bul {
+    jodi ami.st == 0 { ferot sotto; }
+    jodi hb_w(ami.st, 3) == 2 { ferot sotto; }
+    ferot mittha;
+  }
+  kaj get(&ami, out: &bodlano nijlekha) -> bul {
+    jodi ami.is_occupied() == mittha { ferot mittha; }
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    jodi hb_bucket_occupied(st, hb_w(ami.st, 2)) == mittha { ferot mittha; }
+    dhoro n: songkhya = hb_str_copy_out(st, hb_w(ami.st, 2), out);
+    ferot sotto;
+  }
+  kaj insert(&bodlano ami, val: &lekha) -> StrTableOccupiedEntry {
+    jodi ami.st == 0 { ferot StrTableOccupiedEntry { st: hb_entry_buf(0, 0, 0 - 1, 2) }; }
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    jodi hb_w(ami.st, 3) == 1 {
+      dhoro ok: bul = hb_str_replace_at(st, hb_w(ami.st, 2), hb_lekha_ptr(val), val.doirgho());
+      ferot StrTableOccupiedEntry { st: hb_entry_buf(st, hb_w(ami.st, 1), hb_w(ami.st, 2), 1) };
+    }
+    jodi hb_w(ami.st, 3) == 0 {
+      dhoro slot: songkhya = hb_table_place_str(st, hb_w(ami.st, 2), hb_w(ami.st, 1), hb_lekha_ptr(val), val.doirgho());
+      jodi slot < 0 { ferot StrTableOccupiedEntry { st: hb_entry_buf(st, hb_w(ami.st, 1), 0 - 1, 2) }; }
+      dhoro zs: songkhya = hb_wset(ami.st, 3, 1);
+      ferot StrTableOccupiedEntry { st: hb_entry_buf(st, hb_w(ami.st, 1), slot, 1) };
+    }
+    ferot StrTableOccupiedEntry { st: hb_entry_buf(st, hb_w(ami.st, 1), 0 - 1, 2) };
+  }
+  kaj or_insert(&bodlano ami, val: &lekha, out: &bodlano nijlekha) -> bul {
+    jodi ami.is_occupied() { ferot ami.get(out); }
+    jodi ami.is_vacant() == mittha { ferot mittha; }
+    dhoro occ: StrTableOccupiedEntry = ami.insert(val);
+    dhoro got: bul = occ.get(out);
+    dhoro f: songkhya = occ.free();
+    ferot got;
+  }
+  kaj or_insert_with(&bodlano ami, f: kaj(songkhya) -> nijlekha, out: &bodlano nijlekha) -> bul {
+    jodi ami.is_occupied() { ferot ami.get(out); }
+    jodi ami.is_vacant() == mittha { ferot mittha; }
+    dhoro bodlano made: nijlekha = f(0);
+    dhoro v: &lekha = nijlekha_lekha(&made);
+    ferot ami.or_insert(v, out);
+  }
+  // and_modify equivalent: replacement value applied only
+  // when occupied (closure-returning-string shape is not
+  // expressible through the fat-call ABI; see PARITY).
+  kaj and_modify(&bodlano ami, val: &lekha) -> bul {
+    jodi ami.is_occupied() == mittha { ferot mittha; }
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    jodi hb_bucket_occupied(st, hb_w(ami.st, 2)) == mittha { ferot mittha; }
+    ferot hb_str_replace_at(st, hb_w(ami.st, 2), hb_lekha_ptr(val), val.doirgho());
+  }
+  kaj remove(&bodlano ami, out: &bodlano nijlekha) -> bul {
+    jodi ami.get(out) == mittha { ferot mittha; }
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro r: songkhya = hb_remove_at(st, hb_w(ami.st, 2));
+    dhoro zs: songkhya = hb_wset(ami.st, 3, 0);
+    ferot sotto;
+  }
+  kaj bucket_index(&ami) -> bikolpo<songkhya> {
+    jodi ami.is_absent() { ferot nei; }
+    ferot kichu(hb_w(ami.st, 2));
+  }
+  kaj into_table(&ami) -> StrHashTable {
+    jodi ami.st == 0 { ferot StrHashTable { st: 0 }; }
+    ferot StrHashTable { st: hb_w(ami.st, 0) };
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = mukto(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+}
+bastobayon StrTableOccupiedEntry {
+  kaj get(&ami, out: &bodlano nijlekha) -> bul {
+    jodi ami.st == 0 { ferot mittha; }
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    jodi hb_bucket_occupied(st, hb_w(ami.st, 2)) == mittha { ferot mittha; }
+    dhoro n: songkhya = hb_str_copy_out(st, hb_w(ami.st, 2), out);
+    ferot sotto;
+  }
+  kaj get_mut(&bodlano ami, out: &bodlano nijlekha) -> bul { ferot ami.get(out); }
+  kaj into_mut(&bodlano ami, out: &bodlano nijlekha) -> bul { ferot ami.get(out); }
+  kaj set(&bodlano ami, val: &lekha) -> bul {
+    jodi ami.st == 0 { ferot mittha; }
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    jodi hb_bucket_occupied(st, hb_w(ami.st, 2)) == mittha { ferot mittha; }
+    ferot hb_str_replace_at(st, hb_w(ami.st, 2), hb_lekha_ptr(val), val.doirgho());
+  }
+  kaj remove(&bodlano ami, out: &bodlano nijlekha) -> StrTableVacantEntry {
+    jodi ami.st == 0 { ferot StrTableVacantEntry { st: hb_entry_buf(0, 0, 0 - 1, 2) }; }
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro idx: songkhya = hb_w(ami.st, 2);
+    jodi hb_bucket_occupied(st, idx) == mittha {
+      ferot StrTableVacantEntry { st: hb_entry_buf(st, hb_w(ami.st, 1), 0 - 1, 2) };
+    }
+    dhoro n: songkhya = hb_str_copy_out(st, idx, out);
+    dhoro r: songkhya = hb_remove_at(st, idx);
+    dhoro zs: songkhya = hb_wset(ami.st, 3, 0);
+    ferot StrTableVacantEntry { st: hb_entry_buf(st, hb_w(ami.st, 1), idx, 0) };
+  }
+  kaj bucket_index(&ami) -> songkhya {
+    jodi ami.st == 0 { ferot 0 - 1; }
+    ferot hb_w(ami.st, 2);
+  }
+  kaj into_table(&ami) -> StrHashTable {
+    jodi ami.st == 0 { ferot StrHashTable { st: 0 }; }
+    ferot StrHashTable { st: hb_w(ami.st, 0) };
+  }
+  // replace_entry_with equivalent: f(element) decides —
+  // sotto replaces with `replacement` (same-hash contract),
+  // mittha removes and yields a vacant entry.
+  kaj replace_entry_with(&bodlano ami, replacement: &lekha, f: kaj(&lekha) -> bul) -> StrTableEntry {
+    jodi ami.st == 0 { ferot StrTableEntry { st: hb_entry_buf(0, 0, 0 - 1, 2) }; }
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro idx: songkhya = hb_w(ami.st, 2);
+    jodi hb_bucket_occupied(st, idx) == mittha {
+      ferot StrTableEntry { st: hb_entry_buf(st, hb_w(ami.st, 1), 0 - 1, 2) };
+    }
+    dhoro bodlano r: songkhya = 0;
+    onirapod { r = thikana_dako3(kaj_code(f), kaj_poribesh(f), hb_w(hb_w(st, 1), idx * 2), hb_w(hb_w(st, 1), idx * 2 + 1)); }
+    jodi r != 0 {
+      dhoro ok: bul = hb_str_replace_at(st, idx, hb_lekha_ptr(replacement), replacement.doirgho());
+      ferot StrTableEntry { st: hb_entry_buf(st, hb_w(ami.st, 1), idx, 1) };
+    }
+    dhoro rm: songkhya = hb_remove_at(st, idx);
+    ferot StrTableEntry { st: hb_entry_buf(st, hb_w(ami.st, 1), idx, 0) };
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = mukto(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+}
+bastobayon StrTableVacantEntry {
+  kaj insert(&bodlano ami, val: &lekha) -> StrTableOccupiedEntry {
+    jodi ami.st == 0 { ferot StrTableOccupiedEntry { st: hb_entry_buf(0, 0, 0 - 1, 2) }; }
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    jodi hb_w(ami.st, 3) != 0 {
+      ferot StrTableOccupiedEntry { st: hb_entry_buf(st, hb_w(ami.st, 1), 0 - 1, 2) };
+    }
+    dhoro slot: songkhya = hb_table_place_str(st, hb_w(ami.st, 2), hb_w(ami.st, 1), hb_lekha_ptr(val), val.doirgho());
+    jodi slot < 0 { ferot StrTableOccupiedEntry { st: hb_entry_buf(st, hb_w(ami.st, 1), 0 - 1, 2) }; }
+    dhoro zs: songkhya = hb_wset(ami.st, 3, 1);
+    ferot StrTableOccupiedEntry { st: hb_entry_buf(st, hb_w(ami.st, 1), slot, 1) };
+  }
+  kaj into_table(&ami) -> StrHashTable {
+    jodi ami.st == 0 { ferot StrHashTable { st: 0 }; }
+    ferot StrHashTable { st: hb_w(ami.st, 0) };
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = mukto(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+}
+bastobayon StrTableAbsentEntry {
+  kaj into_table(&ami) -> StrHashTable {
+    jodi ami.st == 0 { ferot StrHashTable { st: 0 }; }
+    ferot StrHashTable { st: hb_w(ami.st, 0) };
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = mukto(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+}
+bastobayon StrHashTableIter {
+  kaj next(&bodlano ami, out: &bodlano nijlekha) -> bul {
+    dhoro idx: songkhya = hb_iter_next(ami.st);
+    jodi idx < 0 { ferot mittha; }
+    dhoro n: songkhya = hb_str_copy_out(hb_w(ami.st, 0), idx, out);
+    ferot sotto;
+  }
+  kaj bucket(&ami) -> songkhya {
+    jodi ami.st == 0 { ferot 0 - 1; }
+    ferot hb_w(ami.st, 4);
+  }
+  kaj set(&bodlano ami, val: &lekha) -> bul {
+    jodi ami.st == 0 { ferot mittha; }
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro idx: songkhya = hb_w(ami.st, 4);
+    jodi hb_bucket_occupied(st, idx) == mittha { ferot mittha; }
+    ferot hb_str_replace_at(st, idx, hb_lekha_ptr(val), val.doirgho());
+  }
+  kaj remaining(&ami) -> songkhya { ferot hb_iter_remaining(ami.st); }
+  kaj len(&ami) -> songkhya { ferot hb_iter_remaining(ami.st); }
+  kaj size_hint(&ami) -> songkhya { ferot hb_iter_remaining(ami.st); }
+  kaj is_empty(&ami) -> bul {
+    jodi hb_iter_remaining(ami.st) == 0 { ferot sotto; }
+    ferot mittha;
+  }
+  kaj clone(&ami) -> StrHashTableIter {
+    dhoro copy: songkhya = hb_buf(5);
+    jodi copy == 0 { ferot StrHashTableIter { st: 0 }; }
+    dhoro bodlano i: songkhya = 0;
+    jotokkhon i < 5 {
+      dhoro z: songkhya = hb_wset(copy, i, hb_w(ami.st, i));
+      i = i + 1;
+    }
+    dhoro z3: songkhya = hb_wset(copy, 3, 0);
+    ferot StrHashTableIter { st: copy };
+  }
+  kaj iter(&ami) -> StrHashTableIter {
+    ferot StrHashTableIter { st: hb_iter_new(hb_w(ami.st, 0), 1) };
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = hb_iter_free(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+}
+bastobayon StrHashTableBuckets {
+  kaj next(&bodlano ami) -> bikolpo<songkhya> {
+    dhoro idx: songkhya = hb_iter_next(ami.st);
+    jodi idx < 0 { ferot nei; }
+    ferot kichu(idx);
+  }
+  kaj remaining(&ami) -> songkhya { ferot hb_iter_remaining(ami.st); }
+  kaj len(&ami) -> songkhya { ferot hb_iter_remaining(ami.st); }
+  kaj is_empty(&ami) -> bul {
+    jodi hb_iter_remaining(ami.st) == 0 { ferot sotto; }
+    ferot mittha;
+  }
+  kaj clone(&ami) -> StrHashTableBuckets {
+    dhoro copy: songkhya = hb_buf(5);
+    jodi copy == 0 { ferot StrHashTableBuckets { st: 0 }; }
+    dhoro bodlano i: songkhya = 0;
+    jotokkhon i < 5 {
+      dhoro z: songkhya = hb_wset(copy, i, hb_w(ami.st, i));
+      i = i + 1;
+    }
+    dhoro z3: songkhya = hb_wset(copy, 3, 0);
+    ferot StrHashTableBuckets { st: copy };
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = hb_iter_free(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+}
+bastobayon StrHashTableHashIter {
+  kaj next(&bodlano ami, out: &bodlano nijlekha) -> bul {
+    dhoro idx: songkhya = hb_hash_iter_next(ami.st);
+    jodi idx < 0 { ferot mittha; }
+    dhoro n: songkhya = hb_str_copy_out(hb_w(ami.st, 0), idx, out);
+    ferot sotto;
+  }
+  kaj bucket(&ami) -> songkhya {
+    jodi ami.st == 0 { ferot 0 - 1; }
+    ferot hb_w(ami.st, 3);
+  }
+  kaj set(&bodlano ami, val: &lekha) -> bul {
+    jodi ami.st == 0 { ferot mittha; }
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro idx: songkhya = hb_w(ami.st, 3);
+    jodi hb_bucket_occupied(st, idx) == mittha { ferot mittha; }
+    ferot hb_str_replace_at(st, idx, hb_lekha_ptr(val), val.doirgho());
+  }
+  kaj clone(&ami) -> StrHashTableHashIter {
+    dhoro copy: songkhya = hb_buf(4);
+    jodi copy == 0 { ferot StrHashTableHashIter { st: 0 }; }
+    dhoro bodlano i: songkhya = 0;
+    jotokkhon i < 4 {
+      dhoro z: songkhya = hb_wset(copy, i, hb_w(ami.st, i));
+      i = i + 1;
+    }
+    ferot StrHashTableHashIter { st: copy };
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = mukto(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+}
+bastobayon StrHashTableHashBuckets {
+  kaj next(&bodlano ami) -> bikolpo<songkhya> {
+    dhoro idx: songkhya = hb_hash_iter_next(ami.st);
+    jodi idx < 0 { ferot nei; }
+    ferot kichu(idx);
+  }
+  kaj clone(&ami) -> StrHashTableHashBuckets {
+    dhoro copy: songkhya = hb_buf(4);
+    jodi copy == 0 { ferot StrHashTableHashBuckets { st: 0 }; }
+    dhoro bodlano i: songkhya = 0;
+    jotokkhon i < 4 {
+      dhoro z: songkhya = hb_wset(copy, i, hb_w(ami.st, i));
+      i = i + 1;
+    }
+    ferot StrHashTableHashBuckets { st: copy };
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = mukto(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+}
+bastobayon StrTableDrain {
+  kaj next(&bodlano ami, out: &bodlano nijlekha) -> bul {
+    jodi ami.st == 0 { ferot mittha; }
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro idx: songkhya = hb_next_occupied(st, hb_w(ami.st, 1));
+    jodi idx < 0 { ferot mittha; }
+    dhoro n: songkhya = hb_str_copy_out(st, idx, out);
+    dhoro r: songkhya = hb_remove_at(st, idx);
+    dhoro z: songkhya = hb_wset(ami.st, 1, idx + 1);
+    ferot sotto;
+  }
+  kaj remaining(&ami) -> songkhya {
+    jodi ami.st == 0 { ferot 0; }
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    jodi st == 0 { ferot 0; }
+    ferot hb_w(st, 4);
+  }
+  kaj len(&ami) -> songkhya { ferot ami.remaining(); }
+  kaj is_empty(&ami) -> bul {
+    jodi ami.remaining() == 0 { ferot sotto; }
+    ferot mittha;
+  }
+  kaj iter(&ami) -> StrHashTableIter {
+    ferot StrHashTableIter { st: hb_iter_new(hb_w(ami.st, 0), 1) };
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro n: songkhya = hb_drain_rest(ami.st);
+    dhoro r: songkhya = mukto(ami.st);
+    ami.st = 0;
+    ferot n;
+  }
+}
+bastobayon StrTableExtractIf {
+  kaj next(&bodlano ami, out: &bodlano nijlekha) -> bul {
+    jodi ami.st == 0 { ferot mittha; }
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro bodlano idx: songkhya = hb_next_occupied(st, hb_w(ami.st, 1));
+    jotokkhon idx >= 0 {
+      dhoro bodlano r: songkhya = 0;
+      onirapod { r = thikana_dako3(kaj_code(ami.pred), kaj_poribesh(ami.pred), hb_w(hb_w(st, 1), idx * 2), hb_w(hb_w(st, 1), idx * 2 + 1)); }
+      jodi r != 0 {
+        dhoro n: songkhya = hb_str_copy_out(st, idx, out);
+        dhoro rm: songkhya = hb_remove_at(st, idx);
+        dhoro z: songkhya = hb_wset(ami.st, 1, idx + 1);
+        ferot sotto;
+      }
+      idx = hb_next_occupied(st, idx + 1);
+    }
+    dhoro z: songkhya = hb_wset(ami.st, 1, hb_w(st, 3));
+    ferot mittha;
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = mukto(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+}

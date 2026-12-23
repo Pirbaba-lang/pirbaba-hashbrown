@@ -1,0 +1,441 @@
+// pirbaba-hashbrown internal module: table_aliases
+// Step 4 Banglish + Bangla aliases. Spliced after table.
+// ================= Step 4 trilingual aliases =================
+// Banglish + Bangla wrappers for every Step 4 English
+// free function and Str* method (1:1:1 surface).
+kaj hashtable_notun<T>() -> HashTable<T> { ferot hashtable_new::<T>(); }
+কাজ হ্যাশটেবিল_নতুন<T>() -> HashTable<T> { ফেরত hashtable_new::<T>(); }
+kaj hashtable_dharon_soho<T>(capacity: songkhya) -> HashTable<T> { ferot hashtable_with_capacity::<T>(capacity); }
+কাজ হ্যাশটেবিল_ধারণ_সহ<T>(capacity: songkhya) -> HashTable<T> { ফেরত hashtable_with_capacity::<T>(capacity); }
+kaj hashtable_sadharon<T>() -> HashTable<T> { ferot hashtable_default::<T>(); }
+কাজ হ্যাশটেবিল_সাধারণ<T>() -> HashTable<T> { ফেরত hashtable_default::<T>(); }
+kaj hashtable_klon<T>(table: &HashTable<T>) -> HashTable<T> { ferot hashtable_clone::<T>(table); }
+কাজ হ্যাশটেবিল_ক্লোন<T>(table: &HashTable<T>) -> HashTable<T> { ফেরত hashtable_clone::<T>(table); }
+kaj hashtable_bhag_koro<T>(table: &HashTable<T>) -> HashTable<T> { ferot hashtable_alias::<T>(table); }
+কাজ হ্যাশটেবিল_ভাগ_করো<T>(table: &HashTable<T>) -> HashTable<T> { ফেরত hashtable_alias::<T>(table); }
+kaj hashtable_mukto_koro<T>(table: &bodlano HashTable<T>) -> songkhya { ferot hashtable_free::<T>(table); }
+কাজ হ্যাশটেবিল_মুক্ত_করো<T>(table: &bodlano HashTable<T>) -> songkhya { ফেরত hashtable_free::<T>(table); }
+kaj hashtable_doirgho<T>(table: &HashTable<T>) -> songkhya { ferot hashtable_len::<T>(table); }
+কাজ হ্যাশটেবিল_দৈর্ঘ্য<T>(table: &HashTable<T>) -> songkhya { ফেরত hashtable_len::<T>(table); }
+kaj hashtable_khali_ki<T>(table: &HashTable<T>) -> bul { ferot hashtable_is_empty::<T>(table); }
+কাজ হ্যাশটেবিল_খালি_কি<T>(table: &HashTable<T>) -> bul { ফেরত hashtable_is_empty::<T>(table); }
+kaj hashtable_dharon_khomota<T>(table: &HashTable<T>) -> songkhya { ferot hashtable_capacity::<T>(table); }
+কাজ হ্যাশটেবিল_ধারণ_ক্ষমতা<T>(table: &HashTable<T>) -> songkhya { ফেরত hashtable_capacity::<T>(table); }
+kaj hashtable_balti_songkhya<T>(table: &HashTable<T>) -> songkhya { ferot hashtable_num_buckets::<T>(table); }
+কাজ হ্যাশটেবিল_বালতি_সংখ্যা<T>(table: &HashTable<T>) -> songkhya { ফেরত hashtable_num_buckets::<T>(table); }
+kaj hashtable_boraddo_akar<T>(table: &HashTable<T>) -> songkhya { ferot hashtable_allocation_size::<T>(table); }
+কাজ হ্যাশটেবিল_বরাদ্দ_আকার<T>(table: &HashTable<T>) -> songkhya { ফেরত hashtable_allocation_size::<T>(table); }
+kaj hashtable_khali_koro<T>(table: &bodlano HashTable<T>) -> songkhya { ferot hashtable_clear::<T>(table); }
+কাজ হ্যাশটেবিল_খালি_করো<T>(table: &bodlano HashTable<T>) -> songkhya { ফেরত hashtable_clear::<T>(table); }
+kaj hashtable_khujo<T>(table: &HashTable<T>, hash: songkhya, eq: kaj(songkhya) -> bul) -> bikolpo<T> { ferot hashtable_find::<T>(table, hash, eq); }
+কাজ হ্যাশটেবিল_খুঁজো<T>(table: &HashTable<T>, hash: songkhya, eq: kaj(songkhya) -> bul) -> bikolpo<T> { ফেরত hashtable_find::<T>(table, hash, eq); }
+kaj hashtable_bodlano_khujo<T>(table: &bodlano HashTable<T>, hash: songkhya, eq: kaj(songkhya) -> bul, out: &bodlano T) -> bul { ferot hashtable_find_mut::<T>(table, hash, eq); }
+কাজ হ্যাশটেবিল_বদলানো_খুঁজো<T>(table: &bodlano HashTable<T>, hash: songkhya, eq: kaj(songkhya) -> bul, out: &bodlano T) -> bul { ফেরত hashtable_find_mut::<T>(table, hash, eq); }
+kaj hashtable_bodle_dao<T>(table: &bodlano HashTable<T>, hash: songkhya, eq: kaj(songkhya) -> bul, f: kaj(songkhya) -> songkhya) -> bul { ferot hashtable_update::<T>(table, hash, eq); }
+কাজ হ্যাশটেবিল_বদলে_দাও<T>(table: &bodlano HashTable<T>, hash: songkhya, eq: kaj(songkhya) -> bul, f: kaj(songkhya) -> songkhya) -> bul { ফেরত hashtable_update::<T>(table, hash, eq); }
+kaj hashtable_balti_suchok_khujo<T>(table: &HashTable<T>, hash: songkhya, eq: kaj(songkhya) -> bul) -> bikolpo<songkhya> { ferot hashtable_find_bucket_index::<T>(table, hash, eq); }
+কাজ হ্যাশটেবিল_বালতি_সূচক_খুঁজো<T>(table: &HashTable<T>, hash: songkhya, eq: kaj(songkhya) -> bul) -> bikolpo<songkhya> { ফেরত hashtable_find_bucket_index::<T>(table, hash, eq); }
+kaj hashtable_entry_banano<T>(table: &bodlano HashTable<T>, hash: songkhya, eq: kaj(songkhya) -> bul, hasher: kaj(songkhya) -> songkhya) -> TableEntry<T> { ferot hashtable_entry::<T>(table, hash, eq); }
+কাজ হ্যাশটেবিল_এন্ট্রি_বানাও<T>(table: &bodlano HashTable<T>, hash: songkhya, eq: kaj(songkhya) -> bul, hasher: kaj(songkhya) -> songkhya) -> TableEntry<T> { ফেরত hashtable_entry::<T>(table, hash, eq); }
+kaj hashtable_entry_khujo<T>(table: &bodlano HashTable<T>, hash: songkhya, eq: kaj(songkhya) -> bul) -> folafol<TableOccupiedEntry<T>, TableAbsentEntry<T>> { ferot hashtable_find_entry::<T>(table, hash, eq); }
+কাজ হ্যাশটেবিল_এন্ট্রি_খুঁজো<T>(table: &bodlano HashTable<T>, hash: songkhya, eq: kaj(songkhya) -> bul) -> folafol<TableOccupiedEntry<T>, TableAbsentEntry<T>> { ফেরত hashtable_find_entry::<T>(table, hash, eq); }
+kaj hashtable_balti_entry_pao<T>(table: &bodlano HashTable<T>, index: songkhya) -> folafol<TableOccupiedEntry<T>, TableAbsentEntry<T>> { ferot hashtable_get_bucket_entry::<T>(table, index); }
+কাজ হ্যাশটেবিল_বালতি_এন্ট্রি_পাও<T>(table: &bodlano HashTable<T>, index: songkhya) -> folafol<TableOccupiedEntry<T>, TableAbsentEntry<T>> { ফেরত hashtable_get_bucket_entry::<T>(table, index); }
+kaj hashtable_balti_entry_onischit<T>(table: &bodlano HashTable<T>, index: songkhya) -> TableOccupiedEntry<T> { ferot hashtable_get_bucket_entry_unchecked::<T>(table, index); }
+কাজ হ্যাশটেবিল_বালতি_এন্ট্রি_অনিশ্চিত<T>(table: &bodlano HashTable<T>, index: songkhya) -> TableOccupiedEntry<T> { ফেরত hashtable_get_bucket_entry_unchecked::<T>(table, index); }
+kaj hashtable_balti_pao<T>(table: &HashTable<T>, index: songkhya) -> bikolpo<T> { ferot hashtable_get_bucket::<T>(table, index); }
+কাজ হ্যাশটেবিল_বালতি_পাও<T>(table: &HashTable<T>, index: songkhya) -> bikolpo<T> { ফেরত hashtable_get_bucket::<T>(table, index); }
+kaj hashtable_balti_onischit<T>(table: &HashTable<T>, index: songkhya) -> T { ferot hashtable_get_bucket_unchecked::<T>(table, index); }
+কাজ হ্যাশটেবিল_বালতি_অনিশ্চিত<T>(table: &HashTable<T>, index: songkhya) -> T { ফেরত hashtable_get_bucket_unchecked::<T>(table, index); }
+kaj hashtable_bodlano_balti_pao<T>(table: &bodlano HashTable<T>, index: songkhya, out: &bodlano T) -> bul { ferot hashtable_get_bucket_mut::<T>(table, index, out); }
+কাজ হ্যাশটেবিল_বদলানো_বালতি_পাও<T>(table: &bodlano HashTable<T>, index: songkhya, out: &bodlano T) -> bul { ফেরত hashtable_get_bucket_mut::<T>(table, index, out); }
+kaj hashtable_bodlano_balti_onischit<T>(table: &bodlano HashTable<T>, index: songkhya, out: &bodlano T) -> bul { ferot hashtable_get_bucket_unchecked_mut::<T>(table, index, out); }
+কাজ হ্যাশটেবিল_বদলানো_বালতি_অনিশ্চিত<T>(table: &bodlano HashTable<T>, index: songkhya, out: &bodlano T) -> bul { ফেরত hashtable_get_bucket_unchecked_mut::<T>(table, index, out); }
+kaj hashtable_balti_bosao<T>(table: &bodlano HashTable<T>, index: songkhya, val: T) -> bul { ferot hashtable_set_bucket::<T>(table, index, val); }
+কাজ হ্যাশটেবিল_বালতি_বসাও<T>(table: &bodlano HashTable<T>, index: songkhya, val: T) -> bul { ফেরত hashtable_set_bucket::<T>(table, index, val); }
+kaj hashtable_ekok_dhokao<T>(table: &bodlano HashTable<T>, hash: songkhya, val: T, hasher: kaj(songkhya) -> songkhya) -> TableOccupiedEntry<T> { ferot hashtable_insert_unique::<T>(table, hash, val, hasher); }
+কাজ হ্যাশটেবিল_একক_ঢোকাও<T>(table: &bodlano HashTable<T>, hash: songkhya, val: T, hasher: kaj(songkhya) -> songkhya) -> TableOccupiedEntry<T> { ফেরত hashtable_insert_unique::<T>(table, hash, val, hasher); }
+kaj hashtable_jayga_rakho<T>(table: &bodlano HashTable<T>, additional: songkhya, hasher: kaj(songkhya) -> songkhya) -> bul { ferot hashtable_reserve::<T>(table, additional, hasher); }
+কাজ হ্যাশটেবিল_জায়গা_রাখো<T>(table: &bodlano HashTable<T>, additional: songkhya, hasher: kaj(songkhya) -> songkhya) -> bul { ফেরত hashtable_reserve::<T>(table, additional, hasher); }
+kaj hashtable_chesta_jayga<T>(table: &bodlano HashTable<T>, additional: songkhya, hasher: kaj(songkhya) -> songkhya) -> folafol<bul, TryReserveError> { ferot hashtable_try_reserve::<T>(table, additional, hasher); }
+কাজ হ্যাশটেবিল_চেষ্টা_জায়গা<T>(table: &bodlano HashTable<T>, additional: songkhya, hasher: kaj(songkhya) -> songkhya) -> folafol<bul, TryReserveError> { ফেরত hashtable_try_reserve::<T>(table, additional, hasher); }
+kaj hashtable_thik_chhoto_koro<T>(table: &bodlano HashTable<T>, hasher: kaj(songkhya) -> songkhya) -> songkhya { ferot hashtable_shrink_to_fit::<T>(table, hasher); }
+কাজ হ্যাশটেবিল_ঠিক_ছোট_করো<T>(table: &bodlano HashTable<T>, hasher: kaj(songkhya) -> songkhya) -> songkhya { ফেরত hashtable_shrink_to_fit::<T>(table, hasher); }
+kaj hashtable_chhoto_koro<T>(table: &bodlano HashTable<T>, min_capacity: songkhya, hasher: kaj(songkhya) -> songkhya) -> songkhya { ferot hashtable_shrink_to::<T>(table, min_capacity, hasher); }
+কাজ হ্যাশটেবিল_ছোট_করো<T>(table: &bodlano HashTable<T>, min_capacity: songkhya, hasher: kaj(songkhya) -> songkhya) -> songkhya { ফেরত hashtable_shrink_to::<T>(table, min_capacity, hasher); }
+kaj hashtable_ghure_dekho<T>(table: &HashTable<T>) -> HashTableIter<T> { ferot hashtable_iter::<T>(table); }
+কাজ হ্যাশটেবিল_ঘুরে_দেখো<T>(table: &HashTable<T>) -> HashTableIter<T> { ফেরত hashtable_iter::<T>(table); }
+kaj hashtable_bodlano_ghure<T>(table: &bodlano HashTable<T>) -> HashTableIter<T> { ferot hashtable_iter_mut::<T>(table); }
+কাজ হ্যাশটেবিল_বদলানো_ঘুরে<T>(table: &bodlano HashTable<T>) -> HashTableIter<T> { ফেরত hashtable_iter_mut::<T>(table); }
+kaj hashtable_onirapod_ghure<T>(table: &bodlano HashTable<T>) -> HashTableIter<T> { ferot hashtable_unsafe_iter::<T>(table); }
+কাজ হ্যাশটেবিল_অনিরাপদ_ঘুরে<T>(table: &bodlano HashTable<T>) -> HashTableIter<T> { ফেরত hashtable_unsafe_iter::<T>(table); }
+kaj hashtable_ghure_niye<T>(table: &bodlano HashTable<T>) -> HashTableIter<T> { ferot hashtable_into_iter::<T>(table); }
+কাজ হ্যাশটেবিল_ঘুরে_নিয়ে<T>(table: &bodlano HashTable<T>) -> HashTableIter<T> { ফেরত hashtable_into_iter::<T>(table); }
+kaj hashtable_balti_ghure<T>(table: &HashTable<T>) -> HashTableBuckets<T> { ferot hashtable_iter_buckets::<T>(table); }
+কাজ হ্যাশটেবিল_বালতি_ঘুরে<T>(table: &HashTable<T>) -> HashTableBuckets<T> { ফেরত hashtable_iter_buckets::<T>(table); }
+kaj hashtable_hash_ghure<T>(table: &HashTable<T>, hash: songkhya) -> HashTableHashIter<T> { ferot hashtable_iter_hash::<T>(table, hash); }
+কাজ হ্যাশটেবিল_হ্যাশ_ঘুরে<T>(table: &HashTable<T>, hash: songkhya) -> HashTableHashIter<T> { ফেরত hashtable_iter_hash::<T>(table, hash); }
+kaj hashtable_bodlano_hash_ghure<T>(table: &bodlano HashTable<T>, hash: songkhya) -> HashTableHashIter<T> { ferot hashtable_iter_hash_mut::<T>(table, hash); }
+কাজ হ্যাশটেবিল_বদলানো_হ্যাশ_ঘুরে<T>(table: &bodlano HashTable<T>, hash: songkhya) -> HashTableHashIter<T> { ফেরত hashtable_iter_hash_mut::<T>(table, hash); }
+kaj hashtable_hash_balti_ghure<T>(table: &HashTable<T>, hash: songkhya) -> HashTableHashBuckets<T> { ferot hashtable_iter_hash_buckets::<T>(table, hash); }
+কাজ হ্যাশটেবিল_হ্যাশ_বালতি_ঘুরে<T>(table: &HashTable<T>, hash: songkhya) -> HashTableHashBuckets<T> { ফেরত hashtable_iter_hash_buckets::<T>(table, hash); }
+kaj hashtable_rekhe_dao<T>(table: &bodlano HashTable<T>, f: kaj(songkhya) -> bul) -> songkhya { ferot hashtable_retain::<T>(table, f); }
+কাজ হ্যাশটেবিল_রেখে_দাও<T>(table: &bodlano HashTable<T>, f: kaj(songkhya) -> bul) -> songkhya { ফেরত hashtable_retain::<T>(table, f); }
+kaj hashtable_shob_ber_koro<T>(table: &bodlano HashTable<T>) -> TableDrain<T> { ferot hashtable_drain::<T>(table); }
+কাজ হ্যাশটেবিল_সব_বের_করো<T>(table: &bodlano HashTable<T>) -> TableDrain<T> { ফেরত hashtable_drain::<T>(table); }
+kaj hashtable_jodi_ber_koro<T>(table: &bodlano HashTable<T>, f: kaj(songkhya) -> bul) -> TableExtractIf<T> { ferot hashtable_extract_if::<T>(table, f); }
+কাজ হ্যাশটেবিল_যদি_বের_করো<T>(table: &bodlano HashTable<T>, f: kaj(songkhya) -> bul) -> TableExtractIf<T> { ফেরত hashtable_extract_if::<T>(table, f); }
+kaj hashtable_alada_bodlano_pao_dui<T>(table: &bodlano HashTable<T>, hash1: songkhya, hash2: songkhya, eq: kaj(songkhya, songkhya) -> bul, out1: &bodlano T, out2: &bodlano T, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya { ferot hashtable_get_disjoint_mut2::<T>(table, hash1, hash2, eq); }
+কাজ হ্যাশটেবিল_আলাদা_বদলানো_পাও_দুই<T>(table: &bodlano HashTable<T>, hash1: songkhya, hash2: songkhya, eq: kaj(songkhya, songkhya) -> bul, out1: &bodlano T, out2: &bodlano T, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya { ফেরত hashtable_get_disjoint_mut2::<T>(table, hash1, hash2, eq); }
+kaj hashtable_onek_bodlano_pao_dui<T>(table: &bodlano HashTable<T>, hash1: songkhya, hash2: songkhya, eq: kaj(songkhya, songkhya) -> bul, out1: &bodlano T, out2: &bodlano T, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya { ferot hashtable_get_many_mut2::<T>(table, hash1, hash2, eq); }
+কাজ হ্যাশটেবিল_অনেক_বদলানো_পাও_দুই<T>(table: &bodlano HashTable<T>, hash1: songkhya, hash2: songkhya, eq: kaj(songkhya, songkhya) -> bul, out1: &bodlano T, out2: &bodlano T, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya { ফেরত hashtable_get_many_mut2::<T>(table, hash1, hash2, eq); }
+kaj hashtable_alada_onischit_bodlano_pao_dui<T>(table: &bodlano HashTable<T>, hash1: songkhya, hash2: songkhya, eq: kaj(songkhya, songkhya) -> bul, out1: &bodlano T, out2: &bodlano T, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya { ferot hashtable_get_disjoint_unchecked_mut2::<T>(table, hash1, hash2, eq); }
+কাজ হ্যাশটেবিল_আলাদা_অনিশ্চিত_বদলানো_পাও_দুই<T>(table: &bodlano HashTable<T>, hash1: songkhya, hash2: songkhya, eq: kaj(songkhya, songkhya) -> bul, out1: &bodlano T, out2: &bodlano T, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya { ফেরত hashtable_get_disjoint_unchecked_mut2::<T>(table, hash1, hash2, eq); }
+kaj hashtable_onek_onischit_bodlano_pao_dui<T>(table: &bodlano HashTable<T>, hash1: songkhya, hash2: songkhya, eq: kaj(songkhya, songkhya) -> bul, out1: &bodlano T, out2: &bodlano T, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya { ferot hashtable_get_many_unchecked_mut2::<T>(table, hash1, hash2, eq); }
+কাজ হ্যাশটেবিল_অনেক_অনিশ্চিত_বদলানো_পাও_দুই<T>(table: &bodlano HashTable<T>, hash1: songkhya, hash2: songkhya, eq: kaj(songkhya, songkhya) -> bul, out1: &bodlano T, out2: &bodlano T, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya { ফেরত hashtable_get_many_unchecked_mut2::<T>(table, hash1, hash2, eq); }
+kaj hashtable_soman<T>(a: &HashTable<T>, b: &HashTable<T>) -> bul { ferot hashtable_eq::<T>(a, b); }
+কাজ হ্যাশটেবিল_সমান<T>(a: &HashTable<T>, b: &HashTable<T>) -> bul { ফেরত hashtable_eq::<T>(a, b); }
+kaj hashtable_dibag_lekha<T>(table: &HashTable<T>, out: &bodlano nijlekha) -> songkhya { ferot hashtable_debug_format::<T>(table, out); }
+কাজ হ্যাশটেবিল_ডিবাগ_লেখা<T>(table: &HashTable<T>, out: &bodlano nijlekha) -> songkhya { ফেরত hashtable_debug_format::<T>(table, out); }
+kaj table_entry_dokhol_ki<T>(e: &TableEntry<T>) -> bul { ferot table_entry_is_occupied::<T>(e); }
+কাজ টেবিল_এন্ট্রি_দখল_কি<T>(e: &TableEntry<T>) -> bul { ফেরত table_entry_is_occupied::<T>(e); }
+kaj table_entry_shunno_ki<T>(e: &TableEntry<T>) -> bul { ferot table_entry_is_vacant::<T>(e); }
+কাজ টেবিল_এন্ট্রি_শূন্য_কি<T>(e: &TableEntry<T>) -> bul { ফেরত table_entry_is_vacant::<T>(e); }
+kaj table_entry_onuposthit_ki<T>(e: &TableEntry<T>) -> bul { ferot table_entry_is_absent::<T>(e); }
+কাজ টেবিল_এন্ট্রি_অনুপস্থিত_কি<T>(e: &TableEntry<T>) -> bul { ফেরত table_entry_is_absent::<T>(e); }
+kaj table_entry_pao<T>(e: &TableEntry<T>) -> bikolpo<T> { ferot table_entry_get::<T>(e); }
+কাজ টেবিল_এন্ট্রি_পাও<T>(e: &TableEntry<T>) -> bikolpo<T> { ফেরত table_entry_get::<T>(e); }
+kaj table_entry_dhokao<T>(e: &bodlano TableEntry<T>, val: T) -> TableOccupiedEntry<T> { ferot table_entry_insert::<T>(e, val); }
+কাজ টেবিল_এন্ট্রি_ঢোকাও<T>(e: &bodlano TableEntry<T>, val: T) -> TableOccupiedEntry<T> { ফেরত table_entry_insert::<T>(e, val); }
+kaj table_entry_nahole_dhokao<T>(e: &bodlano TableEntry<T>, val: T) -> T { ferot table_entry_or_insert::<T>(e, val); }
+কাজ টেবিল_এন্ট্রি_নাহলে_ঢোকাও<T>(e: &bodlano TableEntry<T>, val: T) -> T { ফেরত table_entry_or_insert::<T>(e, val); }
+kaj table_entry_nahole_baniye_dhokao<T>(e: &bodlano TableEntry<T>, f: kaj(songkhya) -> T) -> T { ferot table_entry_or_insert_with::<T>(e, f); }
+কাজ টেবিল_এন্ট্রি_নাহলে_বানিয়ে_ঢোকাও<T>(e: &bodlano TableEntry<T>, f: kaj(songkhya) -> T) -> T { ফেরত table_entry_or_insert_with::<T>(e, f); }
+kaj table_entry_thakle_bodlao<T>(e: &bodlano TableEntry<T>, f: kaj(songkhya) -> songkhya) -> bul { ferot table_entry_and_modify::<T>(e, f); }
+কাজ টেবিল_এন্ট্রি_থাকলে_বদলাও<T>(e: &bodlano TableEntry<T>, f: kaj(songkhya) -> songkhya) -> bul { ফেরত table_entry_and_modify::<T>(e, f); }
+kaj table_entry_sorao<T>(e: &bodlano TableEntry<T>) -> bikolpo<T> { ferot table_entry_remove::<T>(e); }
+কাজ টেবিল_এন্ট্রি_সরাও<T>(e: &bodlano TableEntry<T>) -> bikolpo<T> { ফেরত table_entry_remove::<T>(e); }
+kaj table_entry_balti_suchok<T>(e: &TableEntry<T>) -> bikolpo<songkhya> { ferot table_entry_bucket_index::<T>(e); }
+কাজ টেবিল_এন্ট্রি_বালতি_সূচক<T>(e: &TableEntry<T>) -> bikolpo<songkhya> { ফেরত table_entry_bucket_index::<T>(e); }
+kaj table_entry_table_niye<T>(e: &TableEntry<T>) -> HashTable<T> { ferot table_entry_into_table::<T>(e); }
+কাজ টেবিল_এন্ট্রি_টেবিল_নিয়ে<T>(e: &TableEntry<T>) -> HashTable<T> { ফেরত table_entry_into_table::<T>(e); }
+kaj table_entry_mukto_koro<T>(e: &bodlano TableEntry<T>) -> songkhya { ferot table_entry_free::<T>(e); }
+কাজ টেবিল_এন্ট্রি_মুক্ত_করো<T>(e: &bodlano TableEntry<T>) -> songkhya { ফেরত table_entry_free::<T>(e); }
+kaj table_occupied_pao<T>(e: &TableOccupiedEntry<T>) -> bikolpo<T> { ferot table_occupied_get::<T>(e); }
+কাজ টেবিল_দখল_পাও<T>(e: &TableOccupiedEntry<T>) -> bikolpo<T> { ফেরত table_occupied_get::<T>(e); }
+kaj table_occupied_bodlano_pao<T>(e: &bodlano TableOccupiedEntry<T>, out: &bodlano T) -> bul { ferot table_occupied_get_mut::<T>(e, out); }
+কাজ টেবিল_দখল_বদলানো_পাও<T>(e: &bodlano TableOccupiedEntry<T>, out: &bodlano T) -> bul { ফেরত table_occupied_get_mut::<T>(e, out); }
+kaj table_occupied_bodlano_niye<T>(e: &bodlano TableOccupiedEntry<T>, out: &bodlano T) -> bul { ferot table_occupied_into_mut::<T>(e, out); }
+কাজ টেবিল_দখল_বদলানো_নিয়ে<T>(e: &bodlano TableOccupiedEntry<T>, out: &bodlano T) -> bul { ফেরত table_occupied_into_mut::<T>(e, out); }
+kaj table_occupied_bosao<T>(e: &bodlano TableOccupiedEntry<T>, val: T) -> bul { ferot table_occupied_set::<T>(e, val); }
+কাজ টেবিল_দখল_বসাও<T>(e: &bodlano TableOccupiedEntry<T>, val: T) -> bul { ফেরত table_occupied_set::<T>(e, val); }
+kaj table_occupied_sorao<T>(e: &bodlano TableOccupiedEntry<T>, out: &bodlano T) -> TableVacantEntry<T> { ferot table_occupied_remove::<T>(e, out); }
+কাজ টেবিল_দখল_সরাও<T>(e: &bodlano TableOccupiedEntry<T>, out: &bodlano T) -> TableVacantEntry<T> { ফেরত table_occupied_remove::<T>(e, out); }
+kaj table_occupied_balti_suchok<T>(e: &TableOccupiedEntry<T>) -> songkhya { ferot table_occupied_bucket_index::<T>(e); }
+কাজ টেবিল_দখল_বালতি_সূচক<T>(e: &TableOccupiedEntry<T>) -> songkhya { ফেরত table_occupied_bucket_index::<T>(e); }
+kaj table_occupied_table_niye<T>(e: &TableOccupiedEntry<T>) -> HashTable<T> { ferot table_occupied_into_table::<T>(e); }
+কাজ টেবিল_দখল_টেবিল_নিয়ে<T>(e: &TableOccupiedEntry<T>) -> HashTable<T> { ফেরত table_occupied_into_table::<T>(e); }
+kaj table_occupied_bodle_entry_dao<T>(e: &bodlano TableOccupiedEntry<T>, f: kaj(songkhya) -> bikolpo<T>) -> TableEntry<T> { ferot table_occupied_replace_entry_with::<T>(e, f); }
+কাজ টেবিল_দখল_বদলে_এন্ট্রি_দাও<T>(e: &bodlano TableOccupiedEntry<T>, f: kaj(songkhya) -> bikolpo<T>) -> TableEntry<T> { ফেরত table_occupied_replace_entry_with::<T>(e, f); }
+kaj table_occupied_mukto_koro<T>(e: &bodlano TableOccupiedEntry<T>) -> songkhya { ferot table_occupied_free::<T>(e); }
+কাজ টেবিল_দখল_মুক্ত_করো<T>(e: &bodlano TableOccupiedEntry<T>) -> songkhya { ফেরত table_occupied_free::<T>(e); }
+kaj table_vacant_dhokao<T>(e: &bodlano TableVacantEntry<T>, val: T) -> TableOccupiedEntry<T> { ferot table_vacant_insert::<T>(e, val); }
+কাজ টেবিল_শূন্য_ঢোকাও<T>(e: &bodlano TableVacantEntry<T>, val: T) -> TableOccupiedEntry<T> { ফেরত table_vacant_insert::<T>(e, val); }
+kaj table_vacant_table_niye<T>(e: &TableVacantEntry<T>) -> HashTable<T> { ferot table_vacant_into_table::<T>(e); }
+কাজ টেবিল_শূন্য_টেবিল_নিয়ে<T>(e: &TableVacantEntry<T>) -> HashTable<T> { ফেরত table_vacant_into_table::<T>(e); }
+kaj table_vacant_mukto_koro<T>(e: &bodlano TableVacantEntry<T>) -> songkhya { ferot table_vacant_free::<T>(e); }
+কাজ টেবিল_শূন্য_মুক্ত_করো<T>(e: &bodlano TableVacantEntry<T>) -> songkhya { ফেরত table_vacant_free::<T>(e); }
+kaj table_absent_table_niye<T>(e: &TableAbsentEntry<T>) -> HashTable<T> { ferot table_absent_into_table::<T>(e); }
+কাজ টেবিল_অনুপস্থিত_টেবিল_নিয়ে<T>(e: &TableAbsentEntry<T>) -> HashTable<T> { ফেরত table_absent_into_table::<T>(e); }
+kaj table_absent_mukto_koro<T>(e: &bodlano TableAbsentEntry<T>) -> songkhya { ferot table_absent_free::<T>(e); }
+কাজ টেবিল_অনুপস্থিত_মুক্ত_করো<T>(e: &bodlano TableAbsentEntry<T>) -> songkhya { ফেরত table_absent_free::<T>(e); }
+kaj hashtable_ghure_porer<T>(it: &bodlano HashTableIter<T>) -> bikolpo<T> { ferot hashtable_iter_next::<T>(it); }
+কাজ হ্যাশটেবিল_ঘুরে_পরের<T>(it: &bodlano HashTableIter<T>) -> bikolpo<T> { ফেরত hashtable_iter_next::<T>(it); }
+kaj hashtable_ghure_balti<T>(it: &HashTableIter<T>) -> songkhya { ferot hashtable_iter_bucket::<T>(it); }
+কাজ হ্যাশটেবিল_ঘুরে_বালতি<T>(it: &HashTableIter<T>) -> songkhya { ফেরত hashtable_iter_bucket::<T>(it); }
+kaj hashtable_ghure_bosao<T>(it: &bodlano HashTableIter<T>, val: T) -> bul { ferot hashtable_iter_set::<T>(it, val); }
+কাজ হ্যাশটেবিল_ঘুরে_বসাও<T>(it: &bodlano HashTableIter<T>, val: T) -> bul { ফেরত hashtable_iter_set::<T>(it, val); }
+kaj hashtable_ghure_baki<T>(it: &HashTableIter<T>) -> songkhya { ferot hashtable_iter_remaining::<T>(it); }
+কাজ হ্যাশটেবিল_ঘুরে_বাকি<T>(it: &HashTableIter<T>) -> songkhya { ফেরত hashtable_iter_remaining::<T>(it); }
+kaj hashtable_ghure_klon<T>(it: &HashTableIter<T>) -> HashTableIter<T> { ferot hashtable_iter_clone::<T>(it); }
+কাজ হ্যাশটেবিল_ঘুরে_ক্লোন<T>(it: &HashTableIter<T>) -> HashTableIter<T> { ফেরত hashtable_iter_clone::<T>(it); }
+kaj hashtable_ghure_mukto<T>(it: &bodlano HashTableIter<T>) -> songkhya { ferot hashtable_iter_free::<T>(it); }
+কাজ হ্যাশটেবিল_ঘুরে_মুক্ত<T>(it: &bodlano HashTableIter<T>) -> songkhya { ফেরত hashtable_iter_free::<T>(it); }
+kaj hashtable_ghure_hishebe<T>(table: &HashTable<T>) -> HashTableIter<T> { ferot hashtable_iter_as_iter::<T>(table); }
+কাজ হ্যাশটেবিল_ঘুরে_হিসেবে<T>(table: &HashTable<T>) -> HashTableIter<T> { ফেরত hashtable_iter_as_iter::<T>(table); }
+kaj hashtable_balti_porer<T>(it: &bodlano HashTableBuckets<T>) -> bikolpo<songkhya> { ferot hashtable_buckets_next::<T>(it); }
+কাজ হ্যাশটেবিল_বালতি_পরের<T>(it: &bodlano HashTableBuckets<T>) -> bikolpo<songkhya> { ফেরত hashtable_buckets_next::<T>(it); }
+kaj hashtable_balti_baki<T>(it: &HashTableBuckets<T>) -> songkhya { ferot hashtable_buckets_remaining::<T>(it); }
+কাজ হ্যাশটেবিল_বালতি_বাকি<T>(it: &HashTableBuckets<T>) -> songkhya { ফেরত hashtable_buckets_remaining::<T>(it); }
+kaj hashtable_balti_klon<T>(it: &HashTableBuckets<T>) -> HashTableBuckets<T> { ferot hashtable_buckets_clone::<T>(it); }
+কাজ হ্যাশটেবিল_বালতি_ক্লোন<T>(it: &HashTableBuckets<T>) -> HashTableBuckets<T> { ফেরত hashtable_buckets_clone::<T>(it); }
+kaj hashtable_balti_mukto<T>(it: &bodlano HashTableBuckets<T>) -> songkhya { ferot hashtable_buckets_free::<T>(it); }
+কাজ হ্যাশটেবিল_বালতি_মুক্ত<T>(it: &bodlano HashTableBuckets<T>) -> songkhya { ফেরত hashtable_buckets_free::<T>(it); }
+kaj hashtable_hash_ghure_porer<T>(it: &bodlano HashTableHashIter<T>) -> bikolpo<T> { ferot hashtable_hash_iter_next::<T>(it); }
+কাজ হ্যাশটেবিল_হ্যাশ_ঘুরে_পরের<T>(it: &bodlano HashTableHashIter<T>) -> bikolpo<T> { ফেরত hashtable_hash_iter_next::<T>(it); }
+kaj hashtable_hash_ghure_balti<T>(it: &HashTableHashIter<T>) -> songkhya { ferot hashtable_hash_iter_bucket::<T>(it); }
+কাজ হ্যাশটেবিল_হ্যাশ_ঘুরে_বালতি<T>(it: &HashTableHashIter<T>) -> songkhya { ফেরত hashtable_hash_iter_bucket::<T>(it); }
+kaj hashtable_hash_ghure_bosao<T>(it: &bodlano HashTableHashIter<T>, val: T) -> bul { ferot hashtable_hash_iter_set::<T>(it, val); }
+কাজ হ্যাশটেবিল_হ্যাশ_ঘুরে_বসাও<T>(it: &bodlano HashTableHashIter<T>, val: T) -> bul { ফেরত hashtable_hash_iter_set::<T>(it, val); }
+kaj hashtable_hash_ghure_gona<T>(table: &HashTable<T>, hash: songkhya) -> songkhya { ferot hashtable_hash_iter_count::<T>(table, hash); }
+কাজ হ্যাশটেবিল_হ্যাশ_ঘুরে_গণনা<T>(table: &HashTable<T>, hash: songkhya) -> songkhya { ফেরত hashtable_hash_iter_count::<T>(table, hash); }
+kaj hashtable_hash_ghure_klon<T>(it: &HashTableHashIter<T>) -> HashTableHashIter<T> { ferot hashtable_hash_iter_clone::<T>(it); }
+কাজ হ্যাশটেবিল_হ্যাশ_ঘুরে_ক্লোন<T>(it: &HashTableHashIter<T>) -> HashTableHashIter<T> { ফেরত hashtable_hash_iter_clone::<T>(it); }
+kaj hashtable_hash_ghure_mukto<T>(it: &bodlano HashTableHashIter<T>) -> songkhya { ferot hashtable_hash_iter_free::<T>(it); }
+কাজ হ্যাশটেবিল_হ্যাশ_ঘুরে_মুক্ত<T>(it: &bodlano HashTableHashIter<T>) -> songkhya { ফেরত hashtable_hash_iter_free::<T>(it); }
+kaj hashtable_hash_balti_porer<T>(it: &bodlano HashTableHashBuckets<T>) -> bikolpo<songkhya> { ferot hashtable_hash_buckets_next::<T>(it); }
+কাজ হ্যাশটেবিল_হ্যাশ_বালতি_পরের<T>(it: &bodlano HashTableHashBuckets<T>) -> bikolpo<songkhya> { ফেরত hashtable_hash_buckets_next::<T>(it); }
+kaj hashtable_hash_balti_klon<T>(it: &HashTableHashBuckets<T>) -> HashTableHashBuckets<T> { ferot hashtable_hash_buckets_clone::<T>(it); }
+কাজ হ্যাশটেবিল_হ্যাশ_বালতি_ক্লোন<T>(it: &HashTableHashBuckets<T>) -> HashTableHashBuckets<T> { ফেরত hashtable_hash_buckets_clone::<T>(it); }
+kaj hashtable_hash_balti_mukto<T>(it: &bodlano HashTableHashBuckets<T>) -> songkhya { ferot hashtable_hash_buckets_free::<T>(it); }
+কাজ হ্যাশটেবিল_হ্যাশ_বালতি_মুক্ত<T>(it: &bodlano HashTableHashBuckets<T>) -> songkhya { ফেরত hashtable_hash_buckets_free::<T>(it); }
+kaj table_shob_ber_porer<T>(d: &bodlano TableDrain<T>) -> bikolpo<T> { ferot table_drain_next::<T>(d); }
+কাজ টেবিল_সব_বের_পরের<T>(d: &bodlano TableDrain<T>) -> bikolpo<T> { ফেরত table_drain_next::<T>(d); }
+kaj table_shob_ber_baki<T>(d: &TableDrain<T>) -> songkhya { ferot table_drain_remaining::<T>(d); }
+কাজ টেবিল_সব_বের_বাকি<T>(d: &TableDrain<T>) -> songkhya { ফেরত table_drain_remaining::<T>(d); }
+kaj table_shob_ber_mukto<T>(d: &bodlano TableDrain<T>) -> songkhya { ferot table_drain_free::<T>(d); }
+কাজ টেবিল_সব_বের_মুক্ত<T>(d: &bodlano TableDrain<T>) -> songkhya { ফেরত table_drain_free::<T>(d); }
+kaj table_jodi_ber_porer<T>(d: &bodlano TableExtractIf<T>) -> bikolpo<T> { ferot table_extract_if_next::<T>(d); }
+কাজ টেবিল_যদি_বের_পরের<T>(d: &bodlano TableExtractIf<T>) -> bikolpo<T> { ফেরত table_extract_if_next::<T>(d); }
+kaj table_jodi_ber_mukto<T>(d: &bodlano TableExtractIf<T>) -> songkhya { ferot table_extract_if_free::<T>(d); }
+কাজ টেবিল_যদি_বের_মুক্ত<T>(d: &bodlano TableExtractIf<T>) -> songkhya { ফেরত table_extract_if_free::<T>(d); }
+kaj str_hashtable_notun() -> StrHashTable { ferot str_hashtable_new(); }
+কাজ লেখা_হ্যাশটেবিল_নতুন() -> StrHashTable { ফেরত str_hashtable_new(); }
+kaj str_hashtable_dharon_soho(capacity: songkhya) -> StrHashTable { ferot str_hashtable_with_capacity(capacity); }
+কাজ লেখা_হ্যাশটেবিল_ধারণ_সহ(capacity: songkhya) -> StrHashTable { ফেরত str_hashtable_with_capacity(capacity); }
+kaj str_hashtable_sadharon() -> StrHashTable { ferot str_hashtable_default(); }
+কাজ লেখা_হ্যাশটেবিল_সাধারণ() -> StrHashTable { ফেরত str_hashtable_default(); }
+bastobayon StrHashTable {
+  kaj notun() -> StrHashTable { ferot StrHashTable::new(); }
+  কাজ নতুন() -> StrHashTable { ফেরত StrHashTable::new(); }
+  kaj dharon_soho(capacity: songkhya) -> StrHashTable { ferot StrHashTable::with_capacity(capacity); }
+  কাজ ধারণ_সহ(capacity: songkhya) -> StrHashTable { ফেরত StrHashTable::with_capacity(capacity); }
+  kaj sadharon() -> StrHashTable { ferot StrHashTable::default(); }
+  কাজ সাধারণ() -> StrHashTable { ফেরত StrHashTable::default(); }
+  kaj klon(&ami) -> StrHashTable { ferot ami.clone(); }
+  কাজ ক্লোন(&আমি) -> StrHashTable { ফেরত আমি.clone(); }
+  kaj bhag_koro(&ami) -> StrHashTable { ferot ami.alias(); }
+  কাজ ভাগ_করো(&আমি) -> StrHashTable { ফেরত আমি.alias(); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+  kaj doirgho(&ami) -> songkhya { ferot ami.len(); }
+  কাজ দৈর্ঘ্য(&আমি) -> songkhya { ফেরত আমি.len(); }
+  kaj khali_ki(&ami) -> bul { ferot ami.is_empty(); }
+  কাজ খালি_কি(&আমি) -> bul { ফেরত আমি.is_empty(); }
+  kaj dharon_khomota(&ami) -> songkhya { ferot ami.capacity(); }
+  কাজ ধারণ_ক্ষমতা(&আমি) -> songkhya { ফেরত আমি.capacity(); }
+  kaj balti_songkhya(&ami) -> songkhya { ferot ami.num_buckets(); }
+  কাজ বালতি_সংখ্যা(&আমি) -> songkhya { ফেরত আমি.num_buckets(); }
+  kaj boraddo_akar(&ami) -> songkhya { ferot ami.allocation_size(); }
+  কাজ বরাদ্দ_আকার(&আমি) -> songkhya { ফেরত আমি.allocation_size(); }
+  kaj khali_koro(&bodlano ami) -> songkhya { ferot ami.clear(); }
+  কাজ খালি_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.clear(); }
+  kaj khujo(&ami, hash: songkhya, eq: kaj(&lekha) -> bul, out: &bodlano nijlekha) -> bul { ferot ami.find(hash, eq); }
+  কাজ খুঁজো(&আমি, hash: songkhya, eq: kaj(&lekha) -> bul, out: &bodlano nijlekha) -> bul { ফেরত আমি.find(hash, eq); }
+  kaj bodlano_khujo(&bodlano ami, hash: songkhya, eq: kaj(&lekha) -> bul, out: &bodlano nijlekha) -> bul { ferot ami.find_mut(hash, eq); }
+  কাজ বদলানো_খুঁজো(&বদলানো আমি, hash: songkhya, eq: kaj(&lekha) -> bul, out: &bodlano nijlekha) -> bul { ফেরত আমি.find_mut(hash, eq); }
+  kaj bodle_dao(&bodlano ami, hash: songkhya, eq: kaj(&lekha) -> bul, val: &lekha) -> bul { ferot ami.update(hash, eq); }
+  কাজ বদলে_দাও(&বদলানো আমি, hash: songkhya, eq: kaj(&lekha) -> bul, val: &lekha) -> bul { ফেরত আমি.update(hash, eq); }
+  kaj balti_suchok_khujo(&ami, hash: songkhya, eq: kaj(&lekha) -> bul) -> bikolpo<songkhya> { ferot ami.find_bucket_index(hash, eq); }
+  কাজ বালতি_সূচক_খুঁজো(&আমি, hash: songkhya, eq: kaj(&lekha) -> bul) -> bikolpo<songkhya> { ফেরত আমি.find_bucket_index(hash, eq); }
+  kaj entry_banano(&bodlano ami, hash: songkhya, eq: kaj(&lekha) -> bul, hasher: kaj(&lekha) -> songkhya) -> StrTableEntry { ferot ami.entry(hash, eq); }
+  কাজ এন্ট্রি_বানাও(&বদলানো আমি, hash: songkhya, eq: kaj(&lekha) -> bul, hasher: kaj(&lekha) -> songkhya) -> StrTableEntry { ফেরত আমি.entry(hash, eq); }
+  kaj entry_khujo(&bodlano ami, hash: songkhya, eq: kaj(&lekha) -> bul) -> folafol<StrTableOccupiedEntry, StrTableAbsentEntry> { ferot ami.find_entry(hash, eq); }
+  কাজ এন্ট্রি_খুঁজো(&বদলানো আমি, hash: songkhya, eq: kaj(&lekha) -> bul) -> folafol<StrTableOccupiedEntry, StrTableAbsentEntry> { ফেরত আমি.find_entry(hash, eq); }
+  kaj balti_entry_pao(&bodlano ami, index: songkhya) -> folafol<StrTableOccupiedEntry, StrTableAbsentEntry> { ferot ami.get_bucket_entry(index); }
+  কাজ বালতি_এন্ট্রি_পাও(&বদলানো আমি, index: songkhya) -> folafol<StrTableOccupiedEntry, StrTableAbsentEntry> { ফেরত আমি.get_bucket_entry(index); }
+  kaj balti_entry_onischit(&bodlano ami, index: songkhya) -> StrTableOccupiedEntry { ferot ami.get_bucket_entry_unchecked(index); }
+  কাজ বালতি_এন্ট্রি_অনিশ্চিত(&বদলানো আমি, index: songkhya) -> StrTableOccupiedEntry { ফেরত আমি.get_bucket_entry_unchecked(index); }
+  kaj balti_pao(&ami, index: songkhya, out: &bodlano nijlekha) -> bul { ferot ami.get_bucket(index, out); }
+  কাজ বালতি_পাও(&আমি, index: songkhya, out: &bodlano nijlekha) -> bul { ফেরত আমি.get_bucket(index, out); }
+  kaj balti_onischit(&ami, index: songkhya, out: &bodlano nijlekha) -> bul { ferot ami.get_bucket_unchecked(index, out); }
+  কাজ বালতি_অনিশ্চিত(&আমি, index: songkhya, out: &bodlano nijlekha) -> bul { ফেরত আমি.get_bucket_unchecked(index, out); }
+  kaj bodlano_balti_pao(&bodlano ami, index: songkhya, out: &bodlano nijlekha) -> bul { ferot ami.get_bucket_mut(index, out); }
+  কাজ বদলানো_বালতি_পাও(&বদলানো আমি, index: songkhya, out: &bodlano nijlekha) -> bul { ফেরত আমি.get_bucket_mut(index, out); }
+  kaj bodlano_balti_onischit(&bodlano ami, index: songkhya, out: &bodlano nijlekha) -> bul { ferot ami.get_bucket_unchecked_mut(index, out); }
+  কাজ বদলানো_বালতি_অনিশ্চিত(&বদলানো আমি, index: songkhya, out: &bodlano nijlekha) -> bul { ফেরত আমি.get_bucket_unchecked_mut(index, out); }
+  kaj balti_bosao(&bodlano ami, index: songkhya, val: &lekha) -> bul { ferot ami.set_bucket(index, val); }
+  কাজ বালতি_বসাও(&বদলানো আমি, index: songkhya, val: &lekha) -> bul { ফেরত আমি.set_bucket(index, val); }
+  kaj ekok_dhokao(&bodlano ami, hash: songkhya, val: &lekha, hasher: kaj(&lekha) -> songkhya) -> StrTableOccupiedEntry { ferot ami.insert_unique(hash, val, hasher); }
+  কাজ একক_ঢোকাও(&বদলানো আমি, hash: songkhya, val: &lekha, hasher: kaj(&lekha) -> songkhya) -> StrTableOccupiedEntry { ফেরত আমি.insert_unique(hash, val, hasher); }
+  kaj jayga_rakho(&bodlano ami, additional: songkhya, hasher: kaj(&lekha) -> songkhya) -> bul { ferot ami.reserve(additional, hasher); }
+  কাজ জায়গা_রাখো(&বদলানো আমি, additional: songkhya, hasher: kaj(&lekha) -> songkhya) -> bul { ফেরত আমি.reserve(additional, hasher); }
+  kaj chesta_jayga(&bodlano ami, additional: songkhya, hasher: kaj(&lekha) -> songkhya) -> folafol<bul, TryReserveError> { ferot ami.try_reserve(additional, hasher); }
+  কাজ চেষ্টা_জায়গা(&বদলানো আমি, additional: songkhya, hasher: kaj(&lekha) -> songkhya) -> folafol<bul, TryReserveError> { ফেরত আমি.try_reserve(additional, hasher); }
+  kaj thik_chhoto_koro(&bodlano ami, hasher: kaj(&lekha) -> songkhya) -> songkhya { ferot ami.shrink_to_fit(hasher); }
+  কাজ ঠিক_ছোট_করো(&বদলানো আমি, hasher: kaj(&lekha) -> songkhya) -> songkhya { ফেরত আমি.shrink_to_fit(hasher); }
+  kaj chhoto_koro(&bodlano ami, min_capacity: songkhya, hasher: kaj(&lekha) -> songkhya) -> songkhya { ferot ami.shrink_to(min_capacity, hasher); }
+  কাজ ছোট_করো(&বদলানো আমি, min_capacity: songkhya, hasher: kaj(&lekha) -> songkhya) -> songkhya { ফেরত আমি.shrink_to(min_capacity, hasher); }
+  kaj ghure_dekho(&ami) -> StrHashTableIter { ferot ami.iter(); }
+  কাজ ঘুরে_দেখো(&আমি) -> StrHashTableIter { ফেরত আমি.iter(); }
+  kaj bodlano_ghure(&bodlano ami) -> StrHashTableIter { ferot ami.iter_mut(); }
+  কাজ বদলানো_ঘুরে(&বদলানো আমি) -> StrHashTableIter { ফেরত আমি.iter_mut(); }
+  kaj onirapod_ghure(&bodlano ami) -> StrHashTableIter { ferot ami.unsafe_iter(); }
+  কাজ অনিরাপদ_ঘুরে(&বদলানো আমি) -> StrHashTableIter { ফেরত আমি.unsafe_iter(); }
+  kaj ghure_niye(&bodlano ami) -> StrHashTableIter { ferot ami.into_iter(); }
+  কাজ ঘুরে_নিয়ে(&বদলানো আমি) -> StrHashTableIter { ফেরত আমি.into_iter(); }
+  kaj balti_ghure(&ami) -> StrHashTableBuckets { ferot ami.iter_buckets(); }
+  কাজ বালতি_ঘুরে(&আমি) -> StrHashTableBuckets { ফেরত আমি.iter_buckets(); }
+  kaj hash_ghure(&ami, hash: songkhya) -> StrHashTableHashIter { ferot ami.iter_hash(hash); }
+  কাজ হ্যাশ_ঘুরে(&আমি, hash: songkhya) -> StrHashTableHashIter { ফেরত আমি.iter_hash(hash); }
+  kaj bodlano_hash_ghure(&bodlano ami, hash: songkhya) -> StrHashTableHashIter { ferot ami.iter_hash_mut(hash); }
+  কাজ বদলানো_হ্যাশ_ঘুরে(&বদলানো আমি, hash: songkhya) -> StrHashTableHashIter { ফেরত আমি.iter_hash_mut(hash); }
+  kaj hash_balti_ghure(&ami, hash: songkhya) -> StrHashTableHashBuckets { ferot ami.iter_hash_buckets(hash); }
+  কাজ হ্যাশ_বালতি_ঘুরে(&আমি, hash: songkhya) -> StrHashTableHashBuckets { ফেরত আমি.iter_hash_buckets(hash); }
+  kaj hash_ghure_gona(&ami, hash: songkhya) -> songkhya { ferot ami.iter_hash_count(hash); }
+  কাজ হ্যাশ_ঘুরে_গণনা(&আমি, hash: songkhya) -> songkhya { ফেরত আমি.iter_hash_count(hash); }
+  kaj rekhe_dao(&bodlano ami, f: kaj(&lekha) -> bul) -> songkhya { ferot ami.retain(f); }
+  কাজ রেখে_দাও(&বদলানো আমি, f: kaj(&lekha) -> bul) -> songkhya { ফেরত আমি.retain(f); }
+  kaj shob_ber_koro(&bodlano ami) -> StrTableDrain { ferot ami.drain(); }
+  কাজ সব_বের_করো(&বদলানো আমি) -> StrTableDrain { ফেরত আমি.drain(); }
+  kaj jodi_ber_koro(&bodlano ami, f: kaj(&lekha) -> bul) -> StrTableExtractIf { ferot ami.extract_if(f); }
+  কাজ যদি_বের_করো(&বদলানো আমি, f: kaj(&lekha) -> bul) -> StrTableExtractIf { ফেরত আমি.extract_if(f); }
+  kaj alada_bodlano_pao_dui(&bodlano ami, hash1: songkhya, hash2: songkhya, eq1: kaj(&lekha) -> bul, eq2: kaj(&lekha) -> bul, out1: &bodlano nijlekha, out2: &bodlano nijlekha, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya { ferot ami.get_disjoint_mut2(hash1, hash2, eq1); }
+  কাজ আলাদা_বদলানো_পাও_দুই(&বদলানো আমি, hash1: songkhya, hash2: songkhya, eq1: kaj(&lekha) -> bul, eq2: kaj(&lekha) -> bul, out1: &bodlano nijlekha, out2: &bodlano nijlekha, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya { ফেরত আমি.get_disjoint_mut2(hash1, hash2, eq1); }
+  kaj onek_bodlano_pao_dui(&bodlano ami, hash1: songkhya, hash2: songkhya, eq1: kaj(&lekha) -> bul, eq2: kaj(&lekha) -> bul, out1: &bodlano nijlekha, out2: &bodlano nijlekha, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya { ferot ami.get_many_mut2(hash1, hash2, eq1); }
+  কাজ অনেক_বদলানো_পাও_দুই(&বদলানো আমি, hash1: songkhya, hash2: songkhya, eq1: kaj(&lekha) -> bul, eq2: kaj(&lekha) -> bul, out1: &bodlano nijlekha, out2: &bodlano nijlekha, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya { ফেরত আমি.get_many_mut2(hash1, hash2, eq1); }
+  kaj alada_onischit_bodlano_pao_dui(&bodlano ami, hash1: songkhya, hash2: songkhya, eq1: kaj(&lekha) -> bul, eq2: kaj(&lekha) -> bul, out1: &bodlano nijlekha, out2: &bodlano nijlekha, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya { ferot ami.get_disjoint_unchecked_mut2(hash1, hash2, eq1); }
+  কাজ আলাদা_অনিশ্চিত_বদলানো_পাও_দুই(&বদলানো আমি, hash1: songkhya, hash2: songkhya, eq1: kaj(&lekha) -> bul, eq2: kaj(&lekha) -> bul, out1: &bodlano nijlekha, out2: &bodlano nijlekha, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya { ফেরত আমি.get_disjoint_unchecked_mut2(hash1, hash2, eq1); }
+  kaj onek_onischit_bodlano_pao_dui(&bodlano ami, hash1: songkhya, hash2: songkhya, eq1: kaj(&lekha) -> bul, eq2: kaj(&lekha) -> bul, out1: &bodlano nijlekha, out2: &bodlano nijlekha, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya { ferot ami.get_many_unchecked_mut2(hash1, hash2, eq1); }
+  কাজ অনেক_অনিশ্চিত_বদলানো_পাও_দুই(&বদলানো আমি, hash1: songkhya, hash2: songkhya, eq1: kaj(&lekha) -> bul, eq2: kaj(&lekha) -> bul, out1: &bodlano nijlekha, out2: &bodlano nijlekha, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya { ফেরত আমি.get_many_unchecked_mut2(hash1, hash2, eq1); }
+  kaj soman(&ami, other: &StrHashTable) -> bul { ferot ami.eq(other); }
+  কাজ সমান(&আমি, other: &StrHashTable) -> bul { ফেরত আমি.eq(other); }
+  kaj dibag_lekha(&ami, out: &bodlano nijlekha) -> songkhya { ferot ami.debug_format(out); }
+  কাজ ডিবাগ_লেখা(&আমি, out: &bodlano nijlekha) -> songkhya { ফেরত আমি.debug_format(out); }
+}
+bastobayon StrTableEntry {
+  kaj dokhol_ki(&ami) -> bul { ferot ami.is_occupied(); }
+  কাজ দখল_কি(&আমি) -> bul { ফেরত আমি.is_occupied(); }
+  kaj shunno_ki(&ami) -> bul { ferot ami.is_vacant(); }
+  কাজ শূন্য_কি(&আমি) -> bul { ফেরত আমি.is_vacant(); }
+  kaj onuposthit_ki(&ami) -> bul { ferot ami.is_absent(); }
+  কাজ অনুপস্থিত_কি(&আমি) -> bul { ফেরত আমি.is_absent(); }
+  kaj pao(&ami, out: &bodlano nijlekha) -> bul { ferot ami.get(out); }
+  কাজ পাও(&আমি, out: &bodlano nijlekha) -> bul { ফেরত আমি.get(out); }
+  kaj dhokao(&bodlano ami, val: &lekha) -> StrTableOccupiedEntry { ferot ami.insert(val); }
+  কাজ ঢোকাও(&বদলানো আমি, val: &lekha) -> StrTableOccupiedEntry { ফেরত আমি.insert(val); }
+  kaj nahole_dhokao(&bodlano ami, val: &lekha, out: &bodlano nijlekha) -> bul { ferot ami.or_insert(val, out); }
+  কাজ নাহলে_ঢোকাও(&বদলানো আমি, val: &lekha, out: &bodlano nijlekha) -> bul { ফেরত আমি.or_insert(val, out); }
+  kaj nahole_baniye_dhokao(&bodlano ami, f: kaj(songkhya) -> nijlekha, out: &bodlano nijlekha) -> bul { ferot ami.or_insert_with(f); }
+  কাজ নাহলে_বানিয়ে_ঢোকাও(&বদলানো আমি, f: kaj(songkhya) -> nijlekha, out: &bodlano nijlekha) -> bul { ফেরত আমি.or_insert_with(f); }
+  kaj thakle_bodlao(&bodlano ami, val: &lekha) -> bul { ferot ami.and_modify(val); }
+  কাজ থাকলে_বদলাও(&বদলানো আমি, val: &lekha) -> bul { ফেরত আমি.and_modify(val); }
+  kaj sorao(&bodlano ami, out: &bodlano nijlekha) -> bul { ferot ami.remove(out); }
+  কাজ সরাও(&বদলানো আমি, out: &bodlano nijlekha) -> bul { ফেরত আমি.remove(out); }
+  kaj balti_suchok(&ami) -> bikolpo<songkhya> { ferot ami.bucket_index(); }
+  কাজ বালতি_সূচক(&আমি) -> bikolpo<songkhya> { ফেরত আমি.bucket_index(); }
+  kaj table_niye(&ami) -> StrHashTable { ferot ami.into_table(); }
+  কাজ টেবিল_নিয়ে(&আমি) -> StrHashTable { ফেরত আমি.into_table(); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}
+bastobayon StrTableOccupiedEntry {
+  kaj pao(&ami, out: &bodlano nijlekha) -> bul { ferot ami.get(out); }
+  কাজ পাও(&আমি, out: &bodlano nijlekha) -> bul { ফেরত আমি.get(out); }
+  kaj bodlano_pao(&bodlano ami, out: &bodlano nijlekha) -> bul { ferot ami.get_mut(out); }
+  কাজ বদলানো_পাও(&বদলানো আমি, out: &bodlano nijlekha) -> bul { ফেরত আমি.get_mut(out); }
+  kaj bodlano_niye(&bodlano ami, out: &bodlano nijlekha) -> bul { ferot ami.into_mut(out); }
+  কাজ বদলানো_নিয়ে(&বদলানো আমি, out: &bodlano nijlekha) -> bul { ফেরত আমি.into_mut(out); }
+  kaj bosao(&bodlano ami, val: &lekha) -> bul { ferot ami.set(val); }
+  কাজ বসাও(&বদলানো আমি, val: &lekha) -> bul { ফেরত আমি.set(val); }
+  kaj sorao(&bodlano ami, out: &bodlano nijlekha) -> StrTableVacantEntry { ferot ami.remove(out); }
+  কাজ সরাও(&বদলানো আমি, out: &bodlano nijlekha) -> StrTableVacantEntry { ফেরত আমি.remove(out); }
+  kaj balti_suchok(&ami) -> songkhya { ferot ami.bucket_index(); }
+  কাজ বালতি_সূচক(&আমি) -> songkhya { ফেরত আমি.bucket_index(); }
+  kaj table_niye(&ami) -> StrHashTable { ferot ami.into_table(); }
+  কাজ টেবিল_নিয়ে(&আমি) -> StrHashTable { ফেরত আমি.into_table(); }
+  kaj bodle_entry_dao(&bodlano ami, replacement: &lekha, f: kaj(&lekha) -> bul) -> StrTableEntry { ferot ami.replace_entry_with(replacement, f); }
+  কাজ বদলে_এন্ট্রি_দাও(&বদলানো আমি, replacement: &lekha, f: kaj(&lekha) -> bul) -> StrTableEntry { ফেরত আমি.replace_entry_with(replacement, f); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}
+bastobayon StrTableVacantEntry {
+  kaj dhokao(&bodlano ami, val: &lekha) -> StrTableOccupiedEntry { ferot ami.insert(val); }
+  কাজ ঢোকাও(&বদলানো আমি, val: &lekha) -> StrTableOccupiedEntry { ফেরত আমি.insert(val); }
+  kaj table_niye(&ami) -> StrHashTable { ferot ami.into_table(); }
+  কাজ টেবিল_নিয়ে(&আমি) -> StrHashTable { ফেরত আমি.into_table(); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}
+bastobayon StrTableAbsentEntry {
+  kaj table_niye(&ami) -> StrHashTable { ferot ami.into_table(); }
+  কাজ টেবিল_নিয়ে(&আমি) -> StrHashTable { ফেরত আমি.into_table(); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}
+bastobayon StrHashTableIter {
+  kaj porer(&bodlano ami, out: &bodlano nijlekha) -> bul { ferot ami.next(out); }
+  কাজ পরের(&বদলানো আমি, out: &bodlano nijlekha) -> bul { ফেরত আমি.next(out); }
+  kaj balti(&ami) -> songkhya { ferot ami.bucket(); }
+  কাজ বালতি(&আমি) -> songkhya { ফেরত আমি.bucket(); }
+  kaj bosao(&bodlano ami, val: &lekha) -> bul { ferot ami.set(val); }
+  কাজ বসাও(&বদলানো আমি, val: &lekha) -> bul { ফেরত আমি.set(val); }
+  kaj baki(&ami) -> songkhya { ferot ami.remaining(); }
+  কাজ বাকি(&আমি) -> songkhya { ফেরত আমি.remaining(); }
+  kaj doirgho(&ami) -> songkhya { ferot ami.len(); }
+  কাজ দৈর্ঘ্য(&আমি) -> songkhya { ফেরত আমি.len(); }
+  kaj akar_ingit(&ami) -> songkhya { ferot ami.size_hint(); }
+  কাজ আকার_ইঙ্গিত(&আমি) -> songkhya { ফেরত আমি.size_hint(); }
+  kaj khali_ki(&ami) -> bul { ferot ami.is_empty(); }
+  কাজ খালি_কি(&আমি) -> bul { ফেরত আমি.is_empty(); }
+  kaj klon(&ami) -> StrHashTableIter { ferot ami.clone(); }
+  কাজ ক্লোন(&আমি) -> StrHashTableIter { ফেরত আমি.clone(); }
+  kaj ghure_dekho(&ami) -> StrHashTableIter { ferot ami.iter(); }
+  কাজ ঘুরে_দেখো(&আমি) -> StrHashTableIter { ফেরত আমি.iter(); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}
+bastobayon StrHashTableBuckets {
+  kaj porer(&bodlano ami) -> bikolpo<songkhya> { ferot ami.next(); }
+  কাজ পরের(&বদলানো আমি) -> bikolpo<songkhya> { ফেরত আমি.next(); }
+  kaj baki(&ami) -> songkhya { ferot ami.remaining(); }
+  কাজ বাকি(&আমি) -> songkhya { ফেরত আমি.remaining(); }
+  kaj doirgho(&ami) -> songkhya { ferot ami.len(); }
+  কাজ দৈর্ঘ্য(&আমি) -> songkhya { ফেরত আমি.len(); }
+  kaj khali_ki(&ami) -> bul { ferot ami.is_empty(); }
+  কাজ খালি_কি(&আমি) -> bul { ফেরত আমি.is_empty(); }
+  kaj klon(&ami) -> StrHashTableBuckets { ferot ami.clone(); }
+  কাজ ক্লোন(&আমি) -> StrHashTableBuckets { ফেরত আমি.clone(); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}
+bastobayon StrHashTableHashIter {
+  kaj porer(&bodlano ami, out: &bodlano nijlekha) -> bul { ferot ami.next(out); }
+  কাজ পরের(&বদলানো আমি, out: &bodlano nijlekha) -> bul { ফেরত আমি.next(out); }
+  kaj balti(&ami) -> songkhya { ferot ami.bucket(); }
+  কাজ বালতি(&আমি) -> songkhya { ফেরত আমি.bucket(); }
+  kaj bosao(&bodlano ami, val: &lekha) -> bul { ferot ami.set(val); }
+  কাজ বসাও(&বদলানো আমি, val: &lekha) -> bul { ফেরত আমি.set(val); }
+  kaj klon(&ami) -> StrHashTableHashIter { ferot ami.clone(); }
+  কাজ ক্লোন(&আমি) -> StrHashTableHashIter { ফেরত আমি.clone(); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}
+bastobayon StrHashTableHashBuckets {
+  kaj porer(&bodlano ami) -> bikolpo<songkhya> { ferot ami.next(); }
+  কাজ পরের(&বদলানো আমি) -> bikolpo<songkhya> { ফেরত আমি.next(); }
+  kaj klon(&ami) -> StrHashTableHashBuckets { ferot ami.clone(); }
+  কাজ ক্লোন(&আমি) -> StrHashTableHashBuckets { ফেরত আমি.clone(); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}
+bastobayon StrTableDrain {
+  kaj porer(&bodlano ami, out: &bodlano nijlekha) -> bul { ferot ami.next(out); }
+  কাজ পরের(&বদলানো আমি, out: &bodlano nijlekha) -> bul { ফেরত আমি.next(out); }
+  kaj baki(&ami) -> songkhya { ferot ami.remaining(); }
+  কাজ বাকি(&আমি) -> songkhya { ফেরত আমি.remaining(); }
+  kaj doirgho(&ami) -> songkhya { ferot ami.len(); }
+  কাজ দৈর্ঘ্য(&আমি) -> songkhya { ফেরত আমি.len(); }
+  kaj khali_ki(&ami) -> bul { ferot ami.is_empty(); }
+  কাজ খালি_কি(&আমি) -> bul { ফেরত আমি.is_empty(); }
+  kaj ghure_dekho(&ami) -> StrHashTableIter { ferot ami.iter(); }
+  কাজ ঘুরে_দেখো(&আমি) -> StrHashTableIter { ফেরত আমি.iter(); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}
+bastobayon StrTableExtractIf {
+  kaj porer(&bodlano ami, out: &bodlano nijlekha) -> bul { ferot ami.next(out); }
+  কাজ পরের(&বদলানো আমি, out: &bodlano nijlekha) -> bul { ফেরত আমি.next(out); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}

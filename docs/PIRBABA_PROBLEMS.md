@@ -337,3 +337,27 @@ cap (lib is far below).
   custom hasher closures).
 - Workaround: kaj_code/kaj_poribesh + thikana_dako3.
 - Agents: 1-2 triage (diagnostic hint).
+
+## HB13 — 257th generic definition in one module file: bare syntax error (generic-definition cap)
+
+- Repro (Pirbaba 0.13.1, Step 4 CI run 51270992105):
+  single-file src/lib.prr with 126 generic impl methods
+  (HB7 budget) + 131 generic free functions fails with
+  `EN: syntax error` at the `<T>` of the 131st generic
+  free function (hashtable_get_disjoint_unchecked_mut2,
+  lib.prr:4331:42) — i.e. the 257th generic definition
+  in the file. 126 + 130 compile; the next generic
+  definition does not, whichever function it is.
+- Expected: either no such cap, or a diagnostic naming
+  the limit (256 generic definitions per module file?)
+  like the documented fn caps.
+- Actual: bare syntax error at a valid `<T>`.
+- Severity: high for trilingual generic libraries
+  (generic free functions are the HB7 workaround, and
+  their Banglish/Bangla aliases are generic too).
+- Workaround: split the library into spliced module
+  files (src/hashbrown/core.prr + table.prr +
+  table_aliases.prr, each under the cap), the
+  pirbaba-clap CL52 pattern. Consumer-transparent if
+  the cap is per spliced file; CI verdict pending.
+- Agents: 3 triage (raise cap and/or name it).
