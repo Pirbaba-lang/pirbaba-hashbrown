@@ -281,6 +281,19 @@ kaj hb_table_disjoint2_str(st: songkhya, hash1: songkhya, hash2: songkhya, eq1_c
   ferot mask;
 }
 
+
+// kaj_code/kaj_poribesh are unsafe-context operations;
+// these helpers extract closure code/env words safely.
+kaj hb_code_bul1(f: kaj(songkhya) -> bul) -> songkhya { onirapod { ferot kaj_code(f); } }
+kaj hb_env_bul1(f: kaj(songkhya) -> bul) -> songkhya { onirapod { ferot kaj_poribesh(f); } }
+kaj hb_code_word1(f: kaj(songkhya) -> songkhya) -> songkhya { onirapod { ferot kaj_code(f); } }
+kaj hb_env_word1(f: kaj(songkhya) -> songkhya) -> songkhya { onirapod { ferot kaj_poribesh(f); } }
+kaj hb_code_bul2(f: kaj(songkhya, songkhya) -> bul) -> songkhya { onirapod { ferot kaj_code(f); } }
+kaj hb_env_bul2(f: kaj(songkhya, songkhya) -> bul) -> songkhya { onirapod { ferot kaj_poribesh(f); } }
+kaj hb_code_strbul(f: kaj(&lekha) -> bul) -> songkhya { onirapod { ferot kaj_code(f); } }
+kaj hb_env_strbul(f: kaj(&lekha) -> bul) -> songkhya { onirapod { ferot kaj_poribesh(f); } }
+kaj hb_code_strword(f: kaj(&lekha) -> songkhya) -> songkhya { onirapod { ferot kaj_code(f); } }
+kaj hb_env_strword(f: kaj(&lekha) -> songkhya) -> songkhya { onirapod { ferot kaj_poribesh(f); } }
 // ================= HashTable free functions =================
 // Generic surface as free functions (HB7: 126/128 generic
 // impl methods used). Element closures are word-typed:
@@ -330,7 +343,7 @@ kaj hashtable_clear(table: &bodlano HashTable) -> songkhya {
   ferot hb_clear(table.st);
 }
 kaj hashtable_find(table: &HashTable, hash: songkhya, eq: kaj(songkhya) -> bul) -> bikolpo<songkhya> {
-  dhoro idx: songkhya = hb_table_find_idx(table.st, hash, kaj_code(eq), kaj_poribesh(eq));
+  dhoro idx: songkhya = hb_table_find_idx(table.st, hash, hb_code_bul1(eq), hb_env_bul1(eq));
   jodi idx < 0 { ferot nei; }
   ferot kichu((hb_w(hb_w(table.st, 1), idx)));
 }
@@ -339,13 +352,13 @@ kaj hashtable_find(table: &HashTable, hash: songkhya, eq: kaj(songkhya) -> bul) 
 // element's identity without rehashing breaks the caller
 // contract exactly as upstream find_mut warns.
 kaj hashtable_find_mut(table: &bodlano HashTable, hash: songkhya, eq: kaj(songkhya) -> bul, out: &bodlano songkhya) -> bul {
-  dhoro idx: songkhya = hb_table_find_idx(table.st, hash, kaj_code(eq), kaj_poribesh(eq));
+  dhoro idx: songkhya = hb_table_find_idx(table.st, hash, hb_code_bul1(eq), hb_env_bul1(eq));
   jodi idx < 0 { ferot mittha; }
   out = (hb_w(hb_w(table.st, 1), idx));
   ferot sotto;
 }
 kaj hashtable_update(table: &bodlano HashTable, hash: songkhya, eq: kaj(songkhya) -> bul, f: kaj(songkhya) -> songkhya) -> bul {
-  dhoro idx: songkhya = hb_table_find_idx(table.st, hash, kaj_code(eq), kaj_poribesh(eq));
+  dhoro idx: songkhya = hb_table_find_idx(table.st, hash, hb_code_bul1(eq), hb_env_bul1(eq));
   jodi idx < 0 { ferot mittha; }
   dhoro bodlano nv: songkhya = 0;
   onirapod { nv = thikana_dako2(kaj_code(f), kaj_poribesh(f), hb_w(hb_w(table.st, 1), idx)); }
@@ -353,15 +366,15 @@ kaj hashtable_update(table: &bodlano HashTable, hash: songkhya, eq: kaj(songkhya
   ferot sotto;
 }
 kaj hashtable_find_bucket_index(table: &HashTable, hash: songkhya, eq: kaj(songkhya) -> bul) -> bikolpo<songkhya> {
-  dhoro idx: songkhya = hb_table_find_idx(table.st, hash, kaj_code(eq), kaj_poribesh(eq));
+  dhoro idx: songkhya = hb_table_find_idx(table.st, hash, hb_code_bul1(eq), hb_env_bul1(eq));
   jodi idx < 0 { ferot nei; }
   ferot kichu(idx);
 }
 kaj hashtable_entry(table: &bodlano HashTable, hash: songkhya, eq: kaj(songkhya) -> bul, hasher: kaj(songkhya) -> songkhya) -> TableEntry {
-  ferot TableEntry { st: hb_table_entry_buf(table.st, hash, kaj_code(eq), kaj_poribesh(eq), kaj_code(hasher), kaj_poribesh(hasher)) };
+  ferot TableEntry { st: hb_table_entry_buf(table.st, hash, hb_code_bul1(eq), hb_env_bul1(eq), hb_code_word1(hasher), hb_env_word1(hasher)) };
 }
 kaj hashtable_find_entry(table: &bodlano HashTable, hash: songkhya, eq: kaj(songkhya) -> bul) -> folafol<TableOccupiedEntry, TableAbsentEntry> {
-  dhoro buf: songkhya = hb_table_find_entry_buf(table.st, hash, kaj_code(eq), kaj_poribesh(eq));
+  dhoro buf: songkhya = hb_table_find_entry_buf(table.st, hash, hb_code_bul1(eq), hb_env_bul1(eq));
   jodi buf != 0 {
     jodi hb_w(buf, 3) == 1 { ferot thik(TableOccupiedEntry { st: buf }); }
   }
@@ -402,21 +415,21 @@ kaj hashtable_set_bucket(table: &bodlano HashTable, index: songkhya, val: songkh
   ferot sotto;
 }
 kaj hashtable_insert_unique(table: &bodlano HashTable, hash: songkhya, val: songkhya, hasher: kaj(songkhya) -> songkhya) -> TableOccupiedEntry {
-  dhoro idx: songkhya = hb_table_insert_unique_word(table.st, hash, val, kaj_code(hasher), kaj_poribesh(hasher));
+  dhoro idx: songkhya = hb_table_insert_unique_word(table.st, hash, val, hb_code_word1(hasher), hb_env_word1(hasher));
   jodi idx < 0 { ferot TableOccupiedEntry { st: hb_entry_buf(table.st, hash, 0 - 1, 2) }; }
   ferot TableOccupiedEntry { st: hb_entry_buf(table.st, hash, idx, 1) };
 }
 kaj hashtable_reserve(table: &bodlano HashTable, additional: songkhya, hasher: kaj(songkhya) -> songkhya) -> bul {
-  ferot hb_reserve_mode(table.st, additional, kaj_code(hasher), kaj_poribesh(hasher), 1);
+  ferot hb_reserve_mode(table.st, additional, hb_code_word1(hasher), hb_env_word1(hasher), 1);
 }
 kaj hashtable_try_reserve(table: &bodlano HashTable, additional: songkhya, hasher: kaj(songkhya) -> songkhya) -> folafol<bul, TryReserveError> {
-  ferot hb_try_reserve_result_mode(table.st, additional, kaj_code(hasher), kaj_poribesh(hasher), 1);
+  ferot hb_try_reserve_result_mode(table.st, additional, hb_code_word1(hasher), hb_env_word1(hasher), 1);
 }
 kaj hashtable_shrink_to_fit(table: &bodlano HashTable, hasher: kaj(songkhya) -> songkhya) -> songkhya {
-  ferot hb_shrink_to_fit_mode(table.st, kaj_code(hasher), kaj_poribesh(hasher), 1);
+  ferot hb_shrink_to_fit_mode(table.st, hb_code_word1(hasher), hb_env_word1(hasher), 1);
 }
 kaj hashtable_shrink_to(table: &bodlano HashTable, min_capacity: songkhya, hasher: kaj(songkhya) -> songkhya) -> songkhya {
-  ferot hb_shrink_to_mode(table.st, min_capacity, kaj_code(hasher), kaj_poribesh(hasher), 1);
+  ferot hb_shrink_to_mode(table.st, min_capacity, hb_code_word1(hasher), hb_env_word1(hasher), 1);
 }
 kaj hashtable_iter(table: &HashTable) -> HashTableIter {
   ferot HashTableIter { st: hb_iter_new(table.st, 1) };
@@ -449,7 +462,7 @@ kaj hashtable_iter_hash_buckets(table: &HashTable, hash: songkhya) -> HashTableH
   ferot HashTableHashBuckets { st: hb_hash_iter_new(table.st, hash) };
 }
 kaj hashtable_retain(table: &bodlano HashTable, f: kaj(songkhya) -> bul) -> songkhya {
-  ferot hb_table_retain(table.st, kaj_code(f), kaj_poribesh(f));
+  ferot hb_table_retain(table.st, hb_code_bul1(f), hb_env_bul1(f));
 }
 kaj hashtable_drain(table: &bodlano HashTable) -> TableDrain {
   ferot TableDrain { st: hb_drain_new(table.st) };
@@ -463,7 +476,7 @@ kaj hashtable_extract_if(table: &bodlano HashTable, f: kaj(songkhya) -> bul) -> 
 // -1 on overlap for the disjoint form).
 kaj hashtable_get_disjoint_mut2(table: &bodlano HashTable, hash1: songkhya, hash2: songkhya, eq: kaj(songkhya, songkhya) -> bul, out1: &bodlano songkhya, out2: &bodlano songkhya, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya {
   dhoro cell: songkhya = hb_buf(2);
-  dhoro mask: songkhya = hb_table_disjoint2(table.st, hash1, hash2, kaj_code(eq), kaj_poribesh(eq), 0, cell);
+  dhoro mask: songkhya = hb_table_disjoint2(table.st, hash1, hash2, hb_code_bul2(eq), hb_env_bul2(eq), 0, cell);
   idx1 = hb_w(cell, 0);
   idx2 = hb_w(cell, 1);
   jodi idx1 >= 0 { out1 = (hb_w(hb_w(table.st, 1), idx1)); }
@@ -476,7 +489,7 @@ kaj hashtable_get_many_mut2(table: &bodlano HashTable, hash1: songkhya, hash2: s
 }
 kaj hashtable_get_disjoint_unchecked_mut2(table: &bodlano HashTable, hash1: songkhya, hash2: songkhya, eq: kaj(songkhya, songkhya) -> bul, out1: &bodlano songkhya, out2: &bodlano songkhya, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya {
   dhoro cell: songkhya = hb_buf(2);
-  dhoro mask: songkhya = hb_table_disjoint2(table.st, hash1, hash2, kaj_code(eq), kaj_poribesh(eq), 1, cell);
+  dhoro mask: songkhya = hb_table_disjoint2(table.st, hash1, hash2, hb_code_bul2(eq), hb_env_bul2(eq), 1, cell);
   idx1 = hb_w(cell, 0);
   idx2 = hb_w(cell, 1);
   jodi idx1 >= 0 { out1 = (hb_w(hb_w(table.st, 1), idx1)); }
@@ -909,7 +922,7 @@ bastobayon StrHashTable {
   kaj allocation_size(&ami) -> songkhya { ferot hb_allocation_size(ami.st); }
   kaj clear(&bodlano ami) -> songkhya { ferot hb_clear(ami.st); }
   kaj find(&ami, hash: songkhya, eq: kaj(&lekha) -> bul, out: &bodlano nijlekha) -> bul {
-    dhoro idx: songkhya = hb_table_find_idx(ami.st, hash, kaj_code(eq), kaj_poribesh(eq));
+    dhoro idx: songkhya = hb_table_find_idx(ami.st, hash, hb_code_strbul(eq), hb_env_strbul(eq));
     jodi idx < 0 { ferot mittha; }
     dhoro n: songkhya = hb_str_copy_out(ami.st, idx, out);
     ferot sotto;
@@ -918,20 +931,20 @@ bastobayon StrHashTable {
     ferot ami.find(hash, eq, out);
   }
   kaj update(&bodlano ami, hash: songkhya, eq: kaj(&lekha) -> bul, val: &lekha) -> bul {
-    dhoro idx: songkhya = hb_table_find_idx(ami.st, hash, kaj_code(eq), kaj_poribesh(eq));
+    dhoro idx: songkhya = hb_table_find_idx(ami.st, hash, hb_code_strbul(eq), hb_env_strbul(eq));
     jodi idx < 0 { ferot mittha; }
     ferot hb_str_replace_at(ami.st, idx, hb_lekha_ptr(val), val.doirgho());
   }
   kaj find_bucket_index(&ami, hash: songkhya, eq: kaj(&lekha) -> bul) -> bikolpo<songkhya> {
-    dhoro idx: songkhya = hb_table_find_idx(ami.st, hash, kaj_code(eq), kaj_poribesh(eq));
+    dhoro idx: songkhya = hb_table_find_idx(ami.st, hash, hb_code_strbul(eq), hb_env_strbul(eq));
     jodi idx < 0 { ferot nei; }
     ferot kichu(idx);
   }
   kaj entry(&bodlano ami, hash: songkhya, eq: kaj(&lekha) -> bul, hasher: kaj(&lekha) -> songkhya) -> StrTableEntry {
-    ferot StrTableEntry { st: hb_table_entry_buf(ami.st, hash, kaj_code(eq), kaj_poribesh(eq), kaj_code(hasher), kaj_poribesh(hasher)) };
+    ferot StrTableEntry { st: hb_table_entry_buf(ami.st, hash, hb_code_strbul(eq), hb_env_strbul(eq), hb_code_strword(hasher), hb_env_strword(hasher)) };
   }
   kaj find_entry(&bodlano ami, hash: songkhya, eq: kaj(&lekha) -> bul) -> folafol<StrTableOccupiedEntry, StrTableAbsentEntry> {
-    dhoro buf: songkhya = hb_table_find_entry_buf(ami.st, hash, kaj_code(eq), kaj_poribesh(eq));
+    dhoro buf: songkhya = hb_table_find_entry_buf(ami.st, hash, hb_code_strbul(eq), hb_env_strbul(eq));
     jodi buf != 0 {
       jodi hb_w(buf, 3) == 1 { ferot thik(StrTableOccupiedEntry { st: buf }); }
     }
@@ -966,21 +979,21 @@ bastobayon StrHashTable {
     ferot hb_str_replace_at(ami.st, index, hb_lekha_ptr(val), val.doirgho());
   }
   kaj insert_unique(&bodlano ami, hash: songkhya, val: &lekha, hasher: kaj(&lekha) -> songkhya) -> StrTableOccupiedEntry {
-    dhoro idx: songkhya = hb_table_insert_unique_str(ami.st, hash, hb_lekha_ptr(val), val.doirgho(), kaj_code(hasher), kaj_poribesh(hasher));
+    dhoro idx: songkhya = hb_table_insert_unique_str(ami.st, hash, hb_lekha_ptr(val), val.doirgho(), hb_code_strword(hasher), hb_env_strword(hasher));
     jodi idx < 0 { ferot StrTableOccupiedEntry { st: hb_entry_buf(ami.st, hash, 0 - 1, 2) }; }
     ferot StrTableOccupiedEntry { st: hb_entry_buf(ami.st, hash, idx, 1) };
   }
   kaj reserve(&bodlano ami, additional: songkhya, hasher: kaj(&lekha) -> songkhya) -> bul {
-    ferot hb_reserve_mode(ami.st, additional, kaj_code(hasher), kaj_poribesh(hasher), 1);
+    ferot hb_reserve_mode(ami.st, additional, hb_code_strword(hasher), hb_env_strword(hasher), 1);
   }
   kaj try_reserve(&bodlano ami, additional: songkhya, hasher: kaj(&lekha) -> songkhya) -> folafol<bul, TryReserveError> {
-    ferot hb_try_reserve_result_mode(ami.st, additional, kaj_code(hasher), kaj_poribesh(hasher), 1);
+    ferot hb_try_reserve_result_mode(ami.st, additional, hb_code_strword(hasher), hb_env_strword(hasher), 1);
   }
   kaj shrink_to_fit(&bodlano ami, hasher: kaj(&lekha) -> songkhya) -> songkhya {
-    ferot hb_shrink_to_fit_mode(ami.st, kaj_code(hasher), kaj_poribesh(hasher), 1);
+    ferot hb_shrink_to_fit_mode(ami.st, hb_code_strword(hasher), hb_env_strword(hasher), 1);
   }
   kaj shrink_to(&bodlano ami, min_capacity: songkhya, hasher: kaj(&lekha) -> songkhya) -> songkhya {
-    ferot hb_shrink_to_mode(ami.st, min_capacity, kaj_code(hasher), kaj_poribesh(hasher), 1);
+    ferot hb_shrink_to_mode(ami.st, min_capacity, hb_code_strword(hasher), hb_env_strword(hasher), 1);
   }
   kaj iter(&ami) -> StrHashTableIter {
     ferot StrHashTableIter { st: hb_iter_new(ami.st, 1) };
@@ -1013,7 +1026,7 @@ bastobayon StrHashTable {
     ferot hb_hash_iter_count(ami.st, hash);
   }
   kaj retain(&bodlano ami, f: kaj(&lekha) -> bul) -> songkhya {
-    ferot hb_table_retain(ami.st, kaj_code(f), kaj_poribesh(f));
+    ferot hb_table_retain(ami.st, hb_code_strbul(f), hb_env_strbul(f));
   }
   kaj drain(&bodlano ami) -> StrTableDrain {
     ferot StrTableDrain { st: hb_drain_new(ami.st) };
@@ -1023,7 +1036,7 @@ bastobayon StrHashTable {
   }
   kaj get_disjoint_mut2(&bodlano ami, hash1: songkhya, hash2: songkhya, eq1: kaj(&lekha) -> bul, eq2: kaj(&lekha) -> bul, out1: &bodlano nijlekha, out2: &bodlano nijlekha, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya {
     dhoro cell: songkhya = hb_buf(2);
-    dhoro mask: songkhya = hb_table_disjoint2_str(ami.st, hash1, hash2, kaj_code(eq1), kaj_poribesh(eq1), kaj_code(eq2), kaj_poribesh(eq2), 0, cell);
+    dhoro mask: songkhya = hb_table_disjoint2_str(ami.st, hash1, hash2, hb_code_strbul(eq1), hb_env_strbul(eq1), hb_code_strbul(eq2), hb_env_strbul(eq2), 0, cell);
     idx1 = hb_w(cell, 0);
     idx2 = hb_w(cell, 1);
     jodi idx1 >= 0 { dhoro n1: songkhya = hb_str_copy_out(ami.st, idx1, out1); }
@@ -1036,7 +1049,7 @@ bastobayon StrHashTable {
   }
   kaj get_disjoint_unchecked_mut2(&bodlano ami, hash1: songkhya, hash2: songkhya, eq1: kaj(&lekha) -> bul, eq2: kaj(&lekha) -> bul, out1: &bodlano nijlekha, out2: &bodlano nijlekha, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya {
     dhoro cell: songkhya = hb_buf(2);
-    dhoro mask: songkhya = hb_table_disjoint2_str(ami.st, hash1, hash2, kaj_code(eq1), kaj_poribesh(eq1), kaj_code(eq2), kaj_poribesh(eq2), 1, cell);
+    dhoro mask: songkhya = hb_table_disjoint2_str(ami.st, hash1, hash2, hb_code_strbul(eq1), hb_env_strbul(eq1), hb_code_strbul(eq2), hb_env_strbul(eq2), 1, cell);
     idx1 = hb_w(cell, 0);
     idx2 = hb_w(cell, 1);
     jodi idx1 >= 0 { dhoro n1: songkhya = hb_str_copy_out(ami.st, idx1, out1); }
