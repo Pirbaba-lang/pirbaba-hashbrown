@@ -1374,6 +1374,10 @@ bastobayon<K, V> Entry<K, V> {
   }
   // Returns a handle to the same entry buffer for chaining
   // (upstream returns Self); free only one of the handles.
+  kaj insert_entry(&bodlano ami, val: V) -> bikolpo<V> {
+    dhoro purano: bikolpo<V> = ami.insert(val);
+    ferot purano;
+  }
   kaj get_mut(&bodlano ami, val_out: &bodlano V) -> bul {
     dhoro st: songkhya = hb_w(ami.st, 0);
     jodi st == 0 { ferot mittha; }
@@ -1381,10 +1385,6 @@ bastobayon<K, V> Entry<K, V> {
     jodi idx < 0 { ferot mittha; }
     val_out = rupantor::<V>(hb_w(hb_w(st, 2), idx));
     ferot sotto;
-  }
-  kaj insert_entry(&bodlano ami, val: V) -> bikolpo<V> {
-    dhoro purano: bikolpo<V> = ami.insert(val);
-    ferot purano;
   }
   kaj remove_entry(&bodlano ami, key_out: &bodlano K, val_out: &bodlano V) -> bul {
     dhoro st: songkhya = hb_w(ami.st, 0);
