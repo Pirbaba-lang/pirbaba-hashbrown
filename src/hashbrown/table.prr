@@ -116,9 +116,12 @@ kaj hb_table_place_str(st: songkhya, slot: songkhya, hash: songkhya, p: songkhya
 // caller guarantees uniqueness; duplicates are stored if
 // the caller inserts them anyway). Returns bucket or -1.
 kaj hb_table_insert_unique_word(st: songkhya, hash: songkhya, val: songkhya, hash_code: songkhya, hash_env: songkhya) -> songkhya {
+  dhoro dbg1: songkhya = chhapao_line("DBG insu enter");
   jodi st == 0 { ferot 0 - 1; }
   jodi hb_ensure_room_mode(st, hash_code, hash_env, 1) == mittha { ferot 0 - 1; }
+  dhoro dbg2: songkhya = chhapao_line("DBG insu room ok");
   dhoro slot: songkhya = hb_table_insert_slot(st, hash);
+  dhoro dbg3: songkhya = chhapao_line("DBG insu slot ok");
   jodi slot < 0 { ferot 0 - 1; }
   ferot hb_table_place_word(st, slot, hash, val);
 }
