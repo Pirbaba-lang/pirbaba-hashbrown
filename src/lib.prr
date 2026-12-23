@@ -1,203 +1,3 @@
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
-// pad
 // pirbaba-hashbrown — a Pirbaba copy of rust-lang/hashbrown
 // (SwissTable hash map, v0.17.2 @83846431, MIT OR Apache-2.0).
 // Independent reimplementation for Pirbaba dogfooding; no Rust
@@ -963,9 +763,6 @@ bastobayon TryReserveError {
   kaj dharon_upche_ki(&ami) -> bul { ferot ami.is_capacity_overflow(); }
   kaj boraddo_bhul_ki(&ami) -> bul { ferot ami.is_alloc_error(); }
   kaj boraddo_akar(&ami) -> songkhya { ferot ami.alloc_size(); }
-  কাজ ধারণ_উপচে_কি(&আমি) -> bul { ফেরত আমি.is_capacity_overflow(); }
-  কাজ বরাদ্দ_ভুল_কি(&আমি) -> bul { ফেরত আমি.is_alloc_error(); }
-  কাজ বরাদ্দ_আকার(&আমি) -> songkhya { ফেরত আমি.alloc_size(); }
 }
 // Next occupied bucket at or after `from`, or -1.
 kaj hb_next_occupied(st: songkhya, from: songkhya) -> songkhya {
@@ -1446,43 +1243,6 @@ bastobayon<K, V> HashMap<K, V> {
   kaj barano(&bodlano ami, onno: &HashMap<K, V>) -> songkhya { ferot ami.extend(onno); }
   kaj ghure_barano(&bodlano ami, it: &bodlano HashMapIter<K, V>) -> songkhya { ferot ami.extend_iter(it); }
   // Bangla aliases (core ops)
-  কাজ ঢোকাও(&বদলানো আমি, chabi: K, man: V) -> bikolpo<V> { ফেরত আমি.insert(chabi, man); }
-  কাজ পাও(&আমি, chabi: K) -> bikolpo<V> { ফেরত আমি.get(chabi); }
-  কাজ চাবি_আছে(&আমি, chabi: K) -> bul { ফেরত আমি.contains_key(chabi); }
-  কাজ সরাও(&বদলানো আমি, chabi: K) -> bikolpo<V> { ফেরত আমি.remove(chabi); }
-  কাজ দৈর্ঘ্য(&আমি) -> songkhya { ফেরত আমি.len(); }
-  কাজ খালি_কি(&আমি) -> bul { ফেরত আমি.is_empty(); }
-  কাজ খালি_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.clear(); }
-  কাজ ধারণ_ক্ষমতা(&আমি) -> songkhya { ফেরত আমি.capacity(); }
-  কাজ বদলানো_পাও(&বদলানো আমি, chabi: K, man_out: &bodlano V) -> bul { ফেরত আমি.get_mut(chabi, man_out); }
-  কাজ বদলে_দাও(&বদলানো আমি, chabi: K, f: kaj(V) -> V) -> bul { ফেরত আমি.update(chabi, f); }
-  কাজ সূচক_পাও(&আমি, chabi: K) -> bikolpo<V> { ফেরত আমি.at(chabi); }
-  কাজ চাবি_মান_পাও(&আমি, chabi: K, chabi_out: &bodlano K, man_out: &bodlano V) -> bul { ফেরত আমি.get_key_value(chabi, chabi_out, man_out); }
-  কাজ জোড়া_সরাও(&বদলানো আমি, chabi: K, chabi_out: &bodlano K, man_out: &bodlano V) -> bul { ফেরত আমি.remove_entry(chabi, chabi_out, man_out); }
-  কাজ চেষ্টা_ঢোকাও(&বদলানো আমি, chabi: K, man: V) -> folafol<V, V> { ফেরত আমি.try_insert(chabi, man); }
-  কাজ জোড়া_ঢোকাও(&বদলানো আমি, chabi: K, man: V) -> Entry<K, V> { ফেরত আমি.insert_entry(chabi, man); }
-  কাজ সব_বের_করো(&বদলানো আমি) -> Drain<K, V> { ফেরত আমি.drain(); }
-  কাজ রেখে_দাও(&বদলানো আমি, f: kaj(K, V) -> bul) -> songkhya { ফেরত আমি.retain(f); }
-  কাজ যদি_বের_করো(&বদলানো আমি, f: kaj(K, V) -> bul) -> ExtractIf<K, V> { ফেরত আমি.extract_if(f); }
-  কাজ বদলানো_মানগুলো(&বদলানো আমি) -> HashMapIter<K, V> { ফেরত আমি.values_mut(); }
-  কাজ বদলানো_ঘুরে(&বদলানো আমি) -> HashMapIter<K, V> { ফেরত আমি.iter_mut(); }
-  কাজ ঘুরে_নিয়ে(&বদলানো আমি) -> HashMapIter<K, V> { ফেরত আমি.into_iter(); }
-  কাজ চাবি_নিয়ে(&বদলানো আমি) -> HashMapIter<K, V> { ফেরত আমি.into_keys(); }
-  কাজ মান_নিয়ে(&বদলানো আমি) -> HashMapIter<K, V> { ফেরত আমি.into_values(); }
-  কাজ ছোট_করো(&বদলানো আমি, kompokkhe: songkhya) -> songkhya { ফেরত আমি.shrink_to(kompokkhe); }
-  কাজ ঠিক_ছোট_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.shrink_to_fit(); }
-  কাজ চেষ্টা_জায়গা(&বদলানো আমি, aro: songkhya) -> folafol<bul, TryReserveError> { ফেরত আমি.try_reserve(aro); }
-  কাজ বরাদ্দ_আকার(&আমি) -> songkhya { ফেরত আমি.allocation_size(); }
-  কাজ ক্লোন(&আমি) -> HashMap<K, V> { ফেরত আমি.clone(); }
-  কাজ সমান(&আমি, onno: &HashMap<K, V>) -> bul { ফেরত আমি.eq(onno); }
-  কাজ ডিবাগ_লেখা(&আমি, out: &bodlano nijlekha) -> songkhya { ফেরত আমি.debug_format(out); }
-  কাজ বাড়ানো(&বদলানো আমি, onno: &HashMap<K, V>) -> songkhya { ফেরত আমি.extend(onno); }
-  কাজ ঘুরে_বাড়ানো(&বদলানো আমি, it: &bodlano HashMapIter<K, V>) -> songkhya { ফেরত আমি.extend_iter(it); }
-  কাজ জায়গা_রাখো(&বদলানো আমি, aro: songkhya) -> bul { ফেরত আমি.reserve(aro); }
-  কাজ ঘুরে_দেখো(&আমি) -> HashMapIter<K, V> { ফেরত আমি.iter(); }
-  কাজ চাবিগুলো(&আমি) -> HashMapIter<K, V> { ফেরত আমি.keys(); }
-  কাজ মানগুলো(&আমি) -> HashMapIter<K, V> { ফেরত আমি.values(); }
-  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
 }
 kaj hashmap_new<K, V>() -> HashMap<K, V> { ferot HashMap { st: hb_table_new(0, HASHER_FX, 0, 0) }; }
 kaj hashmap_default<K, V>() -> HashMap<K, V> { ferot HashMap { st: hb_table_new(0, HASHER_FX, 0, 0) }; }
@@ -1663,18 +1423,6 @@ bastobayon<K, V> Entry<K, V> {
   kaj jora_sorao(&bodlano ami, chabi_out: &bodlano K, man_out: &bodlano V) -> bul { ferot ami.remove_entry(chabi_out, man_out); }
   kaj chabi_bodlao(&bodlano ami, notun_chabi: K) -> bikolpo<K> { ferot ami.replace_key(notun_chabi); }
   kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
-  কাজ নাহলে_ঢোকাও(&বদলানো আমি, default_val: V) -> V { ফেরত আমি.or_insert(default_val); }
-  কাজ নাহলে_বানিয়ে_ঢোকাও(&বদলানো আমি, f: kaj(songkhya) -> V) -> V { ফেরত আমি.or_insert_with(f); }
-  কাজ নাহলে_চাবি_বানিয়ে(&বদলানো আমি, f: kaj(songkhya) -> V) -> V { ফেরত আমি.or_insert_with_key(f); }
-  কাজ নাহলে_সাধারণ(&বদলানো আমি) -> V { ফেরত আমি.or_insert_default(); }
-  কাজ আর_বদলাও(&বদলানো আমি, f: kaj(songkhya) -> songkhya) -> bul { ফেরত আমি.modify_entry(f); }
-  কাজ বদলানো_পাও(&বদলানো আমি, man_out: &bodlano V) -> bul { ফেরত আমি.get_mut(man_out); }
-  কাজ জোড়া_ঢোকাও(&বদলানো আমি, man: V) -> bikolpo<V> { ফেরত আমি.insert_entry(man); }
-  কাজ জোড়া_সরাও(&বদলানো আমি, chabi_out: &bodlano K, man_out: &bodlano V) -> bul { ফেরত আমি.remove_entry(chabi_out, man_out); }
-  কাজ চাবি_বদলাও(&বদলানো আমি, notun_chabi: K) -> bikolpo<K> { ফেরত আমি.replace_key(notun_chabi); }
-  কাজ দখল_আছে(&আমি) -> bul { ফেরত আমি.is_occupied(); }
-  কাজ খালি_আছে(&আমি) -> bul { ফেরত আমি.is_vacant(); }
-  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
 }
 
 // Drain: yields and removes each entry. free() removes
@@ -1706,9 +1454,6 @@ bastobayon<K, V> Drain<K, V> {
   kaj porer_jora(&bodlano ami, chabi_out: &bodlano K, man_out: &bodlano V) -> bul { ferot ami.next_pair(chabi_out, man_out); }
   kaj doirgho(&ami) -> songkhya { ferot ami.len(); }
   kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
-  কাজ পরের_জোড়া(&বদলানো আমি, chabi_out: &bodlano K, man_out: &bodlano V) -> bul { ফেরত আমি.next_pair(chabi_out, man_out); }
-  কাজ দৈর্ঘ্য(&আমি) -> songkhya { ফেরত আমি.len(); }
-  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
 }
 // ExtractIf: yields and removes entries the predicate
 // accepts; others stay. free() only releases the state
@@ -1739,8 +1484,6 @@ bastobayon<K, V> ExtractIf<K, V> {
   }
   kaj porer_jora(&bodlano ami, chabi_out: &bodlano K, man_out: &bodlano V) -> bul { ferot ami.next_pair(chabi_out, man_out); }
   kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
-  কাজ পরের_জোড়া(&বদলানো আমি, chabi_out: &bodlano K, man_out: &bodlano V) -> bul { ফেরত আমি.next_pair(chabi_out, man_out); }
-  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
 }
 
 // ================= HashMapIter<K, V> =================
@@ -1809,15 +1552,6 @@ bastobayon<K, V> HashMapIter<K, V> {
   kaj akar_ingit(&ami) -> songkhya { ferot ami.size_hint(); }
   kaj khali_ki(&ami) -> bul { ferot ami.is_empty(); }
   kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
-  কাজ পরের_জোড়া(&বদলানো আমি, key_out: &bodlano K, val_out: &bodlano V) -> bul { ফেরত আমি.next_pair(key_out, val_out); }
-  কাজ পরের_চাবি(&বদলানো আমি) -> bikolpo<K> { ফেরত আমি.next_key(); }
-  কাজ পরের_মান(&বদলানো আমি) -> bikolpo<V> { ফেরত আমি.next_value(); }
-  কাজ পরের_বদলানো_মান(&বদলানো আমি, man_out: &bodlano V) -> bul { ফেরত আমি.next_value_mut(man_out); }
-  কাজ মান_বসাও(&বদলানো আমি, man: V) -> bul { ফেরত আমি.set_value(man); }
-  কাজ দৈর্ঘ্য(&আমি) -> songkhya { ফেরত আমি.len(); }
-  কাজ আকার_ইঙ্গিত(&আমি) -> songkhya { ফেরত আমি.size_hint(); }
-  কাজ খালি_কি(&আমি) -> bul { ফেরত আমি.is_empty(); }
-  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
 }
 
 // ================= HashSet<K> =================
@@ -1989,34 +1723,6 @@ bastobayon<K> HashSet<K> {
   kaj dibag_lekha(&ami, out: &bodlano nijlekha) -> songkhya { ferot ami.debug_format(out); }
   kaj barano(&bodlano ami, onno: &HashSet<K>) -> songkhya { ferot ami.extend(onno); }
   kaj ghure_barano(&bodlano ami, it: &bodlano HashSetIter<K>) -> songkhya { ferot ami.extend_iter(it); }
-  কাজ ঢোকাও(&বদলানো আমি, man: K) -> bul { ফেরত আমি.insert(man); }
-  কাজ আছে(&আমি, man: K) -> bul { ফেরত আমি.contains(man); }
-  কাজ সরাও(&বদলানো আমি, man: K) -> bul { ফেরত আমি.remove(man); }
-  কাজ দৈর্ঘ্য(&আমি) -> songkhya { ফেরত আমি.len(); }
-  কাজ খালি_কি(&আমি) -> bul { ফেরত আমি.is_empty(); }
-  কাজ খালি_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.clear(); }
-  কাজ ধারণ_ক্ষমতা(&আমি) -> songkhya { ফেরত আমি.capacity(); }
-  কাজ পাও(&আমি, man: K) -> bikolpo<K> { ফেরত আমি.get(man); }
-  কাজ বদলে_ঢোকাও(&বদলানো আমি, man: K) -> bikolpo<K> { ফেরত আমি.replace(man); }
-  কাজ নিয়ে_নাও(&বদলানো আমি, man: K) -> bikolpo<K> { ফেরত আমি.take(man); }
-  কাজ পাও_বা_ঢোকাও(&বদলানো আমি, man: K) -> K { ফেরত আমি.get_or_insert(man); }
-  কাজ বানিয়ে_পাও_বা_ঢোকাও(&বদলানো আমি, f: kaj(songkhya) -> K) -> K { ফেরত আমি.get_or_insert_with(f); }
-  কাজ সব_বের_করো(&বদলানো আমি) -> SetDrain<K> { ফেরত আমি.drain(); }
-  কাজ রেখে_দাও(&বদলানো আমি, f: kaj(K) -> bul) -> songkhya { ফেরত আমি.retain(f); }
-  কাজ যদি_বের_করো(&বদলানো আমি, f: kaj(K) -> bul) -> SetExtractIf<K> { ফেরত আমি.extract_if(f); }
-  কাজ ঘুরে_নিয়ে(&বদলানো আমি) -> HashSetIter<K> { ফেরত আমি.into_iter(); }
-  কাজ ছোট_করো(&বদলানো আমি, kompokkhe: songkhya) -> songkhya { ফেরত আমি.shrink_to(kompokkhe); }
-  কাজ ঠিক_ছোট_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.shrink_to_fit(); }
-  কাজ চেষ্টা_জায়গা(&বদলানো আমি, aro: songkhya) -> folafol<bul, TryReserveError> { ফেরত আমি.try_reserve(aro); }
-  কাজ বরাদ্দ_আকার(&আমি) -> songkhya { ফেরত আমি.allocation_size(); }
-  কাজ ক্লোন(&আমি) -> HashSet<K> { ফেরত আমি.clone(); }
-  কাজ সমান(&আমি, onno: &HashSet<K>) -> bul { ফেরত আমি.eq(onno); }
-  কাজ ডিবাগ_লেখা(&আমি, out: &bodlano nijlekha) -> songkhya { ফেরত আমি.debug_format(out); }
-  কাজ বাড়ানো(&বদলানো আমি, onno: &HashSet<K>) -> songkhya { ফেরত আমি.extend(onno); }
-  কাজ ঘুরে_বাড়ানো(&বদলানো আমি, it: &bodlano HashSetIter<K>) -> songkhya { ফেরত আমি.extend_iter(it); }
-  কাজ জায়গা_রাখো(&বদলানো আমি, aro: songkhya) -> bul { ফেরত আমি.reserve(aro); }
-  কাজ ঘুরে_দেখো(&আমি) -> HashSetIter<K> { ফেরত আমি.iter(); }
-  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
 }
 kaj hashset_new<K>() -> HashSet<K> { ferot HashSet { st: hb_table_new(1, HASHER_FX, 0, 0) }; }
 kaj hashset_default<K>() -> HashSet<K> { ferot HashSet { st: hb_table_new(1, HASHER_FX, 0, 0) }; }
@@ -2071,11 +1777,6 @@ bastobayon<K> HashSetIter<K> {
   kaj akar_ingit(&ami) -> songkhya { ferot ami.size_hint(); }
   kaj khali_ki(&ami) -> bul { ferot ami.is_empty(); }
   kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
-  কাজ পরের(&বদলানো আমি) -> bikolpo<K> { ফেরত আমি.next(); }
-  কাজ দৈর্ঘ্য(&আমি) -> songkhya { ফেরত আমি.len(); }
-  কাজ আকার_ইঙ্গিত(&আমি) -> songkhya { ফেরত আমি.size_hint(); }
-  কাজ খালি_কি(&আমি) -> bul { ফেরত আমি.is_empty(); }
-  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
 }
 
 bastobayon<K> SetDrain<K> {
@@ -2102,9 +1803,6 @@ bastobayon<K> SetDrain<K> {
   kaj porer(&bodlano ami) -> bikolpo<K> { ferot ami.next(); }
   kaj doirgho(&ami) -> songkhya { ferot ami.len(); }
   kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
-  কাজ পরের(&বদলানো আমি) -> bikolpo<K> { ফেরত আমি.next(); }
-  কাজ দৈর্ঘ্য(&আমি) -> songkhya { ফেরত আমি.len(); }
-  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
 }
 bastobayon<K> SetExtractIf<K> {
   kaj next(&bodlano ami) -> bikolpo<K> {
@@ -2129,8 +1827,6 @@ bastobayon<K> SetExtractIf<K> {
   }
   kaj porer(&bodlano ami) -> bikolpo<K> { ferot ami.next(); }
   kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
-  কাজ পরের(&বদলানো আমি) -> bikolpo<K> { ফেরত আমি.next(); }
-  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
 }
 
 // ================= StrHashMap =================
@@ -2419,43 +2115,6 @@ bastobayon StrHashMap {
   kaj dibag_lekha(&ami, out: &bodlano nijlekha) -> songkhya { ferot ami.debug_format(out); }
   kaj barano(&bodlano ami, onno: &StrHashMap) -> songkhya { ferot ami.extend(onno); }
   kaj ghure_barano(&bodlano ami, it: &bodlano StrHashMapIter) -> songkhya { ferot ami.extend_iter(it); }
-  কাজ ঢোকাও(&বদলানো আমি, chabi: &lekha, man: songkhya) -> bikolpo<songkhya> { ফেরত আমি.insert(chabi, man); }
-  কাজ পাও(&আমি, chabi: &lekha) -> bikolpo<songkhya> { ফেরত আমি.get(chabi); }
-  কাজ চাবি_আছে(&আমি, chabi: &lekha) -> bul { ফেরত আমি.contains_key(chabi); }
-  কাজ সরাও(&বদলানো আমি, chabi: &lekha) -> bikolpo<songkhya> { ফেরত আমি.remove(chabi); }
-  কাজ দৈর্ঘ্য(&আমি) -> songkhya { ফেরত আমি.len(); }
-  কাজ খালি_কি(&আমি) -> bul { ফেরত আমি.is_empty(); }
-  কাজ খালি_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.clear(); }
-  কাজ ধারণ_ক্ষমতা(&আমি) -> songkhya { ফেরত আমি.capacity(); }
-  কাজ বদলানো_পাও(&বদলানো আমি, chabi: &lekha, man_out: &bodlano songkhya) -> bul { ফেরত আমি.get_mut(chabi, man_out); }
-  কাজ বদলে_দাও(&বদলানো আমি, chabi: &lekha, f: kaj(songkhya) -> songkhya) -> bul { ফেরত আমি.update(chabi, f); }
-  কাজ সূচক_পাও(&আমি, chabi: &lekha) -> bikolpo<songkhya> { ফেরত আমি.at(chabi); }
-  কাজ চাবি_মান_পাও(&আমি, chabi: &lekha, chabi_out: &bodlano nijlekha, man_out: &bodlano songkhya) -> bul { ফেরত আমি.get_key_value(chabi, chabi_out, man_out); }
-  কাজ জোড়া_সরাও(&বদলানো আমি, chabi: &lekha, chabi_out: &bodlano nijlekha, man_out: &bodlano songkhya) -> bul { ফেরত আমি.remove_entry(chabi, chabi_out, man_out); }
-  কাজ চেষ্টা_ঢোকাও(&বদলানো আমি, chabi: &lekha, man: songkhya) -> folafol<songkhya, songkhya> { ফেরত আমি.try_insert(chabi, man); }
-  কাজ জোড়া_ঢোকাও(&বদলানো আমি, chabi: &lekha, man: songkhya) -> StrEntry { ফেরত আমি.insert_entry(chabi, man); }
-  কাজ সব_বের_করো(&বদলানো আমি) -> StrDrain { ফেরত আমি.drain(); }
-  কাজ রেখে_দাও(&বদলানো আমি, f: kaj(&lekha, songkhya) -> bul) -> songkhya { ফেরত আমি.retain(f); }
-  কাজ যদি_বের_করো(&বদলানো আমি, f: kaj(&lekha, songkhya) -> bul) -> StrExtractIf { ফেরত আমি.extract_if(f); }
-  কাজ বদলানো_মানগুলো(&বদলানো আমি) -> StrHashMapIter { ফেরত আমি.values_mut(); }
-  কাজ বদলানো_ঘুরে(&বদলানো আমি) -> StrHashMapIter { ফেরত আমি.iter_mut(); }
-  কাজ ঘুরে_নিয়ে(&বদলানো আমি) -> StrHashMapIter { ফেরত আমি.into_iter(); }
-  কাজ চাবি_নিয়ে(&বদলানো আমি) -> StrHashMapIter { ফেরত আমি.into_keys(); }
-  কাজ মান_নিয়ে(&বদলানো আমি) -> StrHashMapIter { ফেরত আমি.into_values(); }
-  কাজ ছোট_করো(&বদলানো আমি, kompokkhe: songkhya) -> songkhya { ফেরত আমি.shrink_to(kompokkhe); }
-  কাজ ঠিক_ছোট_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.shrink_to_fit(); }
-  কাজ চেষ্টা_জায়গা(&বদলানো আমি, aro: songkhya) -> folafol<bul, TryReserveError> { ফেরত আমি.try_reserve(aro); }
-  কাজ বরাদ্দ_আকার(&আমি) -> songkhya { ফেরত আমি.allocation_size(); }
-  কাজ ক্লোন(&আমি) -> StrHashMap { ফেরত আমি.clone(); }
-  কাজ সমান(&আমি, onno: &StrHashMap) -> bul { ফেরত আমি.eq(onno); }
-  কাজ ডিবাগ_লেখা(&আমি, out: &bodlano nijlekha) -> songkhya { ফেরত আমি.debug_format(out); }
-  কাজ বাড়ানো(&বদলানো আমি, onno: &StrHashMap) -> songkhya { ফেরত আমি.extend(onno); }
-  কাজ ঘুরে_বাড়ানো(&বদলানো আমি, it: &bodlano StrHashMapIter) -> songkhya { ফেরত আমি.extend_iter(it); }
-  কাজ জায়গা_রাখো(&বদলানো আমি, aro: songkhya) -> bul { ফেরত আমি.reserve(aro); }
-  কাজ ঘুরে_দেখো(&আমি) -> StrHashMapIter { ফেরত আমি.iter(); }
-  কাজ চাবিগুলো(&আমি) -> StrHashMapIter { ফেরত আমি.keys(); }
-  কাজ মানগুলো(&আমি) -> StrHashMapIter { ফেরত আমি.values(); }
-  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
 }
 kaj str_hashmap_new() -> StrHashMap { ferot StrHashMap::new(); }
 kaj str_hashmap_default() -> StrHashMap { ferot StrHashMap::new(); }
@@ -2615,17 +2274,6 @@ bastobayon StrEntry {
   kaj jora_dhokao(&bodlano ami, man: songkhya) -> bikolpo<songkhya> { ferot ami.insert_entry(man); }
   kaj jora_sorao(&bodlano ami, chabi_out: &bodlano nijlekha, man_out: &bodlano songkhya) -> bul { ferot ami.remove_entry(chabi_out, man_out); }
   kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
-  কাজ নাহলে_ঢোকাও(&বদলানো আমি, default_val: songkhya) -> songkhya { ফেরত আমি.or_insert(default_val); }
-  কাজ নাহলে_বানিয়ে_ঢোকাও(&বদলানো আমি, f: kaj(songkhya) -> songkhya) -> songkhya { ফেরত আমি.or_insert_with(f); }
-  কাজ নাহলে_চাবি_বানিয়ে(&বদলানো আমি, f: kaj(&lekha) -> songkhya) -> songkhya { ফেরত আমি.or_insert_with_key(f); }
-  কাজ নাহলে_সাধারণ(&বদলানো আমি) -> songkhya { ফেরত আমি.or_insert_default(); }
-  কাজ আর_বদলাও(&বদলানো আমি, f: kaj(songkhya) -> songkhya) -> StrEntry { ফেরত আমি.modify_entry(f); }
-  কাজ বদলানো_পাও(&বদলানো আমি, man_out: &bodlano songkhya) -> bul { ফেরত আমি.get_mut(man_out); }
-  কাজ জোড়া_ঢোকাও(&বদলানো আমি, man: songkhya) -> bikolpo<songkhya> { ফেরত আমি.insert_entry(man); }
-  কাজ জোড়া_সরাও(&বদলানো আমি, chabi_out: &bodlano nijlekha, man_out: &bodlano songkhya) -> bul { ফেরত আমি.remove_entry(chabi_out, man_out); }
-  কাজ দখল_আছে(&আমি) -> bul { ফেরত আমি.is_occupied(); }
-  কাজ খালি_আছে(&আমি) -> bul { ফেরত আমি.is_vacant(); }
-  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
 }
 
 bastobayon StrDrain {
@@ -2659,9 +2307,6 @@ bastobayon StrDrain {
   kaj porer_jora(&bodlano ami, chabi_out: &bodlano nijlekha, man_out: &bodlano songkhya) -> bul { ferot ami.next_pair(chabi_out, man_out); }
   kaj doirgho(&ami) -> songkhya { ferot ami.len(); }
   kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
-  কাজ পরের_জোড়া(&বদলানো আমি, chabi_out: &bodlano nijlekha, man_out: &bodlano songkhya) -> bul { ফেরত আমি.next_pair(chabi_out, man_out); }
-  কাজ দৈর্ঘ্য(&আমি) -> songkhya { ফেরত আমি.len(); }
-  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
 }
 bastobayon StrExtractIf {
   kaj next_pair(&bodlano ami, key_out: &bodlano nijlekha, val_out: &bodlano songkhya) -> bul {
@@ -2702,8 +2347,6 @@ bastobayon StrExtractIf {
   }
   kaj porer_jora(&bodlano ami, chabi_out: &bodlano nijlekha, man_out: &bodlano songkhya) -> bul { ferot ami.next_pair(chabi_out, man_out); }
   kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
-  কাজ পরের_জোড়া(&বদলানো আমি, chabi_out: &bodlano nijlekha, man_out: &bodlano songkhya) -> bul { ফেরত আমি.next_pair(chabi_out, man_out); }
-  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
 }
 
 bastobayon StrHashMapIter {
@@ -2771,15 +2414,6 @@ bastobayon StrHashMapIter {
   kaj akar_ingit(&ami) -> songkhya { ferot ami.size_hint(); }
   kaj khali_ki(&ami) -> bul { ferot ami.is_empty(); }
   kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
-  কাজ পরের_জোড়া(&বদলানো আমি, key_out: &bodlano nijlekha, val_out: &bodlano songkhya) -> bul { ফেরত আমি.next_pair(key_out, val_out); }
-  কাজ পরের_চাবি(&বদলানো আমি, key_out: &bodlano nijlekha) -> bul { ফেরত আমি.next_key(key_out); }
-  কাজ পরের_মান(&বদলানো আমি) -> bikolpo<songkhya> { ফেরত আমি.next_value(); }
-  কাজ পরের_বদলানো_মান(&বদলানো আমি, man_out: &bodlano songkhya) -> bul { ফেরত আমি.next_value_mut(man_out); }
-  কাজ মান_বসাও(&বদলানো আমি, man: songkhya) -> bul { ফেরত আমি.set_value(man); }
-  কাজ দৈর্ঘ্য(&আমি) -> songkhya { ফেরত আমি.len(); }
-  কাজ আকার_ইঙ্গিত(&আমি) -> songkhya { ফেরত আমি.size_hint(); }
-  কাজ খালি_কি(&আমি) -> bul { ফেরত আমি.is_empty(); }
-  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
 }
 
 // ================= StrHashSet =================
@@ -2983,34 +2617,6 @@ bastobayon StrHashSet {
   kaj dibag_lekha(&ami, out: &bodlano nijlekha) -> songkhya { ferot ami.debug_format(out); }
   kaj barano(&bodlano ami, onno: &StrHashSet) -> songkhya { ferot ami.extend(onno); }
   kaj ghure_barano(&bodlano ami, it: &bodlano StrHashSetIter) -> songkhya { ferot ami.extend_iter(it); }
-  কাজ ঢোকাও(&বদলানো আমি, man: &lekha) -> bul { ফেরত আমি.insert(man); }
-  কাজ আছে(&আমি, man: &lekha) -> bul { ফেরত আমি.contains(man); }
-  কাজ সরাও(&বদলানো আমি, man: &lekha) -> bul { ফেরত আমি.remove(man); }
-  কাজ দৈর্ঘ্য(&আমি) -> songkhya { ফেরত আমি.len(); }
-  কাজ খালি_কি(&আমি) -> bul { ফেরত আমি.is_empty(); }
-  কাজ খালি_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.clear(); }
-  কাজ ধারণ_ক্ষমতা(&আমি) -> songkhya { ফেরত আমি.capacity(); }
-  কাজ পাও(&আমি, man: &lekha, out: &bodlano nijlekha) -> bul { ফেরত আমি.get(man, out); }
-  কাজ বদলে_ঢোকাও(&বদলানো আমি, man: &lekha) -> bul { ফেরত আমি.replace(man); }
-  কাজ নিয়ে_নাও(&বদলানো আমি, man: &lekha, out: &bodlano nijlekha) -> bul { ফেরত আমি.take(man, out); }
-  কাজ পাও_বা_ঢোকাও(&বদলানো আমি, man: &lekha) -> bul { ফেরত আমি.get_or_insert(man); }
-  কাজ বানিয়ে_পাও_বা_ঢোকাও(&বদলানো আমি, f: kaj(&bodlano nijlekha) -> bul) -> bul { ফেরত আমি.get_or_insert_with(f); }
-  কাজ সব_বের_করো(&বদলানো আমি) -> StrSetDrain { ফেরত আমি.drain(); }
-  কাজ রেখে_দাও(&বদলানো আমি, f: kaj(&lekha) -> bul) -> songkhya { ফেরত আমি.retain(f); }
-  কাজ যদি_বের_করো(&বদলানো আমি, f: kaj(&lekha) -> bul) -> StrSetExtractIf { ফেরত আমি.extract_if(f); }
-  কাজ ঘুরে_নিয়ে(&বদলানো আমি) -> StrHashSetIter { ফেরত আমি.into_iter(); }
-  কাজ ছোট_করো(&বদলানো আমি, kompokkhe: songkhya) -> songkhya { ফেরত আমি.shrink_to(kompokkhe); }
-  কাজ ঠিক_ছোট_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.shrink_to_fit(); }
-  কাজ চেষ্টা_জায়গা(&বদলানো আমি, aro: songkhya) -> folafol<bul, TryReserveError> { ফেরত আমি.try_reserve(aro); }
-  কাজ বরাদ্দ_আকার(&আমি) -> songkhya { ফেরত আমি.allocation_size(); }
-  কাজ ক্লোন(&আমি) -> StrHashSet { ফেরত আমি.clone(); }
-  কাজ সমান(&আমি, onno: &StrHashSet) -> bul { ফেরত আমি.eq(onno); }
-  কাজ ডিবাগ_লেখা(&আমি, out: &bodlano nijlekha) -> songkhya { ফেরত আমি.debug_format(out); }
-  কাজ বাড়ানো(&বদলানো আমি, onno: &StrHashSet) -> songkhya { ফেরত আমি.extend(onno); }
-  কাজ ঘুরে_বাড়ানো(&বদলানো আমি, it: &bodlano StrHashSetIter) -> songkhya { ফেরত আমি.extend_iter(it); }
-  কাজ জায়গা_রাখো(&বদলানো আমি, aro: songkhya) -> bul { ফেরত আমি.reserve(aro); }
-  কাজ ঘুরে_দেখো(&আমি) -> StrHashSetIter { ফেরত আমি.iter(); }
-  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
 }
 kaj str_hashset_new() -> StrHashSet { ferot StrHashSet::new(); }
 kaj str_hashset_default() -> StrHashSet { ferot StrHashSet::new(); }
@@ -3060,11 +2666,6 @@ bastobayon StrHashSetIter {
   kaj akar_ingit(&ami) -> songkhya { ferot ami.size_hint(); }
   kaj khali_ki(&ami) -> bul { ferot ami.is_empty(); }
   kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
-  কাজ পরের(&বদলানো আমি, out: &bodlano nijlekha) -> bul { ফেরত আমি.next(out); }
-  কাজ দৈর্ঘ্য(&আমি) -> songkhya { ফেরত আমি.len(); }
-  কাজ আকার_ইঙ্গিত(&আমি) -> songkhya { ফেরত আমি.size_hint(); }
-  কাজ খালি_কি(&আমি) -> bul { ফেরত আমি.is_empty(); }
-  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
 }
 
 bastobayon StrSetDrain {
@@ -3097,9 +2698,6 @@ bastobayon StrSetDrain {
   kaj porer(&bodlano ami, out: &bodlano nijlekha) -> bul { ferot ami.next(out); }
   kaj doirgho(&ami) -> songkhya { ferot ami.len(); }
   kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
-  কাজ পরের(&বদলানো আমি, out: &bodlano nijlekha) -> bul { ফেরত আমি.next(out); }
-  কাজ দৈর্ঘ্য(&আমি) -> songkhya { ফেরত আমি.len(); }
-  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
 }
 bastobayon StrSetExtractIf {
   kaj next(&bodlano ami, out: &bodlano nijlekha) -> bul {
@@ -3139,6 +2737,4 @@ bastobayon StrSetExtractIf {
   }
   kaj porer(&bodlano ami, out: &bodlano nijlekha) -> bul { ferot ami.next(out); }
   kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
-  কাজ পরের(&বদলানো আমি, out: &bodlano nijlekha) -> bul { ফেরত আমি.next(out); }
-  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
 }
