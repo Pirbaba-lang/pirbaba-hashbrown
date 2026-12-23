@@ -114,3 +114,41 @@ jobs:
           out=$(./consumer)
           echo "$out"
           [ "$out" = "consumer pirbaba=3 words=2 seen=1 clone_eq=1 union=2 table=2" ]
+  bench:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Pirbaba 0.13.1 (pinned released compiler)
+        env:
+          PIRBABA_VERSION: "0.13.1"
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/Pirbaba-lang/pirbaba-lang/main/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Pirbaba version (state which release CI got)
+        run: |
+          PIRBABA_BIN=$(ls "$HOME"/.local/share/pirbaba/*/pirbaba | head -n 1)
+          echo "PIRBABA_BIN=$PIRBABA_BIN" >> "$GITHUB_ENV"
+          "$PIRBABA_BIN" version || "$PIRBABA_BIN" -V || "$PIRBABA_BIN" --help | head -n 3
+      - name: Build Pirbaba bench tool (tools/bench)
+        run: |
+          PIRBABA_DEST=$(dirname "$PIRBABA_BIN")
+          export PIRBABA_HOME="$PIRBABA_DEST"
+          cd tools/bench
+          rm -rf vendor pirbaba.lock
+          "$PIRBABA_BIN" fetch
+          "$PIRBABA_BIN" build
+          ls -l hashbrown-bench
+      - name: Cache cargo registry + oracle target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            tools/oracle/target
+          key: hashbrown-oracle-${{ runner.os }}-${{ hashFiles('tools/oracle/Cargo.toml') }}
+      - name: Build hashbrown bench oracle (real hashbrown 0.17.2)
+        run: cargo build --release --manifest-path tools/oracle/Cargo.toml --bin hashbrown-bench-oracle
+      - name: Bench compare (checksums gated, ratios reported)
+        env:
+          BENCH_ORACLE: tools/oracle/target/release/hashbrown-bench-oracle
+          BENCH_PIRBABA: tools/bench/hashbrown-bench
+        run: sh scripts/bench_compare.sh

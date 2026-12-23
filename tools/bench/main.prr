@@ -1,0 +1,776 @@
+byabohar alloc;
+byabohar io;
+byabohar string;
+byabohar hashbrown;
+// Benchmark harness: pirbaba-hashbrown side. The Rust
+// oracle bench (real hashbrown) must print the identical
+// protocol lines; only ns_per_op may differ:
+//   BENCH case=<name> n=<n> ns_per_op=<int> checksum=<i64>
+// Sizes n = 100, 10000, 1000000; 18 cases per size, in
+// the order int_*, str_*, int_fx_*, table_* below.
+//
+// Keys: int key(i) = wrapping i * 0x9E3779B97F4A7C15 as
+// i64 (unique), val = i; miss keys are key(n+i). Str
+// key(i) = "key-{i:07}-abcdefghij" (22 bytes), val = i;
+// miss keys use i+n. All 2n str keys are pre-generated
+// once per size into a boraddo buffer (32-byte slots);
+// nothing is generated inside a timed region.
+//
+// Default-hasher cases use the normal default
+// constructors (random seed, like upstream default).
+// int_fx_* use deterministic FX seed 12345. There is no
+// free hashmap_with_capacity_and_hasher and no proven
+// generic associated-constructor call in this repo, so
+// the FX map is built through the proven equivalent:
+// hash_builder_with_kind_seed(HASHER_FX, 12345) once
+// (untimed) + hashmap_with_capacity_and_builder per
+// round. table_* caller hash = splitmix64(key as u64)
+// passed as an i64 bit pattern; the eq closure captures
+// the target key (capturing closures work, see
+// tools/dump table_seq_step4), and the growth hasher is
+// the same splitmix function of the element.
+//
+// Rounds per sample: n=100 -> 2000, n=10000 -> 50,
+// n=1000000 -> 1 for insert/remove/table_insert, else 3.
+// Samples: 5 for n<=10000, 3 for n=1000000. One warmup
+// sample (discarded) before the samples: same rounds
+// except at n=1000000, where warmup rounds = 1 for
+// lookup/iterate/entry (and table_lookup_hit), and the
+// insert cases warm up at n=100000 (1 round, same case
+// construction) to bound CI time. Remove/table_insert
+// warm up at full n (their rounds are already 1).
+// Timing: syscall 228 clock_gettime(CLOCK_MONOTONIC)
+// into a 16-byte buffer; median of samples;
+// ns_per_op = median_total_ns / (n * rounds).
+//
+// Timing boundaries (oracle must match): insert and
+// table_insert rounds construct + insert + free the map
+// inside the timed sample (the Rust drop equivalent);
+// the final round's map is kept for the untimed checksum
+// and freed after, so only that one free is excluded.
+// Lookup/iterate/entry maps are pre-filled once with
+// with_capacity(n) (untimed) and reused across samples.
+// Remove fills a fresh with_capacity(n) map per round
+// untimed and times only the remove loop (per-round
+// clock segments summed into the sample); the map free
+// is untimed. Entry handles, iterators and table
+// occupied-entry handles are freed inside the timed
+// region: Pirbaba entry()/iter()/insert_unique allocate
+// a handle buffer, so create+free is the honest API
+// cost (and not freeing would leak per op).
+//
+// Checksums (wrapping i64, identical both sides) are
+// taken from the last measured round: insert_* =
+// len * 1000003 + sum of vals iterated after the last
+// sample; lookup_hit = sum of values found in the round;
+// lookup_miss = count found (0); remove = sum of removed
+// values + count * 1000003; iterate int = sum(k+v),
+// str = sum(v + key_len); entry = sum of or_insert(-1)
+// results; table_insert = len * 1000003 + sum of
+// elements iterated; table_lookup_hit = sum of found
+// elements. Accumulation is osongkhya64 so wrapping is
+// exact regardless of songkhya overflow semantics.
+//
+// Str key views: std/string.prr has no ptr+len -> &lekha
+// constructor and nijlekha fields are private, so one
+// nijlekha handle is reused as a view: its three words
+// (tottho, akar, dharon per std/string.prr) are written
+// with onirapod lekho64 at dhar_thikana(view) to point
+// at the pre-generated slot with len/cap 22, then
+// nijlekha_lekha(view) is passed to insert/get/remove/
+// entry. The view must be zeroed before it drops or
+// before the key buffer is freed, otherwise nijlekha's
+// Drop (fele_dao) would mukto a slot pointer into the
+// shared buffer. str_view_clear does that; run_size
+// calls it before freeing the keys. Maps and keys are
+// freed explicitly between sizes to bound memory at 1M.
+
+static mut BENCH_TIME_BUF: songkhya = 0;
+static mut BENCH_SAMPLE_BUF: songkhya = 0;
+
+// ---- printing ----
+kaj print_num(n: songkhya) -> songkhya {
+  dhoro bodlano mag: osongkhya64 = rupantor::<osongkhya64>(n);
+  jodi n < 0 {
+    dhoro m: songkhya = chhapao("-");
+    mag = 0 - mag;
+  }
+  jodi mag == 0 { ferot chhapao("0"); }
+  dhoro bodlano rev: osongkhya64 = 0;
+  dhoro bodlano digits: songkhya = 0;
+  jotokkhon mag > 0 {
+    rev = rev * 10 + (mag % 10);
+    digits = digits + 1;
+    mag = mag / 10;
+  }
+  dhoro bodlano out: nijlekha = nijlekha_notun();
+  dhoro a: songkhya = nijlekha_shuru(&bodlano out);
+  dhoro bodlano i: songkhya = 0;
+  jotokkhon i < digits {
+    dhoro digit: songkhya = rupantor::<songkhya>(rev % 10);
+    dhoro ok: bul = bait_jog(&bodlano out, 48 + digit);
+    rev = rev / 10;
+    i = i + 1;
+  }
+  dhoro p: songkhya = nijlekha_chhapao(&out);
+  dhoro f: songkhya = nijlekha_mukto(&bodlano out);
+  ferot p;
+}
+kaj print_case_name(code: songkhya) -> songkhya {
+  jodi code == 0 { ferot chhapao("int_insert_grow"); }
+  nahole jodi code == 1 { ferot chhapao("int_insert_reserved"); }
+  nahole jodi code == 2 { ferot chhapao("int_lookup_hit"); }
+  nahole jodi code == 3 { ferot chhapao("int_lookup_miss"); }
+  nahole jodi code == 4 { ferot chhapao("int_remove"); }
+  nahole jodi code == 5 { ferot chhapao("int_iterate"); }
+  nahole jodi code == 6 { ferot chhapao("int_entry"); }
+  nahole jodi code == 7 { ferot chhapao("str_insert_grow"); }
+  nahole jodi code == 8 { ferot chhapao("str_insert_reserved"); }
+  nahole jodi code == 9 { ferot chhapao("str_lookup_hit"); }
+  nahole jodi code == 10 { ferot chhapao("str_lookup_miss"); }
+  nahole jodi code == 11 { ferot chhapao("str_remove"); }
+  nahole jodi code == 12 { ferot chhapao("str_iterate"); }
+  nahole jodi code == 13 { ferot chhapao("str_entry"); }
+  nahole jodi code == 14 { ferot chhapao("int_fx_insert_reserved"); }
+  nahole jodi code == 15 { ferot chhapao("int_fx_lookup_hit"); }
+  nahole jodi code == 16 { ferot chhapao("table_insert"); }
+  nahole { ferot chhapao("table_lookup_hit"); }
+}
+kaj report(code: songkhya, n: songkhya, ns_per_op: songkhya, checksum: songkhya) -> songkhya {
+  dhoro a: songkhya = chhapao("BENCH case=");
+  dhoro b: songkhya = print_case_name(code);
+  dhoro c: songkhya = chhapao(" n=");
+  dhoro d: songkhya = print_num(n);
+  dhoro e: songkhya = chhapao(" ns_per_op=");
+  dhoro f: songkhya = print_num(ns_per_op);
+  dhoro g: songkhya = chhapao(" checksum=");
+  dhoro h: songkhya = print_num(checksum);
+  dhoro i: songkhya = chhapao_line("");
+  ferot 0;
+}
+
+// ---- timing / samples ----
+kaj now_ns() -> songkhya {
+  dhoro bodlano buf: songkhya = 0;
+  onirapod { buf = BENCH_TIME_BUF; }
+  dhoro bodlano sec: songkhya = 0;
+  dhoro bodlano nsec: songkhya = 0;
+  onirapod {
+    dhoro r: songkhya = syscall(228, 1, buf, 0);
+    sec = poro64(buf, 0);
+    nsec = poro64(buf, 1);
+  }
+  ferot sec * 1000000000 + nsec;
+}
+kaj sample_set(idx: songkhya, val: songkhya) -> songkhya {
+  dhoro bodlano buf: songkhya = 0;
+  onirapod { buf = BENCH_SAMPLE_BUF; }
+  onirapod { dhoro r: songkhya = lekho64(buf, idx, val); }
+  ferot 0;
+}
+kaj median_samples(count: songkhya) -> songkhya {
+  dhoro bodlano buf: songkhya = 0;
+  onirapod { buf = BENCH_SAMPLE_BUF; }
+  dhoro bodlano i: songkhya = 1;
+  jotokkhon i < count {
+    dhoro bodlano cur: songkhya = 0;
+    onirapod { cur = poro64(buf, i); }
+    dhoro bodlano j: songkhya = i - 1;
+    dhoro bodlano shifting: songkhya = 1;
+    jotokkhon shifting == 1 {
+      jodi j < 0 { shifting = 0; }
+      nahole {
+        dhoro bodlano prev: songkhya = 0;
+        onirapod { prev = poro64(buf, j); }
+        jodi prev <= cur { shifting = 0; }
+        nahole {
+          onirapod { dhoro r: songkhya = lekho64(buf, j + 1, prev); }
+          j = j - 1;
+        }
+      }
+    }
+    onirapod { dhoro r2: songkhya = lekho64(buf, j + 1, cur); }
+    i = i + 1;
+  }
+  dhoro bodlano med: songkhya = 0;
+  onirapod { med = poro64(buf, count / 2); }
+  ferot med;
+}
+
+// ---- protocol parameters ----
+kaj is_insert_case(code: songkhya) -> bul {
+  jodi code == 0 { ferot sotto; }
+  jodi code == 1 { ferot sotto; }
+  jodi code == 7 { ferot sotto; }
+  jodi code == 8 { ferot sotto; }
+  jodi code == 14 { ferot sotto; }
+  ferot mittha;
+}
+kaj is_fresh_case(code: songkhya) -> bul {
+  jodi is_insert_case(code) { ferot sotto; }
+  jodi code == 4 { ferot sotto; }
+  jodi code == 11 { ferot sotto; }
+  jodi code == 16 { ferot sotto; }
+  ferot mittha;
+}
+kaj rounds_for(code: songkhya, n: songkhya) -> songkhya {
+  jodi n == 100 { ferot 2000; }
+  jodi n == 10000 { ferot 50; }
+  jodi is_fresh_case(code) { ferot 1; }
+  ferot 3;
+}
+kaj samples_for(n: songkhya) -> songkhya {
+  jodi n == 1000000 { ferot 3; }
+  ferot 5;
+}
+kaj warmup_rounds_for(code: songkhya, n: songkhya) -> songkhya {
+  jodi n == 1000000 { ferot 1; }
+  ferot rounds_for(code, n);
+}
+kaj warmup_n_for(code: songkhya, n: songkhya) -> songkhya {
+  jodi n == 1000000 {
+    jodi is_insert_case(code) { ferot 100000; }
+  }
+  ferot n;
+}
+
+// ---- keys / hashes ----
+shorashori kaj int_key(i: songkhya) -> songkhya {
+  dhoro golden: osongkhya64 = 11400714819323198485;
+  ferot rupantor::<songkhya>(rupantor::<osongkhya64>(i) * golden);
+}
+kaj splitmix_word(x: songkhya) -> songkhya {
+  dhoro golden: osongkhya64 = 11400714819323198485;
+  dhoro m1: osongkhya64 = 13787848793156543929;
+  dhoro m2: osongkhya64 = 10723151780598845931;
+  dhoro bodlano z: osongkhya64 = rupantor::<osongkhya64>(x) + golden;
+  z = (z ^ (z >> 30)) * m1;
+  z = (z ^ (z >> 27)) * m2;
+  ferot rupantor::<songkhya>(z ^ (z >> 31));
+}
+kaj byte_set(ptr: songkhya, idx: songkhya, v: songkhya) -> songkhya {
+  onirapod { ferot lekho8(ptr, idx, v); }
+}
+// Pre-generate keys 0..2n-1, 32-byte slots, 22-byte keys:
+// "key-" + 7 zero-padded digits + "-abcdefghij".
+kaj gen_str_keys(n: songkhya) -> songkhya {
+  dhoro buf: songkhya = boraddo(2 * n * 32);
+  dhoro bodlano i: songkhya = 0;
+  jotokkhon i < 2 * n {
+    dhoro base: songkhya = buf + i * 32;
+    dhoro b0: songkhya = byte_set(base, 0, 107);
+    dhoro b1: songkhya = byte_set(base, 1, 101);
+    dhoro b2: songkhya = byte_set(base, 2, 121);
+    dhoro b3: songkhya = byte_set(base, 3, 45);
+    dhoro bodlano div: songkhya = 1000000;
+    dhoro bodlano pos: songkhya = 4;
+    jotokkhon pos < 11 {
+      dhoro digit: songkhya = (i / div) % 10;
+      dhoro bd: songkhya = byte_set(base, pos, 48 + digit);
+      div = div / 10;
+      pos = pos + 1;
+    }
+    dhoro b11: songkhya = byte_set(base, 11, 45);
+    dhoro bodlano j: songkhya = 0;
+    jotokkhon j < 10 {
+      dhoro bj: songkhya = byte_set(base, 12 + j, 97 + j);
+      j = j + 1;
+    }
+    dhoro b22: songkhya = byte_set(base, 22, 0);
+    i = i + 1;
+  }
+  ferot buf;
+}
+kaj str_view_set(view: &bodlano nijlekha, ptr: songkhya) -> songkhya {
+  onirapod {
+    dhoro base: songkhya = dhar_thikana(view);
+    dhoro a: songkhya = lekho64(base, 0, ptr);
+    dhoro b: songkhya = lekho64(base, 1, 22);
+    dhoro c: songkhya = lekho64(base, 2, 22);
+  }
+  ferot 0;
+}
+kaj str_view_clear(view: &bodlano nijlekha) -> songkhya {
+  onirapod {
+    dhoro base: songkhya = dhar_thikana(view);
+    dhoro a: songkhya = lekho64(base, 0, 0);
+    dhoro b: songkhya = lekho64(base, 1, 0);
+    dhoro c: songkhya = lekho64(base, 2, 0);
+  }
+  ferot 0;
+}
+
+// ---- int cases ----
+kaj bench_int_insert(code: songkhya, n: songkhya, median_out: &bodlano songkhya, checksum_out: &bodlano songkhya) -> songkhya {
+  dhoro rounds: songkhya = rounds_for(code, n);
+  dhoro samples: songkhya = samples_for(n);
+  dhoro wrounds: songkhya = warmup_rounds_for(code, n);
+  dhoro wn: songkhya = warmup_n_for(code, n);
+  dhoro bodlano builder: HashBuilder = hash_builder_with_kind_seed(HASHER_FX, 12345);
+  dhoro bodlano map: HashMap<songkhya, songkhya> = hashmap_new::<songkhya, songkhya>();
+  dhoro dummy_free: songkhya = map.free();
+  dhoro bodlano s: songkhya = 0;
+  jotokkhon s < samples + 1 {
+    dhoro bodlano cur_n: songkhya = n;
+    dhoro bodlano cur_rounds: songkhya = rounds;
+    jodi s == 0 { cur_n = wn; cur_rounds = wrounds; }
+    dhoro t0: songkhya = now_ns();
+    dhoro bodlano r: songkhya = 0;
+    jotokkhon r < cur_rounds {
+      jodi code == 0 { map = hashmap_new::<songkhya, songkhya>(); }
+      nahole jodi code == 1 { map = hashmap_with_capacity::<songkhya, songkhya>(cur_n); }
+      nahole { map = hashmap_with_capacity_and_builder::<songkhya, songkhya>(cur_n, &builder); }
+      dhoro bodlano i: songkhya = 0;
+      jotokkhon i < cur_n {
+        dhoro old: bikolpo<songkhya> = map.insert(int_key(i), i);
+        i = i + 1;
+      }
+      dhoro bodlano keep: songkhya = 0;
+      jodi s == samples { jodi r == cur_rounds - 1 { keep = 1; } }
+      jodi keep == 0 { dhoro mf: songkhya = map.free(); }
+      r = r + 1;
+    }
+    dhoro t1: songkhya = now_ns();
+    jodi s > 0 { dhoro ss: songkhya = sample_set(s - 1, t1 - t0); }
+    s = s + 1;
+  }
+  dhoro bodlano checksum_u: osongkhya64 = rupantor::<osongkhya64>(map.len()) * 1000003;
+  dhoro bodlano it: HashMapIter<songkhya, songkhya> = map.iter();
+  dhoro bodlano k: songkhya = 0;
+  dhoro bodlano v: songkhya = 0;
+  jotokkhon it.next_pair(&bodlano k, &bodlano v) {
+    checksum_u = checksum_u + rupantor::<osongkhya64>(v);
+  }
+  dhoro itf: songkhya = it.free();
+  dhoro mf2: songkhya = map.free();
+  dhoro bf: songkhya = builder.free();
+  median_out = median_samples(samples) / (n * rounds);
+  checksum_out = rupantor::<songkhya>(checksum_u);
+  ferot 0;
+}
+kaj bench_int_prefilled(code: songkhya, n: songkhya, median_out: &bodlano songkhya, checksum_out: &bodlano songkhya) -> songkhya {
+  dhoro rounds: songkhya = rounds_for(code, n);
+  dhoro samples: songkhya = samples_for(n);
+  dhoro wrounds: songkhya = warmup_rounds_for(code, n);
+  dhoro bodlano builder: HashBuilder = hash_builder_with_kind_seed(HASHER_FX, 12345);
+  dhoro bodlano map: HashMap<songkhya, songkhya> = hashmap_new::<songkhya, songkhya>();
+  dhoro dummy_free: songkhya = map.free();
+  jodi code == 15 { map = hashmap_with_capacity_and_builder::<songkhya, songkhya>(n, &builder); }
+  nahole { map = hashmap_with_capacity::<songkhya, songkhya>(n); }
+  dhoro bodlano fi: songkhya = 0;
+  jotokkhon fi < n {
+    dhoro old: bikolpo<songkhya> = map.insert(int_key(fi), fi);
+    fi = fi + 1;
+  }
+  dhoro bodlano offset: songkhya = 0;
+  jodi code == 3 { offset = n; }
+  dhoro bodlano checksum_u: osongkhya64 = 0;
+  dhoro bodlano s: songkhya = 0;
+  jotokkhon s < samples + 1 {
+    dhoro bodlano cur_rounds: songkhya = rounds;
+    jodi s == 0 { cur_rounds = wrounds; }
+    dhoro t0: songkhya = now_ns();
+    dhoro bodlano r: songkhya = 0;
+    jotokkhon r < cur_rounds {
+      dhoro bodlano acc: osongkhya64 = 0;
+      dhoro bodlano found: osongkhya64 = 0;
+      jodi code == 5 {
+        dhoro bodlano it: HashMapIter<songkhya, songkhya> = map.iter();
+        dhoro bodlano k: songkhya = 0;
+        dhoro bodlano v: songkhya = 0;
+        jotokkhon it.next_pair(&bodlano k, &bodlano v) {
+          acc = acc + rupantor::<osongkhya64>(k) + rupantor::<osongkhya64>(v);
+        }
+        dhoro itf: songkhya = it.free();
+        checksum_u = acc;
+      } nahole jodi code == 6 {
+        dhoro bodlano i: songkhya = 0;
+        jotokkhon i < n {
+          dhoro bodlano e: Entry<songkhya, songkhya> = map.entry(int_key(i));
+          dhoro v: songkhya = e.or_insert(0 - 1);
+          acc = acc + rupantor::<osongkhya64>(v);
+          dhoro ef: songkhya = e.free();
+          i = i + 1;
+        }
+        checksum_u = acc;
+      } nahole {
+        dhoro bodlano i: songkhya = 0;
+        jotokkhon i < n {
+          milao map.get(int_key(offset + i)) {
+            kichu(v) => { acc = acc + rupantor::<osongkhya64>(v); found = found + 1; }
+            nei => { }
+          }
+          i = i + 1;
+        }
+        jodi code == 3 { checksum_u = found; }
+        nahole { checksum_u = acc; }
+      }
+      r = r + 1;
+    }
+    dhoro t1: songkhya = now_ns();
+    jodi s > 0 { dhoro ss: songkhya = sample_set(s - 1, t1 - t0); }
+    s = s + 1;
+  }
+  dhoro mf: songkhya = map.free();
+  dhoro bf: songkhya = builder.free();
+  median_out = median_samples(samples) / (n * rounds);
+  checksum_out = rupantor::<songkhya>(checksum_u);
+  ferot 0;
+}
+kaj bench_int_remove(code: songkhya, n: songkhya, median_out: &bodlano songkhya, checksum_out: &bodlano songkhya) -> songkhya {
+  dhoro rounds: songkhya = rounds_for(code, n);
+  dhoro samples: songkhya = samples_for(n);
+  dhoro wrounds: songkhya = warmup_rounds_for(code, n);
+  dhoro bodlano map: HashMap<songkhya, songkhya> = hashmap_new::<songkhya, songkhya>();
+  dhoro dummy_free: songkhya = map.free();
+  dhoro bodlano checksum_u: osongkhya64 = 0;
+  dhoro bodlano s: songkhya = 0;
+  jotokkhon s < samples + 1 {
+    dhoro bodlano cur_rounds: songkhya = rounds;
+    jodi s == 0 { cur_rounds = wrounds; }
+    dhoro bodlano sample_ns: songkhya = 0;
+    dhoro bodlano r: songkhya = 0;
+    jotokkhon r < cur_rounds {
+      map = hashmap_with_capacity::<songkhya, songkhya>(n);
+      dhoro bodlano fi: songkhya = 0;
+      jotokkhon fi < n {
+        dhoro old: bikolpo<songkhya> = map.insert(int_key(fi), fi);
+        fi = fi + 1;
+      }
+      dhoro bodlano acc: osongkhya64 = 0;
+      dhoro bodlano count: osongkhya64 = 0;
+      dhoro t0: songkhya = now_ns();
+      dhoro bodlano i: songkhya = 0;
+      jotokkhon i < n {
+        milao map.remove(int_key(i)) {
+          kichu(v) => { acc = acc + rupantor::<osongkhya64>(v); count = count + 1; }
+          nei => { }
+        }
+        i = i + 1;
+      }
+      dhoro t1: songkhya = now_ns();
+      sample_ns = sample_ns + (t1 - t0);
+      checksum_u = acc + count * 1000003;
+      dhoro mf: songkhya = map.free();
+      r = r + 1;
+    }
+    jodi s > 0 { dhoro ss: songkhya = sample_set(s - 1, sample_ns); }
+    s = s + 1;
+  }
+  median_out = median_samples(samples) / (n * rounds);
+  checksum_out = rupantor::<songkhya>(checksum_u);
+  ferot 0;
+}
+kaj bench_int(code: songkhya, n: songkhya, median_out: &bodlano songkhya, checksum_out: &bodlano songkhya) -> songkhya {
+  jodi is_insert_case(code) { ferot bench_int_insert(code, n, median_out, checksum_out); }
+  jodi code == 4 { ferot bench_int_remove(code, n, median_out, checksum_out); }
+  ferot bench_int_prefilled(code, n, median_out, checksum_out);
+}
+
+// ---- str cases ----
+kaj bench_str_insert(code: songkhya, n: songkhya, keys: songkhya, view: &bodlano nijlekha, median_out: &bodlano songkhya, checksum_out: &bodlano songkhya) -> songkhya {
+  dhoro rounds: songkhya = rounds_for(code, n);
+  dhoro samples: songkhya = samples_for(n);
+  dhoro wrounds: songkhya = warmup_rounds_for(code, n);
+  dhoro wn: songkhya = warmup_n_for(code, n);
+  dhoro bodlano map: StrHashMap = StrHashMap::new();
+  dhoro dummy_free: songkhya = map.free();
+  dhoro bodlano s: songkhya = 0;
+  jotokkhon s < samples + 1 {
+    dhoro bodlano cur_n: songkhya = n;
+    dhoro bodlano cur_rounds: songkhya = rounds;
+    jodi s == 0 { cur_n = wn; cur_rounds = wrounds; }
+    dhoro t0: songkhya = now_ns();
+    dhoro bodlano r: songkhya = 0;
+    jotokkhon r < cur_rounds {
+      jodi code == 7 { map = StrHashMap::new(); }
+      nahole { map = StrHashMap::with_capacity(cur_n); }
+      dhoro bodlano i: songkhya = 0;
+      jotokkhon i < cur_n {
+        dhoro vs: songkhya = str_view_set(view, keys + i * 32);
+        dhoro old: bikolpo<songkhya> = map.insert(nijlekha_lekha(view), i);
+        i = i + 1;
+      }
+      dhoro bodlano keep: songkhya = 0;
+      jodi s == samples { jodi r == cur_rounds - 1 { keep = 1; } }
+      jodi keep == 0 { dhoro mf: songkhya = map.free(); }
+      r = r + 1;
+    }
+    dhoro t1: songkhya = now_ns();
+    jodi s > 0 { dhoro ss: songkhya = sample_set(s - 1, t1 - t0); }
+    s = s + 1;
+  }
+  dhoro bodlano checksum_u: osongkhya64 = rupantor::<osongkhya64>(map.len()) * 1000003;
+  dhoro bodlano kout: nijlekha = nijlekha_notun();
+  dhoro ka: songkhya = nijlekha_shuru(&bodlano kout);
+  dhoro bodlano it: StrHashMapIter = map.iter();
+  dhoro bodlano v: songkhya = 0;
+  dhoro bodlano more: bul = sotto;
+  jotokkhon more {
+    dhoro kc: songkhya = nijlekha_khali(&bodlano kout);
+    more = it.next_pair(&bodlano kout, &bodlano v);
+    jodi more { checksum_u = checksum_u + rupantor::<osongkhya64>(v); }
+  }
+  dhoro itf: songkhya = it.free();
+  dhoro kf: songkhya = nijlekha_mukto(&bodlano kout);
+  dhoro mf2: songkhya = map.free();
+  median_out = median_samples(samples) / (n * rounds);
+  checksum_out = rupantor::<songkhya>(checksum_u);
+  ferot 0;
+}
+kaj bench_str_prefilled(code: songkhya, n: songkhya, keys: songkhya, view: &bodlano nijlekha, median_out: &bodlano songkhya, checksum_out: &bodlano songkhya) -> songkhya {
+  dhoro rounds: songkhya = rounds_for(code, n);
+  dhoro samples: songkhya = samples_for(n);
+  dhoro wrounds: songkhya = warmup_rounds_for(code, n);
+  dhoro bodlano map: StrHashMap = StrHashMap::with_capacity(n);
+  dhoro bodlano fi: songkhya = 0;
+  jotokkhon fi < n {
+    dhoro vs: songkhya = str_view_set(view, keys + fi * 32);
+    dhoro old: bikolpo<songkhya> = map.insert(nijlekha_lekha(view), fi);
+    fi = fi + 1;
+  }
+  dhoro bodlano offset: songkhya = 0;
+  jodi code == 10 { offset = n; }
+  dhoro bodlano kout: nijlekha = nijlekha_notun();
+  dhoro ka: songkhya = nijlekha_shuru(&bodlano kout);
+  dhoro bodlano checksum_u: osongkhya64 = 0;
+  dhoro bodlano s: songkhya = 0;
+  jotokkhon s < samples + 1 {
+    dhoro bodlano cur_rounds: songkhya = rounds;
+    jodi s == 0 { cur_rounds = wrounds; }
+    dhoro t0: songkhya = now_ns();
+    dhoro bodlano r: songkhya = 0;
+    jotokkhon r < cur_rounds {
+      dhoro bodlano acc: osongkhya64 = 0;
+      dhoro bodlano found: osongkhya64 = 0;
+      jodi code == 12 {
+        dhoro bodlano it: StrHashMapIter = map.iter();
+        dhoro bodlano v: songkhya = 0;
+        dhoro bodlano more: bul = sotto;
+        jotokkhon more {
+          dhoro kc: songkhya = nijlekha_khali(&bodlano kout);
+          more = it.next_pair(&bodlano kout, &bodlano v);
+          jodi more {
+            acc = acc + rupantor::<osongkhya64>(v) + rupantor::<osongkhya64>(nijlekha_doirgho(&kout));
+          }
+        }
+        dhoro itf: songkhya = it.free();
+        checksum_u = acc;
+      } nahole jodi code == 13 {
+        dhoro bodlano i: songkhya = 0;
+        jotokkhon i < n {
+          dhoro vs: songkhya = str_view_set(view, keys + i * 32);
+          dhoro bodlano e: StrEntry = map.entry(nijlekha_lekha(view));
+          dhoro v: songkhya = e.or_insert(0 - 1);
+          acc = acc + rupantor::<osongkhya64>(v);
+          dhoro ef: songkhya = e.free();
+          i = i + 1;
+        }
+        checksum_u = acc;
+      } nahole {
+        dhoro bodlano i: songkhya = 0;
+        jotokkhon i < n {
+          dhoro vs: songkhya = str_view_set(view, keys + (offset + i) * 32);
+          milao map.get(nijlekha_lekha(view)) {
+            kichu(v) => { acc = acc + rupantor::<osongkhya64>(v); found = found + 1; }
+            nei => { }
+          }
+          i = i + 1;
+        }
+        jodi code == 10 { checksum_u = found; }
+        nahole { checksum_u = acc; }
+      }
+      r = r + 1;
+    }
+    dhoro t1: songkhya = now_ns();
+    jodi s > 0 { dhoro ss: songkhya = sample_set(s - 1, t1 - t0); }
+    s = s + 1;
+  }
+  dhoro kf: songkhya = nijlekha_mukto(&bodlano kout);
+  dhoro mf: songkhya = map.free();
+  median_out = median_samples(samples) / (n * rounds);
+  checksum_out = rupantor::<songkhya>(checksum_u);
+  ferot 0;
+}
+kaj bench_str_remove(code: songkhya, n: songkhya, keys: songkhya, view: &bodlano nijlekha, median_out: &bodlano songkhya, checksum_out: &bodlano songkhya) -> songkhya {
+  dhoro rounds: songkhya = rounds_for(code, n);
+  dhoro samples: songkhya = samples_for(n);
+  dhoro wrounds: songkhya = warmup_rounds_for(code, n);
+  dhoro bodlano map: StrHashMap = StrHashMap::new();
+  dhoro dummy_free: songkhya = map.free();
+  dhoro bodlano checksum_u: osongkhya64 = 0;
+  dhoro bodlano s: songkhya = 0;
+  jotokkhon s < samples + 1 {
+    dhoro bodlano cur_rounds: songkhya = rounds;
+    jodi s == 0 { cur_rounds = wrounds; }
+    dhoro bodlano sample_ns: songkhya = 0;
+    dhoro bodlano r: songkhya = 0;
+    jotokkhon r < cur_rounds {
+      map = StrHashMap::with_capacity(n);
+      dhoro bodlano fi: songkhya = 0;
+      jotokkhon fi < n {
+        dhoro vs: songkhya = str_view_set(view, keys + fi * 32);
+        dhoro old: bikolpo<songkhya> = map.insert(nijlekha_lekha(view), fi);
+        fi = fi + 1;
+      }
+      dhoro bodlano acc: osongkhya64 = 0;
+      dhoro bodlano count: osongkhya64 = 0;
+      dhoro t0: songkhya = now_ns();
+      dhoro bodlano i: songkhya = 0;
+      jotokkhon i < n {
+        dhoro vs2: songkhya = str_view_set(view, keys + i * 32);
+        milao map.remove(nijlekha_lekha(view)) {
+          kichu(v) => { acc = acc + rupantor::<osongkhya64>(v); count = count + 1; }
+          nei => { }
+        }
+        i = i + 1;
+      }
+      dhoro t1: songkhya = now_ns();
+      sample_ns = sample_ns + (t1 - t0);
+      checksum_u = acc + count * 1000003;
+      dhoro mf: songkhya = map.free();
+      r = r + 1;
+    }
+    jodi s > 0 { dhoro ss: songkhya = sample_set(s - 1, sample_ns); }
+    s = s + 1;
+  }
+  median_out = median_samples(samples) / (n * rounds);
+  checksum_out = rupantor::<songkhya>(checksum_u);
+  ferot 0;
+}
+kaj bench_str(code: songkhya, n: songkhya, keys: songkhya, view: &bodlano nijlekha, median_out: &bodlano songkhya, checksum_out: &bodlano songkhya) -> songkhya {
+  jodi is_insert_case(code) { ferot bench_str_insert(code, n, keys, view, median_out, checksum_out); }
+  jodi code == 11 { ferot bench_str_remove(code, n, keys, view, median_out, checksum_out); }
+  ferot bench_str_prefilled(code, n, keys, view, median_out, checksum_out);
+}
+
+// ---- table cases (caller-hash HashTable) ----
+kaj bench_table_insert(code: songkhya, n: songkhya, median_out: &bodlano songkhya, checksum_out: &bodlano songkhya) -> songkhya {
+  dhoro rounds: songkhya = rounds_for(code, n);
+  dhoro samples: songkhya = samples_for(n);
+  dhoro wrounds: songkhya = warmup_rounds_for(code, n);
+  dhoro bodlano table: HashTable = hashtable_new();
+  dhoro dummy_free: songkhya = hashtable_free(&bodlano table);
+  dhoro bodlano s: songkhya = 0;
+  jotokkhon s < samples + 1 {
+    dhoro bodlano cur_rounds: songkhya = rounds;
+    jodi s == 0 { cur_rounds = wrounds; }
+    dhoro t0: songkhya = now_ns();
+    dhoro bodlano r: songkhya = 0;
+    jotokkhon r < cur_rounds {
+      table = hashtable_new();
+      dhoro bodlano i: songkhya = 0;
+      jotokkhon i < n {
+        dhoro k: songkhya = int_key(i);
+        dhoro bodlano occ: TableOccupiedEntry = hashtable_insert_unique(&bodlano table, splitmix_word(k), k, splitmix_word);
+        dhoro occf: songkhya = table_occupied_free(&bodlano occ);
+        i = i + 1;
+      }
+      dhoro bodlano keep: songkhya = 0;
+      jodi s == samples { jodi r == cur_rounds - 1 { keep = 1; } }
+      jodi keep == 0 { dhoro tf: songkhya = hashtable_free(&bodlano table); }
+      r = r + 1;
+    }
+    dhoro t1: songkhya = now_ns();
+    jodi s > 0 { dhoro ss: songkhya = sample_set(s - 1, t1 - t0); }
+    s = s + 1;
+  }
+  dhoro bodlano checksum_u: osongkhya64 = rupantor::<osongkhya64>(hashtable_len(&table)) * 1000003;
+  dhoro bodlano it: HashTableIter = hashtable_iter(&table);
+  dhoro bodlano done: songkhya = 0;
+  jotokkhon done == 0 {
+    milao hashtable_iter_next(&bodlano it) {
+      kichu(v) => { checksum_u = checksum_u + rupantor::<osongkhya64>(v); }
+      nei => { done = 1; }
+    }
+  }
+  dhoro itf: songkhya = hashtable_iter_free(&bodlano it);
+  dhoro tf2: songkhya = hashtable_free(&bodlano table);
+  median_out = median_samples(samples) / (n * rounds);
+  checksum_out = rupantor::<songkhya>(checksum_u);
+  ferot 0;
+}
+kaj bench_table_lookup(code: songkhya, n: songkhya, median_out: &bodlano songkhya, checksum_out: &bodlano songkhya) -> songkhya {
+  dhoro rounds: songkhya = rounds_for(code, n);
+  dhoro samples: songkhya = samples_for(n);
+  dhoro wrounds: songkhya = warmup_rounds_for(code, n);
+  dhoro bodlano table: HashTable = hashtable_with_capacity(n);
+  dhoro bodlano fi: songkhya = 0;
+  jotokkhon fi < n {
+    dhoro k: songkhya = int_key(fi);
+    dhoro bodlano occ: TableOccupiedEntry = hashtable_insert_unique(&bodlano table, splitmix_word(k), k, splitmix_word);
+    dhoro occf: songkhya = table_occupied_free(&bodlano occ);
+    fi = fi + 1;
+  }
+  dhoro bodlano checksum_u: osongkhya64 = 0;
+  dhoro bodlano s: songkhya = 0;
+  jotokkhon s < samples + 1 {
+    dhoro bodlano cur_rounds: songkhya = rounds;
+    jodi s == 0 { cur_rounds = wrounds; }
+    dhoro t0: songkhya = now_ns();
+    dhoro bodlano r: songkhya = 0;
+    jotokkhon r < cur_rounds {
+      dhoro bodlano acc: osongkhya64 = 0;
+      dhoro bodlano i: songkhya = 0;
+      jotokkhon i < n {
+        dhoro k: songkhya = int_key(i);
+        dhoro target: songkhya = k;
+        milao hashtable_find(&table, splitmix_word(k), |el: songkhya| -> bul { jodi el == target { ferot sotto; } ferot mittha; }) {
+          kichu(v) => { acc = acc + rupantor::<osongkhya64>(v); }
+          nei => { }
+        }
+        i = i + 1;
+      }
+      checksum_u = acc;
+      r = r + 1;
+    }
+    dhoro t1: songkhya = now_ns();
+    jodi s > 0 { dhoro ss: songkhya = sample_set(s - 1, t1 - t0); }
+    s = s + 1;
+  }
+  dhoro tf: songkhya = hashtable_free(&bodlano table);
+  median_out = median_samples(samples) / (n * rounds);
+  checksum_out = rupantor::<songkhya>(checksum_u);
+  ferot 0;
+}
+kaj bench_table(code: songkhya, n: songkhya, median_out: &bodlano songkhya, checksum_out: &bodlano songkhya) -> songkhya {
+  jodi code == 16 { ferot bench_table_insert(code, n, median_out, checksum_out); }
+  ferot bench_table_lookup(code, n, median_out, checksum_out);
+}
+
+// ---- driver ----
+kaj run_size(n: songkhya) -> songkhya {
+  dhoro keys: songkhya = gen_str_keys(n);
+  dhoro bodlano view: nijlekha = nijlekha_notun();
+  dhoro va: songkhya = nijlekha_shuru(&bodlano view);
+  dhoro bodlano code: songkhya = 0;
+  jotokkhon code < 18 {
+    dhoro bodlano median_out: songkhya = 0;
+    dhoro bodlano checksum_out: songkhya = 0;
+    dhoro bodlano fam: songkhya = 0;
+    jodi code >= 7 { jodi code <= 13 { fam = 1; } }
+    jodi code >= 16 { fam = 2; }
+    dhoro bodlano rc: songkhya = 0;
+    jodi fam == 1 { rc = bench_str(code, n, keys, &bodlano view, &bodlano median_out, &bodlano checksum_out); }
+    nahole jodi fam == 2 { rc = bench_table(code, n, &bodlano median_out, &bodlano checksum_out); }
+    nahole { rc = bench_int(code, n, &bodlano median_out, &bodlano checksum_out); }
+    dhoro rp: songkhya = report(code, n, median_out, checksum_out);
+    code = code + 1;
+  }
+  dhoro vc: songkhya = str_view_clear(&bodlano view);
+  dhoro kf: songkhya = mukto(keys);
+  ferot 0;
+}
+kaj mul() -> songkhya {
+  onirapod { BENCH_TIME_BUF = boraddo(16); }
+  onirapod { BENCH_SAMPLE_BUF = boraddo(40); }
+  dhoro a: songkhya = run_size(100);
+  dhoro b: songkhya = run_size(10000);
+  dhoro c: songkhya = run_size(1000000);
+  dhoro bodlano tb: songkhya = 0;
+  dhoro bodlano sb: songkhya = 0;
+  onirapod { tb = BENCH_TIME_BUF; sb = BENCH_SAMPLE_BUF; }
+  dhoro f1: songkhya = mukto(tb);
+  dhoro f2: songkhya = mukto(sb);
+  ferot 0;
+}

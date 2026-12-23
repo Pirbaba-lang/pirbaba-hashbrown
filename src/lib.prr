@@ -17,3 +17,4 @@ byabohar string;
 byabohar hashbrown::core;
 byabohar hashbrown::table;
 byabohar hashbrown::table_aliases;
+byabohar hashbrown::surface;

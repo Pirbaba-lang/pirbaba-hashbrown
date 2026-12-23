@@ -1970,6 +1970,125 @@ kaj str_table_seq_step4(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspa
   dhoro tf: songkhya = table.free();
   ferot 0;
 }
+// Step 5 seq O: map disjoint2 / clone_from / from_pairs.
+kaj surface_seq_step5(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: songkhya) -> songkhya {
+  dhoro h: songkhya = print_header(letter, ops, keyspace);
+  dhoro s: songkhya = rng_seed(seed);
+  dhoro bodlano map: HashMap<songkhya, songkhya> = hashmap_new::<songkhya, songkhya>();
+  dhoro bodlano dst: HashMap<songkhya, songkhya> = hashmap_new::<songkhya, songkhya>();
+  dhoro bodlano op: songkhya = 0;
+  jotokkhon op < ops {
+    dhoro r1: osongkhya64 = rng_next();
+    dhoro r2: osongkhya64 = rng_next();
+    dhoro r3: osongkhya64 = rng_next();
+    dhoro kind: songkhya = rupantor::<songkhya>(r1 % 100);
+    dhoro bodlano key: songkhya = rupantor::<songkhya>(r2 % rupantor::<osongkhya64>(keyspace));
+    jodi r2 % 7 == 0 { key = 0 - key; }
+    dhoro bodlano key2: songkhya = rupantor::<songkhya>(r3 % rupantor::<osongkhya64>(keyspace));
+    jodi r3 % 7 == 0 { key2 = 0 - key2; }
+    dhoro val: songkhya = rupantor::<songkhya>(r3 % 100000);
+    jodi kind < 40 {
+      dhoro bodlano has: bul = mittha;
+      dhoro bodlano oldv: songkhya = 0;
+      milao map.insert(key, val) {
+        kichu(v) => { has = sotto; oldv = v; }
+        nei => { has = mittha; }
+      }
+      dhoro a: songkhya = chhapao("ins ");
+      dhoro b: songkhya = print_num(key);
+      dhoro c: songkhya = chhapao(" ");
+      dhoro d: songkhya = print_num(val);
+      dhoro e: songkhya = chhapao(" old=");
+      dhoro f: songkhya = print_opt_val(has, oldv);
+      dhoro g: songkhya = chhapao(" len=");
+      dhoro i: songkhya = print_num(map.len());
+      dhoro j: songkhya = chhapao_line("");
+    } nahole jodi kind < 65 {
+      dhoro bodlano out1: songkhya = 0 - 1;
+      dhoro bodlano out2: songkhya = 0 - 1;
+      dhoro bodlano idx1: songkhya = 0 - 1;
+      dhoro bodlano idx2: songkhya = 0 - 1;
+      dhoro mask: songkhya = hashmap_get_disjoint_mut2(&bodlano map, key, key2, &bodlano out1, &bodlano out2, &bodlano idx1, &bodlano idx2);
+      dhoro bodlano written: songkhya = 0;
+      jodi mask > 0 {
+        written = hashmap_disjoint_set2(&bodlano map, idx1, out1 + 1, idx2, out2 + 1);
+      }
+      dhoro a: songkhya = chhapao("disj ");
+      dhoro b: songkhya = print_num(key);
+      dhoro c: songkhya = chhapao(" ");
+      dhoro d: songkhya = print_num(key2);
+      dhoro e: songkhya = chhapao(" mask=");
+      dhoro f: songkhya = print_num(mask);
+      dhoro g: songkhya = chhapao(" out=");
+      jodi mask == 1 { dhoro g1: songkhya = print_num(out1); dhoro g2: songkhya = chhapao(":-"); }
+      nahole jodi mask == 2 { dhoro g1: songkhya = chhapao("-:"); dhoro g2: songkhya = print_num(out2); }
+      nahole jodi mask == 3 { dhoro g1: songkhya = print_num(out1); dhoro g2: songkhya = chhapao(":"); dhoro g3: songkhya = print_num(out2); }
+      nahole { dhoro g1: songkhya = chhapao("-:-"); }
+      dhoro i: songkhya = chhapao(" written=");
+      dhoro j2: songkhya = print_num(written);
+      dhoro j: songkhya = chhapao_line("");
+    } nahole jodi kind < 80 {
+      dhoro ok: bul = hashmap_clone_from(&bodlano dst, &map);
+      dhoro eq_before: bul = dst.eq(&map);
+      dhoro co: bikolpo<songkhya> = dst.insert(key + 100000, 1);
+      dhoro eq_after: bul = dst.eq(&map);
+      dhoro a: songkhya = chhapao("clone_from ok=");
+      dhoro b: songkhya = print_bool(ok);
+      dhoro c: songkhya = chhapao(" len=");
+      dhoro d: songkhya = print_num(dst.len());
+      dhoro e: songkhya = chhapao(" eq=");
+      dhoro f: songkhya = print_bool(eq_before);
+      dhoro g: songkhya = chhapao(" eq_after=");
+      dhoro i: songkhya = print_bool(eq_after);
+      dhoro j: songkhya = chhapao_line("");
+    } nahole jodi kind < 90 {
+      dhoro bodlano fp: HashMap<songkhya, songkhya> = hashmap_from_pairs3(key, val, key2, val + 1, key, val + 2);
+      dhoro bodlano has: bul = mittha;
+      dhoro bodlano gv: songkhya = 0;
+      milao fp.get(key) {
+        kichu(v) => { has = sotto; gv = v; }
+        nei => { has = mittha; }
+      }
+      dhoro a: songkhya = chhapao("from_pairs len=");
+      dhoro b: songkhya = print_num(fp.len());
+      dhoro c: songkhya = chhapao(" get=");
+      dhoro d: songkhya = print_opt_val(has, gv);
+      dhoro j: songkhya = chhapao_line("");
+      dhoro fpf: songkhya = fp.free();
+    } nahole {
+      dhoro bodlano has: bul = mittha;
+      dhoro bodlano oldv: songkhya = 0;
+      milao map.remove(key) {
+        kichu(v) => { has = sotto; oldv = v; }
+        nei => { has = mittha; }
+      }
+      dhoro a: songkhya = chhapao("rem ");
+      dhoro b: songkhya = print_num(key);
+      dhoro c: songkhya = chhapao(" old=");
+      dhoro d: songkhya = print_opt_val(has, oldv);
+      dhoro e: songkhya = chhapao(" len=");
+      dhoro f: songkhya = print_num(map.len());
+      dhoro j: songkhya = chhapao_line("");
+    }
+    op = op + 1;
+  }
+  dhoro bodlano ksum: songkhya = 0;
+  dhoro bodlano vsum: songkhya = 0;
+  dhoro bodlano count: songkhya = 0;
+  dhoro cs: songkhya = int_checksum(&map, &bodlano ksum, &bodlano vsum, &bodlano count);
+  dhoro a: songkhya = chhapao("end ");
+  dhoro b: songkhya = chhapao(letter);
+  dhoro c: songkhya = chhapao(" len=");
+  dhoro d: songkhya = print_num(map.len());
+  dhoro e: songkhya = chhapao(" ksum=");
+  dhoro f: songkhya = print_num(ksum);
+  dhoro g: songkhya = chhapao(" vsum=");
+  dhoro i: songkhya = print_num(vsum);
+  dhoro j: songkhya = chhapao_line("");
+  dhoro mf: songkhya = map.free();
+  dhoro df: songkhya = dst.free();
+  ferot 0;
+}
 kaj mul() -> songkhya {
   dhoro a: songkhya = int_seq("A", 11400714819323198485, 3000, 64, sotto);
   dhoro b: songkhya = int_seq("B", 15111065706836454659, 5000, 100000, mittha);
@@ -1985,6 +2104,7 @@ kaj mul() -> songkhya {
   dhoro l: songkhya = table_seq_step4("L", 11400714819323198488, 4000, 64, mittha);
   dhoro m: songkhya = str_table_seq_step4("M", 15111065706836454662, 3000, 32);
   dhoro n: songkhya = table_seq_step4("N", 2685821657736338719, 2000, 128, sotto);
-  dhoro t: songkhya = chhapao_line("TOTAL seqs=14 ops=43000");
+  dhoro o: songkhya = surface_seq_step5("O", 11400714819323198489, 2000, 64);
+  dhoro t: songkhya = chhapao_line("TOTAL seqs=15 ops=45000");
   ferot 0;
 }

@@ -7,5 +7,9 @@ edition = "2021"
 name = "hashbrown-oracle"
 path = "src/main.rs"
 
+[[bin]]
+name = "hashbrown-bench-oracle"
+path = "src/bin/bench.rs"
+
 [dependencies]
 hashbrown = "=0.17.2"

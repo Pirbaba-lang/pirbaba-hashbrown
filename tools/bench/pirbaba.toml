@@ -1,0 +1,8 @@
+[package]
+name = "hashbrown-bench"
+version = "0.1.0"
+entry = "main.prr"
+output = "hashbrown-bench"
+
+[dependencies]
+hashbrown = { path = "../.." }

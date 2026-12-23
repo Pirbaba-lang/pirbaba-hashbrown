@@ -44,6 +44,7 @@ impl Rng {
 struct Draw {
     kind: u64,
     r2: u64,
+    r3: u64,
     val: i64,
 }
 
@@ -54,6 +55,7 @@ fn draw(rng: &mut Rng) -> Draw {
     Draw {
         kind: r1 % 100,
         r2,
+        r3,
         val: (r3 % 100_000) as i64,
     }
 }
@@ -1253,6 +1255,118 @@ fn run_string_table_step4<W: Write>(
     writeln!(out, "end {letter} len={} sum={sum}", table.len())
 }
 
+/// Step 5 sequence O: map get_disjoint_mut arity-2,
+/// clone_from, From-array equivalents. Overlap (key == key2)
+/// prints mask=-1: upstream get_disjoint_mut panics on
+/// duplicate keys, pirbaba-hashbrown reports -1 (documented
+/// deviation), so the oracle does not call it in that case.
+fn run_surface_step5<W: Write>(
+    out: &mut W,
+    letter: char,
+    seed: u64,
+    ops: u64,
+    keyspace: u64,
+) -> io::Result<()> {
+    writeln!(out, "seq {letter} ops={ops} keyspace={keyspace}")?;
+    let mut rng = Rng::new(seed);
+    let mut map: HashMap<i64, i64> = HashMap::new();
+    let mut dst: HashMap<i64, i64> = HashMap::new();
+    for _ in 0..ops {
+        let d = draw(&mut rng);
+        let key = int_key(&d, keyspace);
+        let key2 = {
+            let k = (d.r3 % keyspace) as i64;
+            if d.r3 % 7 == 0 {
+                -k
+            } else {
+                k
+            }
+        };
+        match d.kind {
+            0..=39 => {
+                let old = map.insert(key, d.val);
+                writeln!(
+                    out,
+                    "ins {key} {} old={} len={}",
+                    d.val,
+                    opt(old),
+                    map.len()
+                )?;
+            }
+            40..=64 => {
+                if key == key2 {
+                    // Pirbaba side: mask=-1, outs stay -1/-1
+                    // printed as -:-, written=0. Only print
+                    // mask=-1 when the key is present (same
+                    // bucket); absent duplicate gives mask=0
+                    // on the Pirbaba side.
+                    if map.contains_key(&key) {
+                        writeln!(out, "disj {key} {key2} mask=-1 out=-:- written=0")?;
+                    } else {
+                        writeln!(out, "disj {key} {key2} mask=0 out=-:- written=0")?;
+                    }
+                } else {
+                    let [a, b] = map.get_disjoint_mut([&key, &key2]);
+                    let (mask, out1, out2) = match (a, b) {
+                        (Some(x), Some(y)) => {
+                            let (vx, vy) = (*x, *y);
+                            *x += 1;
+                            *y += 1;
+                            (3, Some(vx), Some(vy))
+                        }
+                        (Some(x), None) => {
+                            let vx = *x;
+                            *x += 1;
+                            (1, Some(vx), None)
+                        }
+                        (None, Some(y)) => {
+                            let vy = *y;
+                            *y += 1;
+                            (2, None, Some(vy))
+                        }
+                        (None, None) => (0, None, None),
+                    };
+                    let written = (mask & 1) + ((mask >> 1) & 1);
+                    writeln!(
+                        out,
+                        "disj {key} {key2} mask={mask} out={}:{} written={written}",
+                        opt(out1),
+                        opt(out2)
+                    )?;
+                }
+            }
+            65..=79 => {
+                dst.clone_from(&map);
+                let eq_before = bit(dst == map);
+                dst.insert(key + 100_000, 1);
+                let eq_after = bit(dst == map);
+                writeln!(
+                    out,
+                    "clone_from ok=1 len={} eq={eq_before} eq_after={eq_after}",
+                    dst.len()
+                )?;
+            }
+            80..=89 => {
+                let fp: HashMap<i64, i64> =
+                    HashMap::from([(key, d.val), (key2, d.val + 1), (key, d.val + 2)]);
+                writeln!(
+                    out,
+                    "from_pairs len={} get={}",
+                    fp.len(),
+                    opt(fp.get(&key).copied())
+                )?;
+            }
+            _ => {
+                let old = map.remove(&key);
+                writeln!(out, "rem {key} old={} len={}", opt(old), map.len())?;
+            }
+        }
+    }
+    let (count, ksum, vsum) = int_map_checksum(&map);
+    let _ = count;
+    writeln!(out, "end {letter} len={} ksum={ksum} vsum={vsum}", map.len())
+}
+
 fn main() -> io::Result<()> {
     let stdout = io::stdout();
     let lock = stdout.lock();
@@ -1281,6 +1395,8 @@ fn main() -> io::Result<()> {
     run_string_table_step4(&mut out, 'M', 0xD1B5_4A32_D192_ED06, 3000, 32)?;
     run_table_step4(&mut out, 'N', 0x2545_F491_4F6C_DD1F, 2000, 128, true)?;
 
-    writeln!(out, "TOTAL seqs=14 ops=43000")?;
+    run_surface_step5(&mut out, 'O', 0x9E37_79B9_7F4A_7C19, 2000, 64)?;
+
+    writeln!(out, "TOTAL seqs=15 ops=45000")?;
     out.flush()
 }

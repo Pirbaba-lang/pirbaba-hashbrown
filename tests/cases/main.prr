@@ -612,6 +612,144 @@ kaj step4_cases(pass_out: &bodlano songkhya, total_out: &bodlano songkhya) -> so
   total_out = total;
   ferot 0;
 }
+// Step 5 surface: map disjoint2, clone_from, from_pairs.
+kaj step5_cases(pass_out: &bodlano songkhya, total_out: &bodlano songkhya) -> songkhya {
+  dhoro bodlano pass: songkhya = 0;
+  dhoro bodlano total: songkhya = 0;
+  // word map disjoint
+  dhoro bodlano dm: HashMap<songkhya, songkhya> = hashmap_with_hasher::<songkhya, songkhya>(HASHER_FX, 11);
+  dhoro bodlano di: songkhya = 0;
+  jotokkhon di < 50 {
+    dhoro o: bikolpo<songkhya> = dm.insert(di, di * 10);
+    di = di + 1;
+  }
+  dhoro bodlano out1: songkhya = 0 - 1;
+  dhoro bodlano out2: songkhya = 0 - 1;
+  dhoro bodlano idx1: songkhya = 0 - 1;
+  dhoro bodlano idx2: songkhya = 0 - 1;
+  total = total + 1; pass = pass + eq_num("disjoint2 mask", hashmap_get_disjoint_mut2(&bodlano dm, 3, 7, &bodlano out1, &bodlano out2, &bodlano idx1, &bodlano idx2), 3);
+  total = total + 1; pass = pass + eq_num("disjoint2 out1", out1, 30);
+  total = total + 1; pass = pass + eq_num("disjoint2 out2", out2, 70);
+  total = total + 1; pass = pass + eq_num("disjoint2 set written", hashmap_disjoint_set2(&bodlano dm, idx1, 31, idx2, 71), 2);
+  dhoro bodlano got: songkhya = 0 - 1;
+  milao dm.get(3) { kichu(v) => { got = v; } nei => { got = 0 - 2; } }
+  total = total + 1; pass = pass + eq_num("disjoint2 writeback1", got, 31);
+  milao dm.get(7) { kichu(v) => { got = v; } nei => { got = 0 - 2; } }
+  total = total + 1; pass = pass + eq_num("disjoint2 writeback2", got, 71);
+  total = total + 1; pass = pass + eq_num("disjoint2 overlap", hashmap_get_disjoint_mut2(&bodlano dm, 3, 3, &bodlano out1, &bodlano out2, &bodlano idx1, &bodlano idx2), 0 - 1);
+  total = total + 1; pass = pass + eq_num("many2 overlap allowed", hashmap_get_many_mut2(&bodlano dm, 3, 3, &bodlano out1, &bodlano out2, &bodlano idx1, &bodlano idx2), 3);
+  total = total + 1; pass = pass + eq_num("disjoint2 one missing mask", hashmap_get_disjoint_mut2(&bodlano dm, 3, 999, &bodlano out1, &bodlano out2, &bodlano idx1, &bodlano idx2), 1);
+  total = total + 1; pass = pass + eq_num("disjoint2 missing idx", idx2, 0 - 1);
+  total = total + 1; pass = pass + eq_num("disjoint unchecked overlap", hashmap_get_disjoint_unchecked_mut2(&bodlano dm, 3, 3, &bodlano out1, &bodlano out2, &bodlano idx1, &bodlano idx2), 3);
+  total = total + 1; pass = pass + eq_num("disjoint set bad idx", hashmap_disjoint_set2(&bodlano dm, 0 - 1, 1, 99999, 2), 0);
+  // str map disjoint + aliases
+  dhoro bodlano sm: StrHashMap = StrHashMap::from_pairs3("a", 1, "b", 2, "c", 3);
+  total = total + 1; pass = pass + eq_num("str from_pairs3 len", sm.len(), 3);
+  total = total + 1; pass = pass + eq_num("str disjoint2 mask", sm.get_disjoint_mut2("a", "c", &bodlano out1, &bodlano out2, &bodlano idx1, &bodlano idx2), 3);
+  total = total + 1; pass = pass + eq_num("str disjoint2 out sum", out1 + out2, 4);
+  total = total + 1; pass = pass + eq_num("str disjoint2 overlap", sm.get_disjoint_mut2("a", "a", &bodlano out1, &bodlano out2, &bodlano idx1, &bodlano idx2), 0 - 1);
+  total = total + 1; pass = pass + eq_num("str many2 banglish", sm.onek_bodlano_pao_dui("a", "b", &bodlano out1, &bodlano out2, &bodlano idx1, &bodlano idx2), 3);
+  total = total + 1; pass = pass + eq_num("str disjoint set bangla", sm.আলাদা_বসানো_দুই(idx1, 10, idx2, 20), 2);
+  milao sm.get("a") { kichu(v) => { got = v; } nei => { got = 0 - 2; } }
+  total = total + 1; pass = pass + eq_num("str disjoint writeback", got, 10);
+  // clone_from: reuse path (dst bigger) + adopt path (dst smaller)
+  dhoro bodlano src: HashMap<songkhya, songkhya> = hashmap_with_hasher::<songkhya, songkhya>(HASHER_FX, 99);
+  dhoro bodlano si: songkhya = 0;
+  jotokkhon si < 30 {
+    dhoro o: bikolpo<songkhya> = src.insert(si, si + 500);
+    si = si + 1;
+  }
+  dhoro bodlano big: HashMap<songkhya, songkhya> = hashmap_with_capacity::<songkhya, songkhya>(1000);
+  dhoro bo: bikolpo<songkhya> = big.insert(12345, 1);
+  dhoro big_buckets: songkhya = big.buckets();
+  total = total + 1; pass = pass + eq_bool("clone_from reuse ok", hashmap_clone_from(&bodlano big, &src), sotto);
+  total = total + 1; pass = pass + eq_num("clone_from reuse len", big.len(), 30);
+  total = total + 1; pass = pass + eq_num("clone_from reuse buckets kept", big.buckets(), big_buckets);
+  total = total + 1; pass = pass + eq_bool("clone_from reuse eq", big.eq(&src), sotto);
+  total = total + 1; pass = pass + eq_bool("clone_from old gone", big.contains_key(12345), mittha);
+  dhoro bodlano small: HashMap<songkhya, songkhya> = hashmap_new::<songkhya, songkhya>();
+  total = total + 1; pass = pass + eq_bool("clone_from adopt ok", hashmap_klon_theke(&bodlano small, &src), sotto);
+  total = total + 1; pass = pass + eq_bool("clone_from adopt eq", small.eq(&src), sotto);
+  dhoro so: bikolpo<songkhya> = small.insert(777, 1);
+  total = total + 1; pass = pass + eq_bool("clone_from independence", src.contains_key(777), mittha);
+  total = total + 1; pass = pass + eq_bool("clone_from self", hashmap_clone_from(&bodlano src, &src), sotto);
+  // set clone_from + from_values
+  dhoro bodlano sset: HashSet<songkhya> = hashset_from_values3(5, 5, 9);
+  total = total + 1; pass = pass + eq_num("set from_values3 dedup len", sset.len(), 2);
+  dhoro bodlano sdst: HashSet<songkhya> = hashset_from_values2(1, 2);
+  total = total + 1; pass = pass + eq_bool("set clone_from ok", hashset_clone_from(&bodlano sdst, &sset), sotto);
+  total = total + 1; pass = pass + eq_bool("set clone_from eq", sdst.eq(&sset), sotto);
+  // str clone_from (reuse + adopt), independence of owned keys
+  dhoro bodlano sdst2: StrHashMap = StrHashMap::from_pairs2("x", 1, "y", 2);
+  total = total + 1; pass = pass + eq_bool("str clone_from ok", sdst2.clone_from(&sm), sotto);
+  total = total + 1; pass = pass + eq_bool("str clone_from eq", sdst2.eq(&sm), sotto);
+  dhoro sdo: bikolpo<songkhya> = sdst2.insert("z", 26);
+  total = total + 1; pass = pass + eq_bool("str clone_from independence", sm.contains_key("z"), mittha);
+  dhoro bodlano ss2: StrHashSet = StrHashSet::from_values3("p", "q", "p");
+  total = total + 1; pass = pass + eq_num("strset from_values3 dedup", ss2.len(), 2);
+  dhoro bodlano ss2dst: StrHashSet = StrHashSet::from_values2("m", "n");
+  total = total + 1; pass = pass + eq_bool("strset clone_from bangla", ss2dst.ক্লোন_থেকে(&ss2), sotto);
+  total = total + 1; pass = pass + eq_bool("strset clone_from eq", ss2dst.eq(&ss2), sotto);
+  // table clone_from
+  dhoro bodlano ht: HashTable = hashtable_new();
+  dhoro bodlano hi: songkhya = 0;
+  jotokkhon hi < 20 {
+    dhoro occ: TableOccupiedEntry = hashtable_insert_unique(&bodlano ht, table_key_hash(hi), hi * 10000 + hi, table_word_hasher);
+    dhoro of: songkhya = occ.free();
+    hi = hi + 1;
+  }
+  dhoro bodlano ht_dst: HashTable = hashtable_new();
+  total = total + 1; pass = pass + eq_bool("table clone_from ok", hashtable_clone_from(&bodlano ht_dst, &ht), sotto);
+  total = total + 1; pass = pass + eq_num("table clone_from len", hashtable_len(&ht_dst), 20);
+  total = total + 1; pass = pass + eq_bool("table clone_from eq", hashtable_eq(&ht_dst, &ht), sotto);
+  // from_pairs duplicate key: last wins (upstream From)
+  dhoro bodlano fp: HashMap<songkhya, songkhya> = hashmap_from_pairs3(1, 10, 2, 20, 1, 11);
+  total = total + 1; pass = pass + eq_num("from_pairs3 dedup len", fp.len(), 2);
+  milao fp.get(1) { kichu(v) => { got = v; } nei => { got = 0 - 2; } }
+  total = total + 1; pass = pass + eq_num("from_pairs3 last wins", got, 11);
+  dhoro bodlano fp2: HashMap<songkhya, songkhya> = hashmap_jora_theke_dui(4, 40, 5, 50);
+  total = total + 1; pass = pass + eq_num("from_pairs2 banglish len", fp2.len(), 2);
+  // capacity exactness pins (Step 5 measured semantics)
+  dhoro bodlano capm: HashMap<songkhya, songkhya> = hashmap_with_capacity::<songkhya, songkhya>(100);
+  total = total + 1; pass = pass + eq_num("capacity with_capacity 100 buckets", capm.buckets(), 128);
+  total = total + 1; pass = pass + eq_num("capacity with_capacity 100", capm.capacity(), 112);
+  dhoro bodlano ci: songkhya = 0;
+  jotokkhon ci < 112 {
+    dhoro o: bikolpo<songkhya> = capm.insert(ci, ci);
+    ci = ci + 1;
+  }
+  total = total + 1; pass = pass + eq_num("capacity at full buckets", capm.buckets(), 128);
+  dhoro co: bikolpo<songkhya> = capm.insert(112, 112);
+  total = total + 1; pass = pass + eq_num("capacity growth buckets", capm.buckets(), 256);
+  total = total + 1; pass = pass + eq_num("capacity growth capacity", capm.capacity(), 224);
+  // SIMD probe (Step 5): memchr_simd exists on 0.13.1
+  // (SSE2 pcmpeqb/pmovmskb) but there is no group match-mask
+  // intrinsic and no i64x4 comparison, so group probing
+  // uses SWAR instead (HB14).
+  dhoro bodlano simd_idx: songkhya = 0 - 2;
+  onirapod { simd_idx = simd_memchr(lekha_thikana("0123456789abcdefg"), 17, 103, 0); }
+  total = total + 1; pass = pass + eq_num("simd memchr probe", simd_idx, 16);
+  onirapod { simd_idx = simd_memchr(lekha_thikana("0123456789abcdefg"), 17, 122, 0); }
+  total = total + 1; pass = pass + eq_num("simd memchr probe miss", simd_idx, 0 - 1);
+  dhoro dmf: songkhya = dm.free();
+  dhoro smf: songkhya = sm.free();
+  dhoro srcf: songkhya = src.free();
+  dhoro bigf: songkhya = big.free();
+  dhoro smallf: songkhya = small.free();
+  dhoro ssetf: songkhya = sset.free();
+  dhoro sdstf: songkhya = sdst.free();
+  dhoro sdst2f: songkhya = sdst2.free();
+  dhoro ss2f: songkhya = ss2.free();
+  dhoro ss2dstf: songkhya = ss2dst.free();
+  dhoro htf: songkhya = hashtable_free(&bodlano ht);
+  dhoro ht_dstf: songkhya = hashtable_free(&bodlano ht_dst);
+  dhoro fpf: songkhya = fp.free();
+  dhoro fp2f: songkhya = fp2.free();
+  dhoro capmf: songkhya = capm.free();
+  pass_out = pass;
+  total_out = total;
+  ferot 0;
+}
 kaj mul() -> songkhya {
   dhoro bodlano pass: songkhya = 0;
   dhoro bodlano total: songkhya = 0;
@@ -2093,6 +2231,11 @@ kaj mul() -> songkhya {
   dhoro s4_rc: songkhya = step4_cases(&bodlano s4_pass, &bodlano s4_total);
   pass = pass + s4_pass;
   total = total + s4_total;
+  dhoro bodlano s5_pass: songkhya = 0;
+  dhoro bodlano s5_total: songkhya = 0;
+  dhoro s5_rc: songkhya = step5_cases(&bodlano s5_pass, &bodlano s5_total);
+  pass = pass + s5_pass;
+  total = total + s5_total;
   // ---- verdict ----
   jodi pass == total {
     dhoro a: songkhya = chhapao("PASS ");
