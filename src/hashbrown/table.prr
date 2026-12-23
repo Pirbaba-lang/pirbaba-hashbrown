@@ -16,6 +16,46 @@
 // deterministic miss when the wrong hash probes a different
 // group/tag; entries inserted under inconsistent hashes may
 // become unreachable until removed by bucket/iteration.
+
+// Step 4 types: caller-hash HashTable (upstream table.rs).
+// HashTable elements are scalar/char-codepoint words
+// (word-typed, HB13); StrHashTable elements are owned
+// strings. The caller
+// supplies the full 64-bit hash (as a songkhya bit pattern)
+// and equality closures; the full hash is stored per bucket
+// (vals array) so growth can re-place entries, and growth
+// operations additionally take a hasher closure that must
+// return the hash each element was inserted with (upstream
+// contract). Surface is free functions with trilingual
+// aliases; StrHashTable is concrete with trilingual
+// method aliases. Types live in this file because gopon
+// fields are defining-file private across splice units. Entry buffers:
+// 0 table, 1 caller hash, 2 bucket index, 3 state
+// (0 vacant, 1 occupied, 2 absent). Iterator buffers reuse
+// the hb_iter layout; hash-iterator buffers are
+// 0 table, 1 next bucket, 2 caller hash, 3 last bucket.
+kathamo HashTable { st: songkhya }
+kathamo StrHashTable { gopon st: songkhya }
+kathamo TableEntry { st: songkhya }
+kathamo TableOccupiedEntry { st: songkhya }
+kathamo TableVacantEntry { st: songkhya }
+kathamo TableAbsentEntry { st: songkhya }
+kathamo StrTableEntry { gopon st: songkhya }
+kathamo StrTableOccupiedEntry { gopon st: songkhya }
+kathamo StrTableVacantEntry { gopon st: songkhya }
+kathamo StrTableAbsentEntry { gopon st: songkhya }
+kathamo HashTableIter { st: songkhya }
+kathamo HashTableBuckets { st: songkhya }
+kathamo HashTableHashIter { st: songkhya }
+kathamo HashTableHashBuckets { st: songkhya }
+kathamo StrHashTableIter { st: songkhya }
+kathamo StrHashTableBuckets { st: songkhya }
+kathamo StrHashTableHashIter { st: songkhya }
+kathamo StrHashTableHashBuckets { st: songkhya }
+kathamo TableDrain { st: songkhya }
+kathamo TableExtractIf { st: songkhya, pred: kaj(songkhya) -> bul }
+kathamo StrTableDrain { st: songkhya }
+kathamo StrTableExtractIf { st: songkhya, pred: kaj(&lekha) -> bul }
 kaj hb_entry_buf(table: songkhya, hash: songkhya, idx: songkhya, state: songkhya) -> songkhya {
   dhoro buf: songkhya = hb_buf(4);
   jodi buf == 0 { ferot 0; }
