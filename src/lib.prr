@@ -1366,6 +1366,8 @@ bastobayon<K, V> Entry<K, V> {
     ferot nei;
   }
   // ---- Step 2 entry completion ----
+}
+bastobayon<K, V> Entry<K, V> {
   kaj or_insert_default(&bodlano ami) -> V {
     dhoro zero: V = rupantor::<V>(0);
     ferot ami.or_insert(zero);
