@@ -94,9 +94,9 @@ Steps 1-2 (below) plus generality / set algebra:
 - `HashBuilder` custom hasher closures + `gun BuildHasher` trait;
   random per-instance default seeding via getrandom;
   deterministic `with_hasher(kind, seed)` stays.
-- Alias counts (measured, Step 3): **297 English / 138 Banglish /
-  137 Bangla** impl methods (572 total; Step 2: 238/102/101, 441);
-  public free functions 108 (Step 2: 38), 30 Bangla (Step 2: 12);
+- Alias counts (measured, Step 3): **299 English / 140 Banglish /
+  139 Bangla** impl methods (578 total; Step 2: 238/102/101, 441);
+  public free functions 114 (Step 2: 38), 32 Bangla (Step 2: 12);
   hasher-kind constants 4/4/4. Generic impl methods 119 -> 126
   (Step 2 report said 120; recount of the Step 2 file gives 119).
 

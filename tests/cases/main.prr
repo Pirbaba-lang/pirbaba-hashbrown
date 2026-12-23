@@ -1300,13 +1300,13 @@ kaj mul() -> songkhya {
   total = total + 1; pass = pass + eq_bool("symdiff_assign has 6", xa.contains(6), sotto);
   total = total + 1; pass = pass + eq_bool("symdiff_assign lacks 3", xa.contains(3), mittha);
   dhoro bodlano selfa: HashSet<songkhya> = sa.clone();
-  dhoro selfa_alias: HashSet<songkhya> = selfa;
+  dhoro selfa_alias: HashSet<songkhya> = hashset_alias(&selfa);
   total = total + 1; pass = pass + eq_num("self union_assign", hashset_union_assign::<songkhya>(&bodlano selfa, &selfa_alias), 0);
   total = total + 1; pass = pass + eq_num("self intersection_assign", hashset_intersection_assign::<songkhya>(&bodlano selfa, &selfa_alias), 0);
   total = total + 1; pass = pass + eq_num("self symdiff_assign", hashset_symmetric_difference_assign::<songkhya>(&bodlano selfa, &selfa_alias), 4);
   total = total + 1; pass = pass + eq_num("self symdiff_assign len", selfa.len(), 0);
   dhoro bodlano selfb: HashSet<songkhya> = sa.clone();
-  dhoro selfb_alias: HashSet<songkhya> = selfb;
+  dhoro selfb_alias: HashSet<songkhya> = hashset_alias(&selfb);
   total = total + 1; pass = pass + eq_num("self difference_assign", hashset_difference_assign::<songkhya>(&bodlano selfb, &selfb_alias), 4);
   total = total + 1; pass = pass + eq_num("self difference_assign len", selfb.len(), 0);
   dhoro uaf: songkhya = ua.free();
@@ -1376,7 +1376,7 @@ kaj mul() -> songkhya {
   total = total + 1; pass = pass + eq_num("str symdiff_assign", sxa.symmetric_difference_assign(&ssb), 2);
   total = total + 1; pass = pass + eq_num("str symdiff_assign len", sxa.len(), 3);
   dhoro bodlano sself: StrHashSet = ssa.clone();
-  dhoro sself_alias: StrHashSet = sself;
+  dhoro sself_alias: StrHashSet = sself.alias();
   total = total + 1; pass = pass + eq_num("str self symdiff_assign", sself.symmetric_difference_assign(&sself_alias), 3);
   total = total + 1; pass = pass + eq_num("str self symdiff len", sself.len(), 0);
   dhoro suaf: songkhya = sua.free();
@@ -1387,7 +1387,7 @@ kaj mul() -> songkhya {
   dhoro ssubf: songkhya = ssub.free();
   // ---- Step 3 set entry + entry_ref ----
   dhoro bodlano se1: SetEntry<songkhya> = hashset_entry::<songkhya>(&bodlano sa, 9);
-  total = total + 1; pass = pass + eq_bool("set entry vacant", set_entry_is_vacant::<songkhya>(&se1), sotto);
+  total = total + 1; pass = pass + eq_bool("set entry vacant", set_entry_is_vacant(&se1), sotto);
   total = total + 1; pass = pass + eq_num("set entry key", se1.key(), 9);
   total = total + 1; pass = pass + eq_bool("set entry insert new", se1.insert(), sotto);
   total = total + 1; pass = pass + eq_bool("set entry occupied after", se1.is_occupied(), sotto);
@@ -1397,7 +1397,7 @@ kaj mul() -> songkhya {
   total = total + 1; pass = pass + eq_bool("set entry occupied", se2.is_occupied(), sotto);
   total = total + 1; pass = pass + eq_bool("set entry insert dup", se2.insert(), mittha);
   total = total + 1;
-  milao set_entry_get::<songkhya>(&se2) {
+  milao set_entry_get(&se2) {
     kichu(v) => { pass = pass + eq_num("set entry get", v, 9); }
     nei => { pass = pass + eq_num("set entry get", 0 - 1, 9); }
   }
@@ -1406,7 +1406,7 @@ kaj mul() -> songkhya {
   dhoro se2f: songkhya = se2.free();
   dhoro nine: songkhya = 9;
   dhoro bodlano se3: SetEntry<songkhya> = hashset_entry_ref::<songkhya>(&bodlano sa, &nine);
-  total = total + 1; pass = pass + eq_num("set entry_ref or_insert", set_entry_or_insert::<songkhya>(&bodlano se3), 9);
+  total = total + 1; pass = pass + eq_num("set entry_ref or_insert", set_entry_or_insert(&bodlano se3), 9);
   total = total + 1; pass = pass + eq_bool("set has 9 again", sa.contains(9), sotto);
   dhoro se3f: songkhya = se3.free();
   dhoro bodlano sse1: StrSetEntry = ssa.entry("zz");
@@ -1448,12 +1448,12 @@ kaj mul() -> songkhya {
     bhul(e) => { occ_err = e; occ_seen = 1; }
   }
   total = total + 1; pass = pass + eq_num("try_insert_entry occupied", occ_seen, 1);
-  total = total + 1; pass = pass + eq_num("occupied key", occupied_error_key::<songkhya, songkhya>(&occ_err), 5);
-  total = total + 1; pass = pass + eq_num("occupied value", occupied_error_value::<songkhya, songkhya>(&occ_err), 50);
-  dhoro bodlano occ_entry: Entry<songkhya, songkhya> = occupied_error_entry::<songkhya, songkhya>(&occ_err);
+  total = total + 1; pass = pass + eq_num("occupied key", occupied_error_key(&occ_err), 5);
+  total = total + 1; pass = pass + eq_num("occupied value", occupied_error_value(&occ_err), 50);
+  dhoro bodlano occ_entry: Entry<songkhya, songkhya> = occupied_error_entry(&occ_err);
   total = total + 1; pass = pass + eq_num("occupied entry or_insert", occ_entry.or_insert(1), 50);
   dhoro occ_entryf: songkhya = occ_entry.free();
-  dhoro occ_errf: songkhya = occupied_error_free::<songkhya, songkhya>(&bodlano occ_err);
+  dhoro occ_errf: songkhya = occupied_error_free(&bodlano occ_err);
   dhoro bodlano socc_err: StrOccupiedError = StrOccupiedError { st: 0 };
   dhoro bodlano socc_seen: songkhya = 0;
   milao serm.try_insert_entry("k", 99) {

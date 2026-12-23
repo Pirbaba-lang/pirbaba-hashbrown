@@ -36,9 +36,9 @@
 - HB7 budget: generic impl methods 119 -> 126 of 128
   (Step 2 report said 120; recount of the Step 2 file
   gives 119). No existing API dropped; generic algebra
-  is free functions. Methods 441 -> 572
-  (297 EN / 138 Banglish / 137 Bangla), free functions
-  38 -> 108 (30 Bangla).
+  is free functions. Methods 441 -> 578
+  (299 EN / 140 Banglish / 139 Bangla), free functions
+  38 -> 114 (32 Bangla).
 - Cases 299 -> 426, run_tests 11 -> 12, differential
   8 sequences/27,000 ops -> 11 sequences/34,000 ops
   (allowlist 0), parity 42/48/64 -> 42/58/54 of 154.

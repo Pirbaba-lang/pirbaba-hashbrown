@@ -100,9 +100,9 @@ itself imports only `alloc` + `string`.
 ## Trilingual API (1:1:1 law, measured)
 
 Type names stay English (clap CL1). Method counts in
-`src/lib.prr`, Step 3: **297 English, 138 Banglish, 137
-Bangla** impl methods (572 total; Step 2: 238/102/101),
-plus 108 public free functions (30 Bangla; Step 2: 38/12)
+`src/lib.prr`, Step 3: **299 English, 140 Banglish, 139
+Bangla** impl methods (578 total; Step 2: 238/102/101),
+plus 114 public free functions (32 Bangla; Step 2: 38/12)
 and hasher-kind constants 4/4/4. Generic types are
 English-only: the 129th generic impl method is a bare
 syntax error on 0.13.1 (HB7; Step 3 uses 126/128), so

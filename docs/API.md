@@ -323,3 +323,15 @@ custom closures), passed to constructors.
   deterministic for tests and the differential harness.
 - `HASHER_CUSTOM` (=3) joins the kind constants
   (4/4/4 trilingual).
+
+### alias handles
+
+`hashmap_alias(&map)` / `hashset_alias(&set)` /
+`StrHashMap::alias()` / `StrHashSet::alias()` (+
+Banglish `bhag_koro`, Bangla `ভাগ_করো`) return a second
+handle to the SAME table (no copy; `clone()` copies).
+Needed for self-assign, which the borrow checker
+rejects as `&bodlano x` + `&x` in one call:
+`hashset_union_assign(&bodlano a, &hashset_alias(&a))`
+shape via a bound alias variable. `free()` once total
+across both handles.
