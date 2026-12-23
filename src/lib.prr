@@ -2178,7 +2178,7 @@ bastobayon StrEntry {
   কাজ নাহলে_চাবি_বানিয়ে(&বদলানো আমি, f: kaj(&lekha) -> songkhya) -> songkhya { ফেরত আমি.or_insert_with_key(f); }
   কাজ নাহলে_সাধারণ(&বদলানো আমি) -> songkhya { ফেরত আমি.or_insert_default(); }
   কাজ আর_বদলাও(&বদলানো আমি, f: kaj(songkhya) -> songkhya) -> StrEntry { ফেরত আমি.modify_entry(f); }
-  কাজ বদলানো_পাও(&বদলানো আমি, man_out: &bodlano songkhya) -> bul { ফেরত আমি.get_mut(man_out); }
+  কাজ বদলানো_পাও(&বদলানো আমি, man_out: &bodlano songkhya) -> bul { ফেরত আমি.get_value_mut(man_out); }
   কাজ জোড়া_ঢোকাও(&বদলানো আমি, man: songkhya) -> bikolpo<songkhya> { ফেরত আমি.insert_entry(man); }
   কাজ জোড়া_সরাও(&বদলানো আমি, chabi_out: &bodlano nijlekha, man_out: &bodlano songkhya) -> bul { ফেরত আমি.remove_entry(chabi_out, man_out); }
   কাজ দখল_আছে(&আমি) -> bul { ফেরত আমি.is_occupied(); }
