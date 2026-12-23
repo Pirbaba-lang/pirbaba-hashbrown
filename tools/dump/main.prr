@@ -1617,14 +1617,16 @@ kaj table_seq_step4(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: 
     } nahole jodi kind < 75 {
       dhoro bodlano removed: bul = mittha;
       milao hashtable_find_entry(&bodlano table, hash, eqf) {
-        thik(occ) => {
+        thik(occ0) => {
+          dhoro bodlano occ: TableOccupiedEntry = occ0;
           dhoro bodlano out_v: songkhya = 0;
           dhoro bodlano vac: TableVacantEntry = table_occupied_remove(&bodlano occ, &bodlano out_v);
           removed = sotto;
           dhoro vacf: songkhya = table_vacant_free(&bodlano vac);
           dhoro occf: songkhya = table_occupied_free(&bodlano occ);
         }
-        bhul(abs) => {
+        bhul(abs0) => {
+          dhoro bodlano abs: TableAbsentEntry = abs0;
           removed = mittha;
           dhoro absf: songkhya = table_absent_free(&bodlano abs);
         }
@@ -1815,14 +1817,16 @@ kaj str_table_seq_step4(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspa
     } nahole jodi kind < 75 {
       dhoro bodlano removed: bul = mittha;
       milao table.find_entry(hash, eqf) {
-        thik(occ) => {
+        thik(occ0) => {
+          dhoro bodlano occ: StrTableOccupiedEntry = occ0;
           dhoro oc: songkhya = nijlekha_khali(&bodlano out_str);
           dhoro bodlano vac: StrTableVacantEntry = occ.remove(&bodlano out_str);
           removed = sotto;
           dhoro vacf: songkhya = vac.free();
           dhoro occf: songkhya = occ.free();
         }
-        bhul(abs) => {
+        bhul(abs0) => {
+          dhoro bodlano abs: StrTableAbsentEntry = abs0;
           removed = mittha;
           dhoro absf: songkhya = abs.free();
         }

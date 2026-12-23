@@ -1630,8 +1630,9 @@ kaj mul() -> songkhya {
   }
   total = total + 1; pass = pass + eq_num("table empty find miss", ht_found, 0 - 2);
   milao hashtable_find_entry(&bodlano ht, table_key_hash(7), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }) {
-    thik(occ) => { total = total + 1; pass = pass + eq_num("table empty find_entry", 1, 0); dhoro f1: songkhya = table_occupied_free(&bodlano occ); }
-    bhul(abs) => {
+    thik(occ0) => { dhoro bodlano occ: TableOccupiedEntry = occ0; total = total + 1; pass = pass + eq_num("table empty find_entry", 1, 0); dhoro f1: songkhya = table_occupied_free(&bodlano occ); }
+    bhul(abs0) => {
+      dhoro bodlano abs: TableAbsentEntry = abs0;
       total = total + 1; pass = pass + eq_num("table empty find_entry absent", 1, 1);
       dhoro ht_alias: HashTable = table_absent_into_table(&abs);
       total = total + 1; pass = pass + eq_num("absent into_table len", hashtable_len(&ht_alias), 0);
@@ -1689,11 +1690,12 @@ kaj mul() -> songkhya {
   total = total + 1; pass = pass + eq_bool("table get_bucket oob safe", hashtable_get_bucket_mut(&bodlano ht, 99999, &bodlano ht_out), mittha);
   total = total + 1; pass = pass + eq_num("table get_bucket_unchecked oob safe", hashtable_get_bucket_unchecked(&ht, 99999), 0);
   milao hashtable_get_bucket_entry(&bodlano ht, ht_idx) {
-    thik(occ) => {
+    thik(occ0) => {
+      dhoro bodlano occ: TableOccupiedEntry = occ0;
       total = total + 1; pass = pass + eq_num("table get_bucket_entry index", table_occupied_bucket_index(&occ), ht_idx);
       dhoro f3: songkhya = table_occupied_free(&bodlano occ);
     }
-    bhul(abs) => { total = total + 1; pass = pass + eq_num("table get_bucket_entry", 1, 0); dhoro f4: songkhya = table_absent_free(&bodlano abs); }
+    bhul(abs0) => { dhoro bodlano abs: TableAbsentEntry = abs0; total = total + 1; pass = pass + eq_num("table get_bucket_entry", 1, 0); dhoro f4: songkhya = table_absent_free(&bodlano abs); }
   }
   dhoro bodlano ht_occ_u: TableOccupiedEntry = hashtable_get_bucket_entry_unchecked(&bodlano ht, 99999);
   total = total + 1; pass = pass + eq_bool("table unchecked entry oob safe", table_occupied_get_mut(&bodlano ht_occ_u, &bodlano ht_out), mittha);
@@ -1741,7 +1743,8 @@ kaj mul() -> songkhya {
   total = total + 1; pass = pass + eq_num("table or_insert_with", table_entry_or_insert_with(&bodlano ht_e3, |z: songkhya| -> songkhya { ferot 90009; }), 90009);
   dhoro ht_e3f: songkhya = table_entry_free(&bodlano ht_e3);
   milao hashtable_find_entry(&bodlano ht, table_key_hash(9), |el: songkhya| -> bul { jodi el / 10000 == 9 { ferot sotto; } ferot mittha; }) {
-    thik(occ) => {
+    thik(occ0) => {
+      dhoro bodlano occ: TableOccupiedEntry = occ0;
       dhoro bodlano removed_val: songkhya = 0;
       dhoro bodlano vac: TableVacantEntry = table_occupied_remove(&bodlano occ, &bodlano removed_val);
       total = total + 1; pass = pass + eq_num("occupied remove value", removed_val, 90009);
@@ -1760,7 +1763,7 @@ kaj mul() -> songkhya {
       dhoro vacf: songkhya = table_vacant_free(&bodlano vac);
       dhoro occf: songkhya = table_occupied_free(&bodlano occ);
     }
-    bhul(abs) => { total = total + 1; pass = pass + eq_num("find_entry 9", 1, 0); dhoro absf: songkhya = table_absent_free(&bodlano abs); }
+    bhul(abs0) => { dhoro bodlano abs: TableAbsentEntry = abs0; total = total + 1; pass = pass + eq_num("find_entry 9", 1, 0); dhoro absf: songkhya = table_absent_free(&bodlano abs); }
   }
   // iter / buckets / iter_mut set / unsafe_iter
   dhoro bodlano ht_it: HashTableIter = hashtable_iter(&ht);
@@ -1992,7 +1995,8 @@ kaj mul() -> songkhya {
   dhoro stt_e2f: songkhya = stt_e2.free();
   total = total + 1; pass = pass + eq_num("str table len after entry", stt.len(), 4);
   milao stt.find_entry(my_str_hash("missing"), eq_missing) {
-    thik(occ) => {
+    thik(occ0) => {
+      dhoro bodlano occ: StrTableOccupiedEntry = occ0;
       dhoro stt_c4: songkhya = nijlekha_khali(&bodlano stt_out);
       dhoro bodlano vac: StrTableVacantEntry = occ.remove(&bodlano stt_out);
       total = total + 1; pass = pass + eq_nij("str occupied remove value", &stt_out, "missing");
@@ -2001,7 +2005,7 @@ kaj mul() -> songkhya {
       dhoro vacf: songkhya = vac.free();
       dhoro occf: songkhya = occ.free();
     }
-    bhul(abs) => { total = total + 1; pass = pass + eq_num("str find_entry missing", 1, 0); dhoro absf: songkhya = abs.free(); }
+    bhul(abs0) => { dhoro bodlano abs: StrTableAbsentEntry = abs0; total = total + 1; pass = pass + eq_num("str find_entry missing", 1, 0); dhoro absf: songkhya = abs.free(); }
   }
   total = total + 1; pass = pass + eq_num("str table len restored", stt.len(), 4);
   // str iter / buckets / hash iter / disjoint
