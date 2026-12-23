@@ -1380,11 +1380,14 @@ bastobayon<K, V> Entry<K, V> {
   }
   kaj get_mut(&bodlano ami, val_out: &bodlano V) -> bul {
     dhoro st: songkhya = hb_w(ami.st, 0);
-    jodi st == 0 { ferot mittha; }
-    dhoro idx: songkhya = hb_find_word(st, hb_w(ami.st, 1));
-    jodi idx < 0 { ferot mittha; }
-    val_out = rupantor::<V>(hb_w(hb_w(st, 2), idx));
-    ferot sotto;
+    jodi st != 0 {
+      dhoro idx: songkhya = hb_find_word(st, hb_w(ami.st, 1));
+      jodi idx >= 0 {
+        val_out = rupantor::<V>(hb_w(hb_w(st, 2), idx));
+        ferot sotto;
+      }
+    }
+    ferot mittha;
   }
   kaj remove_entry(&bodlano ami, key_out: &bodlano K, val_out: &bodlano V) -> bul {
     dhoro st: songkhya = hb_w(ami.st, 0);
