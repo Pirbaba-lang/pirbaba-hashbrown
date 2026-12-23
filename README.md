@@ -10,9 +10,10 @@ compiler/std problem hit is logged in
 [docs/PIRBABA_PROBLEMS.md](docs/PIRBABA_PROBLEMS.md) and
 forwarded to the Pirbaba creator chat.
 
-**Status: Step 5 (package 0.5.0, requires Pirbaba >= 0.13.1)
+**Status: Step 6 (package 0.6.0, requires Pirbaba >= 0.13.1)
 — core + everyday surface + generality/set algebra +
-caller-hash HashTable + performance/exactness.** Own open-addressing table with SwissTable-
+caller-hash HashTable + performance/exactness +
+allocator/raw-entry/lean forms.** Own open-addressing table with SwissTable-
 spirit control bytes (7-bit h2 tag, EMPTY/DELETED), 16-wide
 group probing (SWAR word-parallel scan; no SIMD group
 mask intrinsic on 0.13.1, HB14; bench docs/BENCH.md),
@@ -32,9 +33,16 @@ hasher closures + `gun BuildHasher` trait shape,
 `HashTable` / `StrHashTable` caller-hash API (find/
 entry/insert_unique/bucket access/iter_hash/retain/drain/
 extract_if/disjoint-mut arity-2, split entry handles,
-exact stored-hash iteration). This is
-not full hashbrown parity: no raw entry,
-rayon, serde, allocator API, or SIMD group probing yet —
+exact stored-hash iteration), `HbAllocator` value
+object (global/counting-limiting/custom callbacks;
+`*_in` constructors + `allocator()` for map/set/table
++ Str forms, table storage routed through it), raw
+entry (word + Str builders, occupied/vacant handles,
+insert_with_hasher), and allocation-lean entry/iter/
+find forms. This is
+not full hashbrown parity: no rayon, serde,
+rustc entry, allocator type parameter, or SIMD group
+probing yet —
 see [docs/PARITY.md](docs/PARITY.md) for the honest
 have/partial/missing matrix and [docs/API.md](docs/API.md)
 for the API reference.
@@ -73,10 +81,14 @@ surface; cases 603, differential 45,031/45,031 exact
 (15 sequences, 45,000 ops), parity 42 DONE / 79 PARTIAL /
 33 MISSING of 154. Problem HB14 (no SIMD group match-mask
 intrinsic) in docs/PIRBABA_PROBLEMS.md.
+Step 6: HbAllocator + raw entry + lean forms; cases 675,
+differential 17 sequences / 49,000 ops exact, parity
+42 DONE / 92 PARTIAL / 20 MISSING of 154. No new HB
+problems; HB1-HB14 still unreleased on 0.13.1.
 Verification is CI-only (GitHub Actions): in-binary counted
 cases, demo + consumer exact-output checks, a clean-HOME
 consumer proof, and a differential job against real
-hashbrown 0.17.2 — 15 seeded operation sequences, 45,000 ops
+hashbrown 0.17.2 — 17 seeded operation sequences, 49,000 ops
 (Steps 1-3 plus caller-hash HashTable word/string/collision
 sequences with an identical deterministic caller hash on
 both sides), transcripts compared byte-for-byte,
@@ -125,12 +137,15 @@ itself imports only `alloc` + `string`.
 
 ## Trilingual API (1:1:1 law, measured)
 
-Type names stay English (clap CL1). Method counts,
-Step 5: **417 English, 256 Banglish, 255 Bangla** impl
-methods (928 total by addition; Step 4: 405/246/245),
-plus 449 public free functions (Step 4: 417; 133 Bangla
-Step 4, Step 3:
-114/32) and hasher-kind constants 4/4/4. Generic types are
+Type names stay English (clap CL1). Method counts by
+grep (impl-method definitions): Step 6 **1,144 impl
+methods, 312 of them Bangla** (Step 5 grep: 930 total,
+255 Bangla; Step 5 reported 417 English / 256 Banglish /
+255 Bangla = 928 by addition), plus **510 public free
+functions, 164 Bangla** (Step 5 grep: 434 / 143), and
+hasher-kind constants 4/4/4. Zero new generic
+definitions in Step 6 (HB7 126/128 and HB13 cap 256
+untouched). Generic types are
 English-only: the 129th generic impl method is a bare
 syntax error on 0.13.1 (HB7; Step 4 still uses 126/128,
 none dropped), so

@@ -1,6 +1,6 @@
 # pirbaba-hashbrown — parity with rust-lang/hashbrown
 
-Step 4 parity inventory (same 154-row denominator as Steps 1-2). This document is the honest ledger: what the
+Step 6 parity inventory (same 154-row denominator as Steps 1-2). This document is the honest ledger: what the
 Pirbaba reimplementation covers, what it only partly covers, and what it
 does not cover at all. It is not a claim of drop-in compatibility.
 
@@ -47,16 +47,28 @@ does not cover at all. It is not a claim of drop-in compatibility.
 - **MISSING** — not implemented. The Notes column suggests the step that
   should add it.
 
-## Summary (Step 5)
+## Summary (Step 6)
 
 Of the **154 inventoried rows** in the tables below (same denominator
 as Steps 1-3; no rows added, removed, or split):
 
-- **DONE: 42 / 154 (27%)** (Step 4: 42; Step 3: 42; Step 2: 42; Step 1: 25)
-- **PARTIAL: 79 / 154 (51%)** (Step 4: 76; Step 3: 58; Step 2: 48; Step 1: 21)
-- **MISSING: 33 / 154 (21%)** (Step 4: 36; Step 3: 54; Step 2: 64; Step 1: 108)
+- **DONE: 42 / 154 (27%)** (Step 5: 42; Step 4: 42; Step 3: 42; Step 2: 42; Step 1: 25)
+- **PARTIAL: 92 / 154 (60%)** (Step 5: 79; Step 4: 76; Step 3: 58; Step 2: 48; Step 1: 21)
+- **MISSING: 20 / 154 (13%)** (Step 5: 33; Step 4: 36; Step 3: 54; Step 2: 64; Step 1: 108)
 
-DONE + PARTIAL together: 121 / 154 (79%) (Step 4: 118 / 154, 77%).
+DONE + PARTIAL together: 134 / 154 (87%) (Step 5: 121 / 154, 79%).
+
+Step 6 flipped 13 rows MISSING -> PARTIAL (HashMap
+allocator constructors + allocator() 3, HashSet 3,
+HashTable allocator row 1, raw entry 5, allocator type
+parameter row 1) and no rows to DONE: the allocator is a
+value object (HbAllocator global/counting/custom), not an
+`A: Allocator` type parameter (HB10); raw entry is
+word/Str-shaped with copy-out + out-params instead of
+`(&mut K, &mut V)` (HB4/HB5/HB13). Serde/rayon rows stay
+MISSING: probe found no Pirbaba serde-equivalent or
+parallel-iteration story in the ecosystem on 0.13.1;
+no serialization framework was built in this step.
 
 Step 5 flipped 3 rows MISSING -> PARTIAL (map
 get_disjoint_mut/get_many_mut arity-2, checked-safe
@@ -84,8 +96,8 @@ PARTIAL is the honest grade. The allocator row
 (`new_in`/`with_capacity_in`/`allocator()`) stays MISSING.
 
 Read the summary as coverage of the inventoried rows only. Most missing
-rows are whole upstream subsystems (raw entry, rayon, serde,
-allocator API) not yet attempted. Many PARTIAL rows are
+rows are whole upstream subsystems (rayon, serde,
+rustc entry, SIMD group impls) not yet attempted. Many PARTIAL rows are
 Step 2 everyday-surface items whose semantics match but whose shape is
 forced by the language (out-params instead of `(K, V)` tuples, HB4;
 copy-out/`update` instead of `&mut V`, HB5; named methods instead of
@@ -279,10 +291,10 @@ Steps 1-2 (below) plus generality / set algebra:
 | HashMap | `HashMap<K, V, S = DefaultHashBuilder, A = Global>` type | PARTIAL | Scalar `K`/`V` incl. akkhor; no `S` (HB10) / `A` type parameters. |
 | HashMap | `new` | DONE | |
 | HashMap | `with_capacity` | DONE | Exact resulting `capacity()` may differ; see deviation 2. |
-| HashMap | `new_in` / `with_capacity_in` (allocator-api) | MISSING | No allocator parameter. Later step, if ever. |
+| HashMap | `new_in` / `with_capacity_in` (allocator-api) | PARTIAL | Step 6: `hashmap_new_in`/`hashmap_with_capacity_in` word-map free fns + StrHashMap methods, HbAllocator value (not type param, HB10); table storage routes through it, counting-proven. |
 | HashMap | `with_hasher` / `with_capacity_and_hasher` | PARTIAL | Kind/seed hook + Step 3 `*_with_builder` constructors; no `S` parameter (HB10). |
-| HashMap | `with_hasher_in` / `with_capacity_and_hasher_in` | MISSING | Allocator + hasher constructors. Later step. |
-| HashMap | `allocator()` | MISSING | No allocator surface. Later step. |
+| HashMap | `with_hasher_in` / `with_capacity_and_hasher_in` | PARTIAL | Step 6: `hashmap_with_hasher_in`/`hashmap_with_capacity_and_hasher_in` + builder forms + StrHashMap methods. |
+| HashMap | `allocator()` | PARTIAL | Step 6: `hashmap_allocator` / StrHashMap::allocator returns alias handle sharing counts/limit; global tables report kind 0. |
 | HashMap | `hasher()` | PARTIAL | Step 3: returns a `HashBuilder` copy of kind/seed/custom closures. |
 | HashMap | `capacity` | PARTIAL | `buckets * 7 / 8` vs upstream `items + growth_left`; see deviation 2. |
 | HashMap | `len` / `is_empty` | DONE | |
@@ -336,10 +348,10 @@ Steps 1-2 (below) plus generality / set algebra:
 | HashSet | `HashSet<T, S = DefaultHashBuilder, A = Global>` type | PARTIAL | Scalar `T` incl. akkhor; no `S` (HB10) / `A` type parameters. |
 | HashSet | `new` | DONE | |
 | HashSet | `with_capacity` | DONE | Exact resulting `capacity()` may differ; see deviation 2. |
-| HashSet | `new_in` / `with_capacity_in` (allocator-api) | MISSING | Later step, if ever. |
+| HashSet | `new_in` / `with_capacity_in` (allocator-api) | PARTIAL | Step 6: `hashset_new_in`/`hashset_with_capacity_in` + StrHashSet methods. |
 | HashSet | `with_hasher` / `with_capacity_and_hasher` | PARTIAL | Kind/seed hook + Step 3 `hashset_with_builder`; no `S` parameter (HB10). |
-| HashSet | `with_hasher_in` / `with_capacity_and_hasher_in` | MISSING | Later step. |
-| HashSet | `allocator()` | MISSING | Later step. |
+| HashSet | `with_hasher_in` / `with_capacity_and_hasher_in` | PARTIAL | Step 6: `hashset_with_hasher_in`/`hashset_with_capacity_and_hasher_in` + builder forms + StrHashSet methods. |
+| HashSet | `allocator()` | PARTIAL | Step 6: `hashset_allocator` / StrHashSet::allocator alias handle. |
 | HashSet | `hasher()` | PARTIAL | Step 3: `hashset_hasher` returns a `HashBuilder` copy. |
 | HashSet | `capacity` | PARTIAL | See deviation 2. |
 | HashSet | `len` / `is_empty` | DONE | |
@@ -391,7 +403,7 @@ named in a row below.
 | Area | Upstream item | Status | Notes / step |
 | --- | --- | --- | --- |
 | HashTable | `HashTable<T, A = Global>` type; `new` / `with_capacity` | PARTIAL | Step 4: `hashtable_new`/`hashtable_with_capacity` free functions + `StrHashTable::new/with_capacity`; no allocator parameter. |
-| HashTable | `new_in` / `with_capacity_in` / `allocator()` | MISSING | No Pirbaba allocator surface; not faked. Later step. |
+| HashTable | `new_in` / `with_capacity_in` / `allocator()` | PARTIAL | Step 6: `hashtable_new_in`/`hashtable_with_capacity_in`/`hashtable_allocator` + StrHashTable methods. |
 | HashTable | `find` / `find_mut` (hash + eq closure) | PARTIAL | Step 4: `hashtable_find`/`hashtable_find_mut` copy-out + `hashtable_update`/`set_bucket` write-back (HB5); Str find/find_mut/update out-param. Eq closure word-typed (generic) / `&lekha` (Str). |
 | HashTable | `find_entry` → `Entry` | PARTIAL | Step 4: `folafol<TableOccupiedEntry, TableAbsentEntry>` (upstream `Result<OccupiedEntry, AbsentEntry>` shape kept). |
 | HashTable | `entry` (hash, eq, hasher closures) → `Entry` / `OccupiedEntry` / `VacantEntry` / `AbsentEntry` (+ `insert`/`or_insert`/`or_insert_with`/`and_modify`/`into_table`; Occupied `remove`/`get`/`get_mut`/`into_mut`/`bucket_index`/`replace_entry_with`; Vacant `insert`/`into_table`; Absent `into_table`) | PARTIAL | Step 4: unified TableEntry + split occupied/vacant/absent handles, free functions (HB7) / Str methods; `remove` out-param instead of `(T, VacantEntry)` tuple (HB4); Str and_modify/replace_entry_with take replacement value (closure-returning-string inexpressible). |
@@ -413,11 +425,11 @@ named in a row below.
 
 | Area | Upstream item | Status | Notes / step |
 | --- | --- | --- | --- |
-| RawEntry | `HashMap::raw_entry` → `RawEntryBuilder` / `raw_entry_mut` → `RawEntryBuilderMut` | MISSING | Deprecated upstream in favour of `HashTable`; low priority. Step 5+, if ever. |
-| RawEntry | Builder lookups: `from_key` / `from_key_hashed_nocheck` / `from_hash` (both builders) | MISSING | Step 5+, if ever. |
-| RawEntry | `RawEntryMut` enum; `or_insert` / `or_insert_with` / `and_modify` / `and_replace_entry_with` | MISSING | Step 5+, if ever. |
-| RawEntry | `RawOccupiedEntryMut` methods (`key`, `key_mut`, `into_key`, `get`, `get_mut`, `into_mut`, `get_key_value`, `get_key_value_mut`, `into_key_value`, `insert`, `insert_key`, `remove`, `remove_entry`, `replace_entry_with`) | MISSING | Step 5+, if ever. |
-| RawEntry | `RawVacantEntryMut::insert` / `insert_hashed_nocheck` / `insert_with_hasher` | MISSING | Step 5+, if ever. |
+| RawEntry | `HashMap::raw_entry` → `RawEntryBuilder` / `raw_entry_mut` → `RawEntryBuilderMut` | PARTIAL | Step 6: `hashmap_raw_entry(_mut)` word-map free fns + Str mirrors; builders allocate a handle buffer (upstream stack value). |
+| RawEntry | Builder lookups: `from_key` / `from_key_hashed_nocheck` / `from_hash` (both builders) | PARTIAL | Step 6: all three, word + Str; immutable builder copy-out via out-params (HB4); nocheck contract documented (wrong hash = logic error, vacant/duplicate/lost-after-resize). |
+| RawEntry | `RawEntryMut` enum; `or_insert` / `or_insert_with` / `and_modify` / `and_replace_entry_with` | PARTIAL | Step 6: unified handle + split() folafol; or_insert_with maker `kaj(key)->val` (tuple maker HB4); and_modify cannot mutate key; and_replace closure returns bikolpo. |
+| RawEntry | `RawOccupiedEntryMut` methods (`key`, `key_mut`, `into_key`, `get`, `get_mut`, `into_mut`, `get_key_value`, `get_key_value_mut`, `into_key_value`, `insert`, `insert_key`, `remove`, `remove_entry`, `replace_entry_with`) | PARTIAL | Step 6: word + Str occupied handles; copy-out/out-params instead of &mut (HB5); insert_key no rehash like upstream. |
+| RawEntry | `RawVacantEntryMut::insert` / `insert_hashed_nocheck` / `insert_with_hasher` | PARTIAL | Step 6: word + Str vacant handles; insert recomputes hash, nocheck trusts supplied hash, insert_with_hasher hasher used on growth rehash. |
 
 ### rustc-internal entry API (`rustc_entry.rs`, feature `rustc-internal-api`, off by default)
 
@@ -461,7 +473,7 @@ named in a row below.
 | --- | --- | --- | --- |
 | Crate | Module layout: `hash_map` / `hash_set` / `hash_table` modules + crate-root re-exports | PARTIAL | Same type names at the top level; no module-for-module mirror. |
 | Crate | Generic `K: Hash + Eq`, any `V` (struct/tuple/`String` keys in the generic map) | PARTIAL | Scalar word types + akkhor char (Step 3); f64 truncates silently (HB9), struct/String keys blocked (HB11), tuple HB4. |
-| Crate | Allocator type parameter `A: Allocator` (`Global` default, `allocator-api2`) | MISSING | Later step, if ever. |
+| Crate | Allocator type parameter `A: Allocator` (`Global` default, `allocator-api2`) | PARTIAL | Step 6: HbAllocator value object (global/counting-limiting/custom callbacks) instead of type parameter (HB10); clone aliases shared state like &A; allocator must outlive tables. |
 | Crate | Macros | MISSING | Upstream exports no collection macro at 0.17.2 (only the internal `cfg_select!` fallback in `macros.rs`); nothing user-facing to copy yet. |
 | Crate | Feature flags (`default-hasher`, `inline-more`, `allocator-api2`, `equivalent`, `raw-entry`, `serde`, `rayon`, `nightly`, `rustc-internal-api`, `rustc-dep-of-std`) | MISSING | No feature system in Step 1; gated items inventoried above. |
 | Crate | `no_std` + `alloc`-only operation; nightly specialisation paths | MISSING | Pirbaba runtime assumptions differ; not claimed. |
@@ -477,15 +489,16 @@ named in a row below.
   hasher-selection/seed hook.
 - Trilingual English/Banglish/Bangla aliases (counts in the summary).
 
-## Step 4 does NOT cover
+## Step 6 does NOT cover
 
 Everything marked MISSING or PARTIAL above, in plain terms:
 
-- **No raw entry API** (`raw_entry`/`raw_entry_mut` and friends) and
-  **no rustc-internal entry API** (`rustc_entry`, `rustc_try_insert`).
-- **No rayon** parallel iterators and **no serde** impls.
-- **No allocator API**: no `*_in` constructors, no `allocator()`, no
-  allocator type parameter.
+- **No rustc-internal entry API** (`rustc_entry`, `rustc_try_insert`).
+- **No rayon** parallel iterators and **no serde** impls (probe:
+  no Pirbaba serde-equivalent / parallel story on 0.13.1).
+- **No allocator type parameter**: HbAllocator is a value object;
+  transient entry/iterator handles stay global (lean forms avoid
+  them), allocator must outlive its tables.
 - **No generic `get<Q>` borrowed lookup** (`Equivalent`) beyond
   string-slice lookup in the Str* types and `entry_ref` by `&K`;
   **no struct/tuple/`String` keys** in the generic map (HB4/HB11);

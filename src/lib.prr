@@ -18,3 +18,5 @@ byabohar hashbrown::core;
 byabohar hashbrown::table;
 byabohar hashbrown::table_aliases;
 byabohar hashbrown::surface;
+byabohar hashbrown::allocator;
+byabohar hashbrown::raw_entry;

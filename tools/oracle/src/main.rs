@@ -148,7 +148,7 @@ fn run_int_map<W: Write>(
     writeln!(out, "end {letter} len={} ksum={ksum} vsum={vsum}", map.len())
 }
 
-fn int_map_checksum<S>(map: &HashMap<i64, i64, S>) -> (usize, i64, i64) {
+fn int_map_checksum<S, A>(map: &HashMap<i64, i64, S, A>) -> (usize, i64, i64) {
     let mut count = 0usize;
     let mut ksum: i64 = 0;
     let mut vsum: i64 = 0;
@@ -1367,6 +1367,262 @@ fn run_surface_step5<W: Write>(
     writeln!(out, "end {letter} len={} ksum={ksum} vsum={vsum}", map.len())
 }
 
+/// Counting allocator for Step 6 sequences P/Q: wraps
+/// Global, shares counters across clones (the Pirbaba
+/// HbAllocator clone-alias shape). Transcript prints only
+/// activity/balance booleans + live bytes after drop;
+/// exact counts differ by layout and are not transcripted.
+#[derive(Clone, Default)]
+struct CountingAlloc {
+    inner: std::rc::Rc<CountingInner>,
+}
+
+#[derive(Default)]
+struct CountingInner {
+    allocs: std::cell::Cell<usize>,
+    frees: std::cell::Cell<usize>,
+    live: std::cell::Cell<isize>,
+}
+
+unsafe impl allocator_api2::alloc::Allocator for CountingAlloc {
+    fn allocate(
+        &self,
+        layout: std::alloc::Layout,
+    ) -> Result<std::ptr::NonNull<[u8]>, allocator_api2::alloc::AllocError> {
+        let r = allocator_api2::alloc::Global.allocate(layout);
+        if r.is_ok() {
+            self.inner.allocs.set(self.inner.allocs.get() + 1);
+            self.inner
+                .live
+                .set(self.inner.live.get() + layout.size() as isize);
+        }
+        r
+    }
+
+    unsafe fn deallocate(&self, ptr: std::ptr::NonNull<u8>, layout: std::alloc::Layout) {
+        self.inner.frees.set(self.inner.frees.get() + 1);
+        self.inner
+            .live
+            .set(self.inner.live.get() - layout.size() as isize);
+        unsafe { allocator_api2::alloc::Global.deallocate(ptr, layout) }
+    }
+}
+
+impl CountingAlloc {
+    fn active(&self) -> bool {
+        self.inner.allocs.get() > 0
+    }
+    fn balance(&self) -> bool {
+        self.inner.allocs.get() == self.inner.frees.get()
+    }
+    fn live(&self) -> isize {
+        self.inner.live.get()
+    }
+}
+
+/// Step 6 sequence P: allocator-routed word map + raw
+/// entry + lean-equivalent entry forms.
+fn run_raw_step6<W: Write>(
+    out: &mut W,
+    letter: char,
+    seed: u64,
+    ops: u64,
+    keyspace: u64,
+) -> io::Result<()> {
+    use hashbrown::hash_map::RawEntryMut;
+    use std::hash::BuildHasher as _;
+    writeln!(out, "seq {letter} ops={ops} keyspace={keyspace}")?;
+    let mut rng = Rng::new(seed);
+    let alloc = CountingAlloc::default();
+    let mut map: HashMap<i64, i64, hashbrown::DefaultHashBuilder, CountingAlloc> =
+        HashMap::new_in(alloc.clone());
+    for _ in 0..ops {
+        let d = draw(&mut rng);
+        let key = int_key(&d, keyspace);
+        match d.kind {
+            0..=24 => {
+                let (occ, got) = match map.raw_entry_mut().from_key(&key) {
+                    RawEntryMut::Occupied(e) => (1, *e.into_mut()),
+                    RawEntryMut::Vacant(e) => (0, *e.insert(key, d.val).1),
+                };
+                writeln!(out, "raw_key {key} occ={occ} got={got} len={}", map.len())?;
+            }
+            25..=44 => {
+                let hash = map.hasher().hash_one(key);
+                let (occ, got) = match map.raw_entry_mut().from_hash(hash, |k| *k == key) {
+                    RawEntryMut::Occupied(e) => (1, *e.into_mut()),
+                    RawEntryMut::Vacant(e) => (0, *e.insert(key, d.val).1),
+                };
+                writeln!(out, "raw_hash {key} occ={occ} got={got} len={}", map.len())?;
+            }
+            45..=59 => {
+                let got = *map.entry(key).or_insert(d.val);
+                writeln!(out, "lean {key} got={got} len={}", map.len())?;
+            }
+            60..=74 => {
+                let occ = bit(map.contains_key(&key));
+                let mut modified = 0;
+                match map.raw_entry_mut().from_key(&key) {
+                    RawEntryMut::Occupied(mut e) => {
+                        e.and_modify(|k, v| *v += *k);
+                        modified = 1;
+                    }
+                    RawEntryMut::Vacant(_) => {}
+                }
+                writeln!(
+                    out,
+                    "raw_modify {key} occ={occ} mod={modified} val={}",
+                    opt(map.get(&key).copied())
+                )?;
+            }
+            75..=84 => {
+                let (occ, result) = match map.raw_entry_mut().from_key(&key) {
+                    RawEntryMut::Occupied(mut e) => (1, e.insert(d.val)),
+                    RawEntryMut::Vacant(e) => (0, *e.insert(key, d.val).1),
+                };
+                writeln!(
+                    out,
+                    "raw_split {key} occ={occ} result={result} len={}",
+                    map.len()
+                )?;
+            }
+            85..=89 => {
+                let cloned = map.clone();
+                writeln!(
+                    out,
+                    "alloc_clone len={} eq={} active={}",
+                    cloned.len(),
+                    bit(cloned == map),
+                    bit(alloc.active())
+                )?;
+            }
+            90..=94 => {
+                writeln!(
+                    out,
+                    "lean_state {key} has={} val={}",
+                    bit(map.contains_key(&key)),
+                    opt(map.get(&key).copied())
+                )?;
+            }
+            _ => {
+                let (count, ksum, vsum) = int_map_checksum(&map);
+                writeln!(out, "iter count={count} ksum={ksum} vsum={vsum}")?;
+            }
+        }
+    }
+    let (_, ksum, vsum) = int_map_checksum(&map);
+    let end_len = map.len();
+    drop(map);
+    writeln!(
+        out,
+        "end {letter} len={end_len} ksum={ksum} vsum={vsum} alloc_live={} alloc_active={} alloc_balance={}",
+        alloc.live(),
+        bit(alloc.active()),
+        bit(alloc.balance())
+    )
+}
+
+/// Step 6 sequence Q: allocator-routed String map + raw
+/// entry + lean-equivalent entry forms.
+fn run_str_raw_step6<W: Write>(
+    out: &mut W,
+    letter: char,
+    seed: u64,
+    ops: u64,
+    keyspace: u64,
+) -> io::Result<()> {
+    use hashbrown::hash_map::RawEntryMut;
+    writeln!(out, "seq {letter} ops={ops} keyspace={keyspace}")?;
+    let mut rng = Rng::new(seed);
+    let alloc = CountingAlloc::default();
+    let mut map: HashMap<String, i64, hashbrown::DefaultHashBuilder, CountingAlloc> =
+        HashMap::new_in(alloc.clone());
+    for _ in 0..ops {
+        let d = draw(&mut rng);
+        let key = format!("k{}", d.r2 % keyspace);
+        match d.kind {
+            0..=34 => {
+                let (occ, got) = match map.raw_entry_mut().from_key(key.as_str()) {
+                    RawEntryMut::Occupied(e) => (1, *e.into_mut()),
+                    RawEntryMut::Vacant(e) => (0, *e.insert(key.clone(), d.val).1),
+                };
+                writeln!(out, "str_raw {key} occ={occ} got={got} len={}", map.len())?;
+            }
+            35..=54 => {
+                // Lean-equivalent: raw entry on borrowed key
+                // (normal entry would clone the String).
+                let got = match map.raw_entry_mut().from_key(key.as_str()) {
+                    RawEntryMut::Occupied(e) => *e.into_mut(),
+                    RawEntryMut::Vacant(e) => *e.insert(key.clone(), d.val).1,
+                };
+                writeln!(out, "str_lean {key} got={got} len={}", map.len())?;
+            }
+            55..=69 => {
+                let occ = bit(map.contains_key(key.as_str()));
+                let mut modified = 0;
+                match map.raw_entry_mut().from_key(key.as_str()) {
+                    RawEntryMut::Occupied(mut e) => {
+                        e.and_modify(|_k, v| *v += 1);
+                        modified = 1;
+                    }
+                    RawEntryMut::Vacant(_) => {}
+                }
+                writeln!(
+                    out,
+                    "str_raw_modify {key} occ={occ} mod={modified} val={}",
+                    opt(map.get(key.as_str()).copied())
+                )?;
+            }
+            70..=84 => {
+                let (occ, result) = match map.raw_entry_mut().from_key(key.as_str()) {
+                    RawEntryMut::Occupied(mut e) => (1, e.insert(d.val)),
+                    RawEntryMut::Vacant(e) => (0, *e.insert(key.clone(), d.val).1),
+                };
+                writeln!(
+                    out,
+                    "str_raw_split {key} occ={occ} result={result} len={}",
+                    map.len()
+                )?;
+            }
+            85..=94 => {
+                let cloned = map.clone();
+                writeln!(
+                    out,
+                    "str_alloc_clone len={} eq={} active={}",
+                    cloned.len(),
+                    bit(cloned == map),
+                    bit(alloc.active())
+                )?;
+            }
+            _ => {
+                let mut ksum: i64 = 0;
+                let mut vsum: i64 = 0;
+                for (k, v) in map.iter() {
+                    ksum += k.len() as i64 + k.bytes().map(|b| b as i64).sum::<i64>();
+                    vsum += v;
+                }
+                writeln!(out, "iter count={} ksum={ksum} vsum={vsum}", map.len())?;
+            }
+        }
+    }
+    let mut ksum: i64 = 0;
+    let mut vsum: i64 = 0;
+    for (k, v) in map.iter() {
+        ksum += k.len() as i64 + k.bytes().map(|b| b as i64).sum::<i64>();
+        vsum += v;
+    }
+    let end_len = map.len();
+    drop(map);
+    writeln!(
+        out,
+        "end {letter} len={end_len} ksum={ksum} vsum={vsum} alloc_live={} alloc_active={} alloc_balance={}",
+        alloc.live(),
+        bit(alloc.active()),
+        bit(alloc.balance())
+    )
+}
+
+
 fn main() -> io::Result<()> {
     let stdout = io::stdout();
     let lock = stdout.lock();
@@ -1396,7 +1652,9 @@ fn main() -> io::Result<()> {
     run_table_step4(&mut out, 'N', 0x2545_F491_4F6C_DD1F, 2000, 128, true)?;
 
     run_surface_step5(&mut out, 'O', 0x9E37_79B9_7F4A_7C19, 2000, 64)?;
+    run_raw_step6(&mut out, 'P', 0xD1B5_4A32_D192_ED07, 2000, 64)?;
+    run_str_raw_step6(&mut out, 'Q', 0xA076_1D64_78BD_6430, 2000, 32)?;
 
-    writeln!(out, "TOTAL seqs=15 ops=45000")?;
+    writeln!(out, "TOTAL seqs=17 ops=49000")?;
     out.flush()
 }

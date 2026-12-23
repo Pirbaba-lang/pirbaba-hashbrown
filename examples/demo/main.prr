@@ -238,6 +238,24 @@ kaj mul() -> songkhya {
   dhoro y7: songkhya = chhapao(" str=");
   dhoro y8: songkhya = nijlekha_chhapao(&stt_out);
   dhoro y9: songkhya = chhapao_line("");
+  // Step 6: allocator + raw entry + lean forms
+  dhoro bodlano alloc: HbAllocator = HbAllocator::counting(0);
+  dhoro bodlano am: HashMap<songkhya, songkhya> = hashmap_with_hasher_in(HASHER_FX, 42, &alloc);
+  dhoro bodlano rb: RawEntryBuilderMut = hashmap_raw_entry_mut(&bodlano am);
+  dhoro bodlano re: RawEntryMut = rb.from_key(7);
+  dhoro raw_v: songkhya = re.or_insert(7, 70);
+  dhoro lean_v: songkhya = hashmap_or_insert_lean(&bodlano am, 7, 71);
+  dhoro z1: songkhya = chhapao("step6 raw=");
+  dhoro z2: songkhya = print_num(raw_v);
+  dhoro z3: songkhya = chhapao(" lean=");
+  dhoro z4: songkhya = print_num(lean_v);
+  dhoro z5: songkhya = chhapao(" alloc_active=");
+  dhoro z6: songkhya = print_bool(alloc.alloc_count() > 0);
+  dhoro z7: songkhya = chhapao_line("");
+  dhoro ref_: songkhya = re.free();
+  dhoro rbf: songkhya = rb.free();
+  dhoro amf: songkhya = am.free();
+  dhoro allocf: songkhya = alloc.free();
   dhoro htf: songkhya = hashtable_free(&bodlano ht);
   dhoro sttf: songkhya = stt.free();
   dhoro unif: songkhya = uni.free();

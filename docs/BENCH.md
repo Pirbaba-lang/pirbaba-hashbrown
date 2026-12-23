@@ -1,4 +1,4 @@
-# Benchmarks vs real hashbrown 0.17.2 (Step 5)
+# Benchmarks vs real hashbrown 0.17.2 (Step 6)
 
 CI job `bench` builds both sides on the same runner and runs
 `scripts/bench_compare.sh`: the Rust oracle
@@ -13,7 +13,10 @@ faster/slower claim is made; per-case numbers below.
 
 ## Methodology
 
-- 18 cases x sizes 100 / 10,000 / 1,000,000: int map and
+- 21 cases x sizes 100 / 10,000 / 1,000,000 (Step 6 adds
+  int_entry_lean / str_entry_lean / table_lookup_lean:
+  allocation-free entry/find forms; oracle side is the
+  same upstream entry/find, already stack values): int map and
   string map insert (grow + reserved), lookup hit/miss,
   remove, iterate, entry; deterministic-FX int insert/lookup
   (seed 12345 both sides); caller-hash HashTable insert/lookup
@@ -127,7 +130,17 @@ iterate/remaining. HB14 logged with probe evidence.
   order are not claimed (hash algorithm also differs).
 - allocation_size diverges: upstream one allocation,
   buckets*size_of(entry) + buckets + 16 trailing ctrl,
-  aligned; here header+scratch 120 bytes + ctrl + keys +
+  aligned; here header+scratch 128 bytes + ctrl + keys +
   vals as separate allocations (+ owned key bytes for
   string kinds). Reported values differ; accounting is
   documented, not identical.
+
+## Step 6 lean forms: before -> after
+
+Before = Step 5 after-run (CI 51279758015) handle-form
+rows: int_entry 135/133/286, str_entry 244/248/638,
+table_lookup_hit 606/607/862 ns/op at n=100/10k/1M.
+After = Step 6 CI bench run (numbers filled from that
+run; different runner, compare directionally, variance
+named). Lean forms allocate nothing per op: no entry
+handle buffer, no capturing eq closure.

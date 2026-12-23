@@ -69,6 +69,7 @@
 //   9 scratch cell (old-value out word; single-threaded use)
 //   10 custom word-hash fn code, 11 its env (Step 3)
 //   12 custom str-hash fn code, 13 its env (Step 3)
+//   14 allocator buffer (Step 6; 0 = global boraddo/mukto)
 // ctrl: one byte per bucket: 0..127 = h2 tag of the entry,
 // 255 = EMPTY, 128 = DELETED (tombstone). keys: one word per
 // bucket (int kinds) or two words ptr+len (str kinds, owned
@@ -142,6 +143,16 @@ kathamo StrSetAlgebra { st: songkhya }
 kathamo StrSetEntry { gopon st: songkhya }
 kathamo StrOccupiedError { st: songkhya }
 kathamo HashBuilder { gopon st: songkhya }
+// Step 6 allocator value (allocator-api equivalent; no `A`
+// type parameter, HB10). Buffer: 0 alloc fn code, 1 alloc
+// env, 2 free fn code, 3 free env, 4 alloc count,
+// 5 free count, 6 live bytes, 7 limit bytes (0 = none),
+// 8 kind (0 global, 1 counting/limiting, 2 custom
+// callbacks). Table storage (header, scratch, arrays,
+// owned string keys, growth, clone) routes through it;
+// transient entry/iterator handles stay global (upstream
+// they are stack values; Step 6 lean forms avoid them).
+kathamo HbAllocator { gopon st: songkhya }
 gun BuildHasher {
   kaj hash_word(&ami, x: songkhya) -> songkhya;
   kaj hash_str(&ami, s: &lekha) -> songkhya;
@@ -218,6 +229,88 @@ kaj hb_dup(p: songkhya, len: songkhya) -> songkhya {
   jodi len > 0 { onirapod { dhoro c: songkhya = memkopi(buf, p, len); } }
   dhoro z: songkhya = hb_bset(buf, len, 0);
   ferot buf;
+}
+// ---- allocator routing (Step 6) ----
+// alloc buffer layout is documented at HbAllocator above.
+// Custom callbacks: alloc kaj(size) -> ptr (0 = failure),
+// free kaj(ptr, size) -> songkhya. Counting kind enforces
+// its byte limit before allocating (failure = 0, table
+// unchanged on every path that checks, like boraddo OOM).
+kaj hb_alloc_via(alloc: songkhya, size: songkhya) -> songkhya {
+  jodi size <= 0 { ferot 0; }
+  jodi alloc == 0 { ferot boraddo(size); }
+  dhoro kind: songkhya = hb_w(alloc, 8);
+  jodi kind == 0 { ferot boraddo(size); }
+  jodi kind == 1 {
+    dhoro limit: songkhya = hb_w(alloc, 7);
+    jodi limit > 0 {
+      jodi hb_w(alloc, 6) + size > limit { ferot 0; }
+    }
+    dhoro p: songkhya = boraddo(size);
+    jodi p != 0 {
+      dhoro z4: songkhya = hb_wset(alloc, 4, hb_w(alloc, 4) + 1);
+      dhoro z6: songkhya = hb_wset(alloc, 6, hb_w(alloc, 6) + size);
+    }
+    ferot p;
+  }
+  dhoro code: songkhya = hb_w(alloc, 0);
+  jodi code == 0 { ferot 0; }
+  dhoro bodlano p: songkhya = 0;
+  onirapod { p = thikana_dako2(code, hb_w(alloc, 1), size); }
+  jodi p != 0 {
+    dhoro z4: songkhya = hb_wset(alloc, 4, hb_w(alloc, 4) + 1);
+    dhoro z6: songkhya = hb_wset(alloc, 6, hb_w(alloc, 6) + size);
+  }
+  ferot p;
+}
+kaj hb_free_via(alloc: songkhya, ptr: songkhya, size: songkhya) -> songkhya {
+  jodi ptr == 0 { ferot 0; }
+  jodi alloc == 0 { ferot mukto(ptr); }
+  dhoro kind: songkhya = hb_w(alloc, 8);
+  jodi kind == 0 { ferot mukto(ptr); }
+  dhoro z5: songkhya = hb_wset(alloc, 5, hb_w(alloc, 5) + 1);
+  dhoro bodlano live: songkhya = hb_w(alloc, 6) - size;
+  jodi live < 0 { live = 0; }
+  dhoro z6: songkhya = hb_wset(alloc, 6, live);
+  jodi kind == 1 { ferot mukto(ptr); }
+  dhoro code: songkhya = hb_w(alloc, 2);
+  jodi code == 0 { ferot mukto(ptr); }
+  dhoro bodlano r: songkhya = 0;
+  onirapod { r = thikana_dako3(code, hb_w(alloc, 3), ptr, size); }
+  ferot r;
+}
+kaj hb_buf_via(alloc: songkhya, words: songkhya) -> songkhya {
+  dhoro buf: songkhya = hb_alloc_via(alloc, words * 8);
+  jodi buf == 0 { ferot 0; }
+  dhoro bodlano i: songkhya = 0;
+  jotokkhon i < words {
+    dhoro z: songkhya = hb_wset(buf, i, 0);
+    i = i + 1;
+  }
+  ferot buf;
+}
+kaj hb_dup_via(alloc: songkhya, p: songkhya, len: songkhya) -> songkhya {
+  dhoro buf: songkhya = hb_alloc_via(alloc, len + 1);
+  jodi buf == 0 { ferot 0; }
+  jodi len > 0 { onirapod { dhoro c: songkhya = memkopi(buf, p, len); } }
+  dhoro z: songkhya = hb_bset(buf, len, 0);
+  ferot buf;
+}
+kaj hb_st_alloc(st: songkhya) -> songkhya {
+  jodi st == 0 { ferot 0; }
+  ferot hb_w(st, 14);
+}
+kaj hb_alloc_st(st: songkhya, size: songkhya) -> songkhya {
+  ferot hb_alloc_via(hb_st_alloc(st), size);
+}
+kaj hb_free_st(st: songkhya, ptr: songkhya, size: songkhya) -> songkhya {
+  ferot hb_free_via(hb_st_alloc(st), ptr, size);
+}
+kaj hb_buf_st(st: songkhya, words: songkhya) -> songkhya {
+  ferot hb_buf_via(hb_st_alloc(st), words);
+}
+kaj hb_dup_st(st: songkhya, p: songkhya, len: songkhya) -> songkhya {
+  ferot hb_dup_via(hb_st_alloc(st), p, len);
 }
 kaj hb_lekha_ptr(s: &lekha) -> songkhya {
   onirapod { ferot lekha_thikana(s); }
@@ -425,18 +518,23 @@ kaj hb_is_table_kind(kind: songkhya) -> bul {
 // Allocate ctrl/keys/vals for `buckets` into the header.
 // Returns mittha on allocation failure (header left with
 // zero buckets; caller decides). ctrl starts all EMPTY.
+// Key-array word count for a bucket count (str kinds store
+// ptr+len per bucket).
+kaj hb_key_words(st: songkhya, buckets: songkhya) -> songkhya {
+  jodi hb_is_str_kind(hb_w(st, 8)) { ferot buckets * 2; }
+  ferot buckets;
+}
 kaj hb_alloc_arrays(st: songkhya, buckets: songkhya) -> bul {
-  dhoro ctrl: songkhya = boraddo(buckets);
+  dhoro ctrl: songkhya = hb_alloc_st(st, buckets);
   jodi ctrl == 0 { ferot mittha; }
   dhoro zf: songkhya = hb_ctrl_fill_empty(ctrl, buckets);
-  dhoro bodlano key_words: songkhya = buckets;
-  jodi hb_is_str_kind(hb_w(st, 8)) { key_words = buckets * 2; }
-  dhoro keys: songkhya = hb_buf(key_words);
-  jodi keys == 0 { dhoro f: songkhya = mukto(ctrl); ferot mittha; }
-  dhoro vals: songkhya = hb_buf(buckets);
+  dhoro key_words: songkhya = hb_key_words(st, buckets);
+  dhoro keys: songkhya = hb_buf_st(st, key_words);
+  jodi keys == 0 { dhoro f: songkhya = hb_free_st(st, ctrl, buckets); ferot mittha; }
+  dhoro vals: songkhya = hb_buf_st(st, buckets);
   jodi vals == 0 {
-    dhoro f1: songkhya = mukto(ctrl);
-    dhoro f2: songkhya = mukto(keys);
+    dhoro f1: songkhya = hb_free_st(st, ctrl, buckets);
+    dhoro f2: songkhya = hb_free_st(st, keys, key_words * 8);
     ferot mittha;
   }
   dhoro z0: songkhya = hb_wset(st, 0, ctrl);
@@ -445,23 +543,28 @@ kaj hb_alloc_arrays(st: songkhya, buckets: songkhya) -> bul {
   dhoro z3: songkhya = hb_wset(st, 3, buckets);
   ferot sotto;
 }
-kaj hb_table_new(kind: songkhya, hasher: songkhya, seed: songkhya, cap_items: songkhya) -> songkhya {
-  dhoro st: songkhya = hb_buf(14);
+kaj hb_table_new_alloc(kind: songkhya, hasher: songkhya, seed: songkhya, cap_items: songkhya, alloc: songkhya) -> songkhya {
+  dhoro st: songkhya = hb_buf_via(alloc, 15);
   jodi st == 0 { ferot 0; }
   dhoro z6: songkhya = hb_wset(st, 6, hasher);
   dhoro z7: songkhya = hb_wset(st, 7, seed);
   dhoro z8: songkhya = hb_wset(st, 8, kind);
-  dhoro scratch: songkhya = hb_buf(1);
-  jodi scratch == 0 { dhoro f: songkhya = mukto(st); ferot 0; }
+  dhoro z14: songkhya = hb_wset(st, 14, alloc);
+  dhoro scratch: songkhya = hb_buf_via(alloc, 1);
+  jodi scratch == 0 { dhoro f: songkhya = hb_free_via(alloc, st, 120); ferot 0; }
   dhoro z9: songkhya = hb_wset(st, 9, scratch);
   dhoro buckets: songkhya = hb_buckets_for(cap_items);
   jodi buckets > 0 {
     jodi hb_alloc_arrays(st, buckets) == mittha {
-      dhoro f: songkhya = mukto(st);
+      dhoro f9: songkhya = hb_free_via(alloc, scratch, 8);
+      dhoro f: songkhya = hb_free_via(alloc, st, 120);
       ferot 0;
     }
   }
   ferot st;
+}
+kaj hb_table_new(kind: songkhya, hasher: songkhya, seed: songkhya, cap_items: songkhya) -> songkhya {
+  ferot hb_table_new_alloc(kind, hasher, seed, cap_items, 0);
 }
 kaj hb_key_eq(st: songkhya, idx: songkhya, key_word: songkhya, key_p: songkhya, key_len: songkhya) -> bul {
   dhoro keys: songkhya = hb_w(st, 1);
@@ -599,9 +702,9 @@ kaj hb_rehash_mode(st: songkhya, new_buckets: songkhya, hash_code: songkhya, has
   dhoro old_buckets: songkhya = hb_w(st, 3);
   jodi new_buckets == 0 {
     jodi hb_w(st, 4) > 0 { ferot mittha; }
-    dhoro f0: songkhya = mukto(old_ctrl);
-    dhoro f1: songkhya = mukto(old_keys);
-    dhoro f2: songkhya = mukto(old_vals);
+    dhoro f0: songkhya = hb_free_st(st, old_ctrl, old_buckets);
+    dhoro f1: songkhya = hb_free_st(st, old_keys, hb_key_words(st, old_buckets) * 8);
+    dhoro f2: songkhya = hb_free_st(st, old_vals, old_buckets * 8);
     dhoro z0: songkhya = hb_wset(st, 0, 0);
     dhoro z1: songkhya = hb_wset(st, 1, 0);
     dhoro z2: songkhya = hb_wset(st, 2, 0);
@@ -609,17 +712,16 @@ kaj hb_rehash_mode(st: songkhya, new_buckets: songkhya, hash_code: songkhya, has
     dhoro z5: songkhya = hb_wset(st, 5, 0);
     ferot sotto;
   }
-  dhoro ctrl: songkhya = boraddo(new_buckets);
+  dhoro ctrl: songkhya = hb_alloc_st(st, new_buckets);
   jodi ctrl == 0 { ferot mittha; }
   dhoro zf: songkhya = hb_ctrl_fill_empty(ctrl, new_buckets);
-  dhoro bodlano key_words: songkhya = new_buckets;
-  jodi hb_is_str_kind(hb_w(st, 8)) { key_words = new_buckets * 2; }
-  dhoro keys: songkhya = hb_buf(key_words);
-  jodi keys == 0 { dhoro f: songkhya = mukto(ctrl); ferot mittha; }
-  dhoro vals: songkhya = hb_buf(new_buckets);
+  dhoro key_words: songkhya = hb_key_words(st, new_buckets);
+  dhoro keys: songkhya = hb_buf_st(st, key_words);
+  jodi keys == 0 { dhoro f: songkhya = hb_free_st(st, ctrl, new_buckets); ferot mittha; }
+  dhoro vals: songkhya = hb_buf_st(st, new_buckets);
   jodi vals == 0 {
-    dhoro f1: songkhya = mukto(ctrl);
-    dhoro f2: songkhya = mukto(keys);
+    dhoro f1: songkhya = hb_free_st(st, ctrl, new_buckets);
+    dhoro f2: songkhya = hb_free_st(st, keys, key_words * 8);
     ferot mittha;
   }
   dhoro bodlano idx: songkhya = 0;
@@ -627,7 +729,10 @@ kaj hb_rehash_mode(st: songkhya, new_buckets: songkhya, hash_code: songkhya, has
     dhoro c: songkhya = hb_b(old_ctrl, idx);
     jodi c < HB_DELETED {
       dhoro bodlano hash: osongkhya64 = 0;
-      jodi use_caller == 1 {
+      // use_caller 1 = HashTable (hash stored in vals);
+      // 2 = raw-entry insert_with_hasher growth (Step 6:
+      // caller hasher recomputes placement, vals kept).
+      jodi use_caller != 0 {
         hash = hb_caller_hash(st, idx, hash_code, hash_env);
       } nahole jodi hb_is_table_kind(hb_w(st, 8)) {
         hash = rupantor::<osongkhya64>(hb_w(old_vals, idx));
@@ -652,9 +757,9 @@ kaj hb_rehash_mode(st: songkhya, new_buckets: songkhya, hash_code: songkhya, has
     }
     idx = idx + 1;
   }
-  dhoro f0: songkhya = mukto(old_ctrl);
-  dhoro f1: songkhya = mukto(old_keys);
-  dhoro f2: songkhya = mukto(old_vals);
+  dhoro f0: songkhya = hb_free_st(st, old_ctrl, old_buckets);
+  dhoro f1: songkhya = hb_free_st(st, old_keys, hb_key_words(st, old_buckets) * 8);
+  dhoro f2: songkhya = hb_free_st(st, old_vals, old_buckets * 8);
   dhoro z0: songkhya = hb_wset(st, 0, ctrl);
   dhoro z1: songkhya = hb_wset(st, 1, keys);
   dhoro z2: songkhya = hb_wset(st, 2, vals);
@@ -709,7 +814,7 @@ kaj hb_clear(st: songkhya) -> songkhya {
   jotokkhon i < buckets {
     jodi hb_b(ctrl, i) < HB_DELETED {
       jodi hb_is_str_kind(hb_w(st, 8)) {
-        dhoro f: songkhya = mukto(hb_w(keys, i * 2));
+        dhoro f: songkhya = hb_free_st(st, hb_w(keys, i * 2), hb_w(keys, i * 2 + 1) + 1);
         dhoro zk0: songkhya = hb_wset(keys, i * 2, 0);
         dhoro zk1: songkhya = hb_wset(keys, i * 2 + 1, 0);
       }
@@ -725,12 +830,15 @@ kaj hb_clear(st: songkhya) -> songkhya {
 }
 kaj hb_table_free(st: songkhya) -> songkhya {
   jodi st == 0 { ferot 0; }
+  dhoro alloc: songkhya = hb_w(st, 14);
+  dhoro buckets: songkhya = hb_w(st, 3);
+  dhoro key_words: songkhya = hb_key_words(st, buckets);
   dhoro c: songkhya = hb_clear(st);
-  dhoro f0: songkhya = mukto(hb_w(st, 0));
-  dhoro f1: songkhya = mukto(hb_w(st, 1));
-  dhoro f2: songkhya = mukto(hb_w(st, 2));
-  dhoro f9: songkhya = mukto(hb_w(st, 9));
-  dhoro f3: songkhya = mukto(st);
+  dhoro f0: songkhya = hb_free_via(alloc, hb_w(st, 0), buckets);
+  dhoro f1: songkhya = hb_free_via(alloc, hb_w(st, 1), key_words * 8);
+  dhoro f2: songkhya = hb_free_via(alloc, hb_w(st, 2), buckets * 8);
+  dhoro f9: songkhya = hb_free_via(alloc, hb_w(st, 9), 8);
+  dhoro f3: songkhya = hb_free_via(alloc, st, 120);
   ferot 0;
 }
 // Insert/replace a word key. Returns 1 when an old value was
@@ -807,7 +915,7 @@ kaj hb_insert_str(st: songkhya, key_p: songkhya, key_len: songkhya, val: songkhy
     ferot 1;
   }
   jodi r == 0 - 1 { ferot 0 - 1; }
-  dhoro copy: songkhya = hb_dup(key_p, key_len);
+  dhoro copy: songkhya = hb_dup_st(st, key_p, key_len);
   jodi copy == 0 { ferot 0 - 1; }
   dhoro slot: songkhya = 0 - r - 2;
   jodi hb_b(hb_w(st, 0), slot) == HB_DELETED {
@@ -834,7 +942,7 @@ kaj hb_remove_str(st: songkhya, key_p: songkhya, key_len: songkhya, old_cell: so
   dhoro r: songkhya = hb_probe(st, hash, 0, key_p, key_len);
   jodi r < 0 { ferot mittha; }
   dhoro z: songkhya = hb_wset(old_cell, 0, hb_w(hb_w(st, 2), r));
-  dhoro f: songkhya = mukto(hb_w(hb_w(st, 1), r * 2));
+  dhoro f: songkhya = hb_free_st(st, hb_w(hb_w(st, 1), r * 2), hb_w(hb_w(st, 1), r * 2 + 1) + 1);
   dhoro zk0: songkhya = hb_wset(hb_w(st, 1), r * 2, 0);
   dhoro zk1: songkhya = hb_wset(hb_w(st, 1), r * 2 + 1, 0);
   dhoro zc: songkhya = hb_bset(hb_w(st, 0), r, HB_DELETED);
@@ -1029,7 +1137,7 @@ kaj hb_next_occupied(st: songkhya, from: songkhya) -> songkhya {
 // Tombstone one occupied bucket (frees an owned string key).
 kaj hb_remove_at(st: songkhya, idx: songkhya) -> songkhya {
   jodi hb_is_str_kind(hb_w(st, 8)) {
-    dhoro f: songkhya = mukto(hb_w(hb_w(st, 1), idx * 2));
+    dhoro f: songkhya = hb_free_st(st, hb_w(hb_w(st, 1), idx * 2), hb_w(hb_w(st, 1), idx * 2 + 1) + 1);
     dhoro zk0: songkhya = hb_wset(hb_w(st, 1), idx * 2, 0);
     dhoro zk1: songkhya = hb_wset(hb_w(st, 1), idx * 2 + 1, 0);
   }
@@ -1073,10 +1181,13 @@ kaj hb_shrink_to(st: songkhya, min_capacity: songkhya) -> songkhya {
   ferot hb_shrink_to_mode(st, min_capacity, 0, 0, 0);
 }
 // Deep copy of a table (same kind/hasher/seed/buckets,
-// owned string keys duplicated). 0 on allocation failure.
-kaj hb_clone_table(st: songkhya) -> songkhya {
+// owned string keys duplicated) into `alloc` (clone keeps
+// the source allocator, upstream Clone A: Clone;
+// clone_from passes the destination allocator so adopted
+// arrays stay consistent). 0 on allocation failure.
+kaj hb_clone_table_alloc(st: songkhya, alloc: songkhya) -> songkhya {
   jodi st == 0 { ferot 0; }
-  dhoro copy: songkhya = hb_table_new(hb_w(st, 8), hb_w(st, 6), hb_w(st, 7), 0);
+  dhoro copy: songkhya = hb_table_new_alloc(hb_w(st, 8), hb_w(st, 6), hb_w(st, 7), 0, alloc);
   jodi copy == 0 { ferot 0; }
   dhoro zc0: songkhya = hb_wset(copy, 10, hb_w(st, 10));
   dhoro zc1: songkhya = hb_wset(copy, 11, hb_w(st, 11));
@@ -1096,7 +1207,7 @@ kaj hb_clone_table(st: songkhya) -> songkhya {
       jodi hb_is_str_kind(hb_w(st, 8)) {
         dhoro kp: songkhya = hb_w(hb_w(st, 1), i * 2);
         dhoro kl: songkhya = hb_w(hb_w(st, 1), i * 2 + 1);
-        dhoro dup: songkhya = hb_dup(kp, kl);
+        dhoro dup: songkhya = hb_dup_st(copy, kp, kl);
         jodi dup == 0 {
           dhoro zl: songkhya = hb_wset(copy, 4, hb_w(st, 4));
           dhoro f: songkhya = hb_table_free(copy);
@@ -1114,6 +1225,9 @@ kaj hb_clone_table(st: songkhya) -> songkhya {
   dhoro zl: songkhya = hb_wset(copy, 4, hb_w(st, 4));
   dhoro zt: songkhya = hb_wset(copy, 5, hb_w(st, 5));
   ferot copy;
+}
+kaj hb_clone_table(st: songkhya) -> songkhya {
+  ferot hb_clone_table_alloc(st, hb_st_alloc(st));
 }
 // Content equality (hasher/seed/buckets may differ, like
 // upstream Eq across builders). Kind must match.
@@ -1142,7 +1256,7 @@ kaj hb_eq_tables(a: songkhya, b: songkhya) -> bul {
 kaj hb_allocation_size(st: songkhya) -> songkhya {
   jodi st == 0 { ferot 0; }
   dhoro buckets: songkhya = hb_w(st, 3);
-  dhoro bodlano total: songkhya = 120 + buckets + buckets * 8;
+  dhoro bodlano total: songkhya = 128 + buckets + buckets * 8;
   jodi hb_is_str_kind(hb_w(st, 8)) {
     total = total + buckets * 16;
     dhoro bodlano idx: songkhya = hb_next_occupied(st, 0);
@@ -3888,3 +4002,20 @@ kaj hb_strmap_st(map: &StrHashMap) -> songkhya { ferot map.st; }
 kaj hb_strset_st(set: &StrHashSet) -> songkhya { ferot set.st; }
 kaj hb_strmap_wrap(st: songkhya) -> StrHashMap { ferot StrHashMap { st: st }; }
 kaj hb_strset_wrap(st: songkhya) -> StrHashSet { ferot StrHashSet { st: st }; }
+// Step 6: allocator handle accessors + builder+allocator
+// table construction for allocator.prr.
+kaj hb_allocator_buf(alloc: &HbAllocator) -> songkhya { ferot alloc.st; }
+kaj hb_allocator_wrap(buf: songkhya) -> HbAllocator { ferot HbAllocator { st: buf }; }
+kaj hb_table_new_builder_alloc(kind: songkhya, builder: songkhya, cap_items: songkhya, alloc: songkhya) -> songkhya {
+  jodi builder == 0 {
+    ferot hb_table_new_alloc(kind, HASHER_FX, hb_random_seed(), cap_items, alloc);
+  }
+  dhoro st: songkhya = hb_table_new_alloc(kind, hb_w(builder, 0), hb_w(builder, 1), cap_items, alloc);
+  jodi st == 0 { ferot 0; }
+  dhoro z0: songkhya = hb_wset(st, 10, hb_w(builder, 2));
+  dhoro z1: songkhya = hb_wset(st, 11, hb_w(builder, 3));
+  dhoro z2: songkhya = hb_wset(st, 12, hb_w(builder, 4));
+  dhoro z3: songkhya = hb_wset(st, 13, hb_w(builder, 5));
+  ferot st;
+}
+kaj hb_builder_buf(builder: &HashBuilder) -> songkhya { ferot builder.st; }

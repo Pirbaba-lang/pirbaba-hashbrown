@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.6.0 — Step 6: allocator + raw entry + lean forms (2026-12-23)
+
+- `HbAllocator` value object (global / counting-limiting
+  / custom alloc+free callbacks; no `A` type parameter,
+  HB10): `*_in` constructors + `allocator()` for word
+  map/set/table and Str forms. Table storage (header,
+  scratch, arrays, owned string keys, growth, clone)
+  routes through it; counting test proves routing and
+  balance, limit failure tested via constructor +
+  try_reserve AllocError with table unchanged. Header
+  15 words; empty allocation_size 120 -> 128.
+- Raw entry word + Str: builders
+  from_key/from_key_hashed_nocheck/from_hash,
+  RawEntryMut or_insert/or_insert_with/and_modify/
+  and_replace_entry_with/insert/split, occupied +
+  vacant handles incl. insert_hashed_nocheck and
+  insert_with_hasher. Copy-out/out-params (HB4/HB5);
+  nocheck wrong-hash contract documented and case-tested.
+- Lean allocation-free forms (additive, nothing
+  deprecated): or_insert_lean / entry_state_lean /
+  iter_next_lean (word + Str), hashtable_find_word(+index),
+  strhashtable_find_lean, hashtable_or_insert_word.
+  Bench gains int_entry_lean / str_entry_lean /
+  table_lookup_lean (21 cases; docs/BENCH.md).
+- Serde/rayon probe: no Pirbaba serde-equivalent or
+  parallel-iteration story on 0.13.1; rows stay MISSING,
+  no framework built.
+- Cases 603 -> 675, run_tests 13 -> 14 (demo step6),
+  differential 15 -> 17 sequences / 45,000 -> 49,000 ops
+  exact (seq P word allocator/raw/lean, seq Q Str;
+  oracle counting allocator via allocator-api2, activity
+  booleans only in transcript), parity 42/79/33 ->
+  42/92/20 of 154. Zero new generic definitions
+  (HB7/HB13 caps untouched). No new HB problems.
+- No registry publish/signing in Step 6 (main-chat gate).
+
 ## 0.5.0 — Step 5: performance/exactness + surface remainder (2026-12-23)
 
 - Bench harness in CI vs real hashbrown 0.17.2 (18 cases x

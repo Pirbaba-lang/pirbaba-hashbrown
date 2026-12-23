@@ -1,4 +1,4 @@
-# pirbaba-hashbrown API (Step 5, package 0.5.0)
+# pirbaba-hashbrown API (Step 6, package 0.6.0)
 
 Requires Pirbaba >= 0.13.1. Import lean:
 `byabohar alloc; byabohar io; byabohar string; byabohar hashbrown;`
@@ -546,3 +546,91 @@ set/remaining/len/size_hint/is_empty/clone/iter/free`),
   `StrHashSet::from_values2/3` (+ trilingual aliases).
   Duplicate map key: last wins; set dedups.
 - Performance/exactness: docs/BENCH.md.
+
+## Step 6: allocator, raw entry, lean forms
+
+### HbAllocator (allocator-api equivalent, value object)
+
+No `A: Allocator` type parameter exists in Pirbaba
+(HB10: 3 generic params is a syntax error), so the
+allocator is a value: `HbAllocator::global()` /
+`counting(limit_bytes)` (0 = no limit) /
+`custom(alloc_fn, free_fn)` where
+`alloc_fn: kaj(size) -> ptr` (0 = failure) and
+`free_fn: kaj(ptr, size) -> songkhya`. Methods:
+`kind/is_global/alloc_count/free_count/live_bytes/
+limit/set_limit/allocate/deallocate/clone/free`
+(+ Banglish/Bangla aliases; free fns
+`allocator_global/counting/custom` + aliases).
+
+Table storage routes through the allocator: header,
+scratch, ctrl/keys/vals arrays, owned string keys,
+growth/rehash, clone. Transient entry/iterator handles
+stay global (upstream stack values; lean forms below
+avoid them). Counting/limiting enforces the live-byte
+limit before allocating; failure surfaces like `boraddo`
+OOM (constructor empty table / insert -1 /
+`try_reserve` AllocError, table unchanged on checked
+paths), never a panic. Clone aliases the same state
+(shared counts/limit, the `&A` shape); free the
+allocator once, after freeing its tables — the
+allocator must outlive every table built on it.
+`clone` keeps the source allocator; `clone_from`
+allocates through the destination allocator.
+
+Constructors: word map/set free fns
+`hashmap_new_in/with_capacity_in/with_hasher_in/
+with_capacity_and_hasher_in/with_builder_in/
+with_capacity_and_builder_in`, `hashmap_allocator`
+(same for `hashset_*`), `hashtable_new_in/
+with_capacity_in`, `hashtable_allocator`;
+`StrHashMap/StrHashSet::new_in/with_capacity_in/
+with_hasher_in/with_capacity_and_hasher_in/
+with_builder_in/allocator`,
+`StrHashTable::new_in/with_capacity_in/allocator`.
+Trilingual aliases on the main forms. Header grew to
+15 words; empty `allocation_size()` is 128
+(header 120 + scratch 8).
+
+### Raw entry (word + Str)
+
+`hashmap_raw_entry(&map) -> RawEntryBuilder`,
+`hashmap_raw_entry_mut(&bodlano map) ->
+RawEntryBuilderMut`; Str mirrors
+`strhashmap_raw_entry(_mut)`. Builder lookups
+`from_key` / `from_key_hashed_nocheck(hash, key)` /
+`from_hash(hash, is_match)`; the immutable builder
+copies out via out-params and returns `bul` (HB4).
+`RawEntryMut`: `is_occupied/is_vacant/key/get/
+or_insert(key, val)/or_insert_with(key, maker)/
+and_modify(f)/and_replace_entry_with(f)/insert(key,
+val)/split() -> folafol<RawOccupiedEntryMut,
+RawVacantEntryMut>/free`. Occupied: `key/get/get_mut/
+into_mut/into_key/get_key_value/get_key_value_mut/
+into_key_value/insert/insert_key/remove/remove_entry/
+replace_entry_with/free`. Vacant: `insert` (hash
+recomputed) / `insert_hashed_nocheck` (supplied hash
+trusted) / `insert_with_hasher` (hasher used only if
+growth rehashes) / `free`. Str mirrors with `&lekha`
+keys and `nijlekha` key copy-out.
+
+Safety contract (mirrors upstream): a wrong nocheck /
+from_hash hash is a logic error, never memory-unsafe
+here — the entry reads vacant, and inserting can
+duplicate the key or lose it after a resize. Handles
+share one buffer after `insert`/`split`: free once.
+
+### Lean allocation-free forms
+
+Additive; nothing deprecated. `hashmap_or_insert_lean`,
+`hashmap_entry_state_lean` (out-param),
+`hashmap_iter_next_lean` (cursor + out-params),
+`strhashmap_or_insert_lean`,
+`strhashmap_entry_state_lean`,
+`strhashmap_iter_next_lean`,
+`hashtable_find_word` / `hashtable_find_word_index`
+(closure-free word equality), `strhashtable_find_lean`,
+`hashtable_or_insert_word`. These allocate nothing:
+no entry/iterator handle buffer, no capturing closure.
+Bench cases `int_entry_lean` / `str_entry_lean` /
+`table_lookup_lean` in docs/BENCH.md.

@@ -1,0 +1,887 @@
+// pirbaba-hashbrown internal module: raw_entry
+// Step 6 raw-entry-shaped surface (upstream raw_entry.rs,
+// feature raw-entry, deprecated upstream in favour of
+// HashTable) on word map + Str map forms, plus lean
+// allocation-free entry/find/iterate forms.
+//
+// Safety/logical contract (upstream doc contract, all
+// safe here; violations are logic errors, never UB):
+// a supplied hash must equal the stored key's hash under
+// the map's hasher, or the entry is simply not found /
+// a duplicate is stored and later lost on resize (resize
+// recomputes hashes from keys). insert_key / key mutation
+// must not change the key's hash/equality. insert_with_
+// hasher's hasher must agree with the supplied hash and
+// with every existing key's placement hash.
+// Shape deviations (HB4/HB5/HB7/HB13): word-typed free
+// constructors, copy-out values + out-params instead of
+// (&mut K, &mut V) tuples, unified handle buffers,
+// or_insert_with takes the key + value-maker closure
+// (upstream FnOnce() -> (K, V) tuple is HB4-blocked),
+// and_modify's closure returns the new value and cannot
+// mutate the key (upstream gets &mut K too).
+// Lean forms allocate nothing: no entry/iterator handle
+// buffer, no capturing eq closure, no StrEntry key copy.
+
+kathamo RawEntryBuilder { st: songkhya }
+kathamo RawEntryBuilderMut { st: songkhya }
+kathamo RawEntryMut { st: songkhya }
+kathamo RawOccupiedEntryMut { st: songkhya }
+kathamo RawVacantEntryMut { st: songkhya }
+kathamo StrRawEntryBuilder { st: songkhya }
+kathamo StrRawEntryBuilderMut { st: songkhya }
+kathamo StrRawEntryMut { st: songkhya }
+kathamo StrRawOccupiedEntryMut { st: songkhya }
+kathamo StrRawVacantEntryMut { st: songkhya }
+
+// Entry buffer: 0 table, 1 hash, 2 bucket idx (-1 none),
+// 3 state (1 occupied, 0 vacant, 2 absent), 4 key word
+// or owned key ptr (Str forms), 5 key len (Str forms).
+kaj hb_raw_buf(table: songkhya, hash: songkhya, idx: songkhya, state: songkhya, key_word: songkhya, key_len: songkhya) -> songkhya {
+  dhoro buf: songkhya = hb_buf(6);
+  jodi buf == 0 { ferot 0; }
+  dhoro z0: songkhya = hb_wset(buf, 0, table);
+  dhoro z1: songkhya = hb_wset(buf, 1, hash);
+  dhoro z2: songkhya = hb_wset(buf, 2, idx);
+  dhoro z3: songkhya = hb_wset(buf, 3, state);
+  dhoro z4: songkhya = hb_wset(buf, 4, key_word);
+  dhoro z5: songkhya = hb_wset(buf, 5, key_len);
+  ferot buf;
+}
+kaj hb_raw_state(buf: songkhya) -> songkhya {
+  jodi buf == 0 { ferot 2; }
+  ferot hb_w(buf, 3);
+}
+// Place a known-absent word entry at the insertion slot
+// for `hash` (nocheck: hash trusted verbatim). Growth
+// rehashes through caller hasher when use_caller=2
+// (insert_with_hasher), else the table hasher.
+kaj hb_raw_place_word(st: songkhya, hash: songkhya, key: songkhya, val: songkhya, hash_code: songkhya, hash_env: songkhya, use_caller: songkhya) -> songkhya {
+  jodi st == 0 { ferot 0 - 1; }
+  jodi hb_ensure_room_mode(st, hash_code, hash_env, use_caller) == mittha { ferot 0 - 1; }
+  dhoro r: songkhya = hb_probe_mode(st, rupantor::<osongkhya64>(hash), 0, 0, 0, 2, 0, 0);
+  jodi r == 0 - 1 { ferot 0 - 1; }
+  dhoro bodlano slot: songkhya = r;
+  jodi r < 0 { slot = 0 - r - 2; }
+  jodi hb_b(hb_w(st, 0), slot) == HB_DELETED {
+    dhoro zt: songkhya = hb_wset(st, 5, hb_w(st, 5) - 1);
+  }
+  dhoro zc: songkhya = hb_bset(hb_w(st, 0), slot, hb_h2(rupantor::<osongkhya64>(hash)));
+  dhoro zk: songkhya = hb_wset(hb_w(st, 1), slot, key);
+  dhoro zv: songkhya = hb_wset(hb_w(st, 2), slot, val);
+  dhoro zl: songkhya = hb_wset(st, 4, hb_w(st, 4) + 1);
+  ferot slot;
+}
+kaj hb_raw_place_str(st: songkhya, hash: songkhya, key_p: songkhya, key_len: songkhya, val: songkhya, hash_code: songkhya, hash_env: songkhya, use_caller: songkhya) -> songkhya {
+  jodi st == 0 { ferot 0 - 1; }
+  jodi hb_ensure_room_mode(st, hash_code, hash_env, use_caller) == mittha { ferot 0 - 1; }
+  dhoro r: songkhya = hb_probe_mode(st, rupantor::<osongkhya64>(hash), 0, 0, 0, 2, 0, 0);
+  jodi r == 0 - 1 { ferot 0 - 1; }
+  dhoro bodlano slot: songkhya = r;
+  jodi r < 0 { slot = 0 - r - 2; }
+  dhoro copy: songkhya = hb_dup_st(st, key_p, key_len);
+  jodi copy == 0 { jodi key_len > 0 { ferot 0 - 1; } }
+  jodi hb_b(hb_w(st, 0), slot) == HB_DELETED {
+    dhoro zt: songkhya = hb_wset(st, 5, hb_w(st, 5) - 1);
+  }
+  dhoro zc: songkhya = hb_bset(hb_w(st, 0), slot, hb_h2(rupantor::<osongkhya64>(hash)));
+  dhoro zk0: songkhya = hb_wset(hb_w(st, 1), slot * 2, copy);
+  dhoro zk1: songkhya = hb_wset(hb_w(st, 1), slot * 2 + 1, key_len);
+  dhoro zv: songkhya = hb_wset(hb_w(st, 2), slot, val);
+  dhoro zl: songkhya = hb_wset(st, 4, hb_w(st, 4) + 1);
+  ferot slot;
+}
+kaj hb_raw_lookup_word(st: songkhya, hash: songkhya, key: songkhya) -> songkhya {
+  jodi st == 0 { ferot hb_raw_buf(0, hash, 0 - 1, 0, key, 0); }
+  dhoro r: songkhya = hb_probe(st, rupantor::<osongkhya64>(hash), key, 0, 0);
+  jodi r >= 0 { ferot hb_raw_buf(st, hash, r, 1, key, 0); }
+  ferot hb_raw_buf(st, hash, 0 - 1, 0, key, 0);
+}
+kaj hb_raw_lookup_str(st: songkhya, hash: songkhya, key_p: songkhya, key_len: songkhya) -> songkhya {
+  dhoro copy: songkhya = hb_dup(key_p, key_len);
+  jodi st == 0 { ferot hb_raw_buf(0, hash, 0 - 1, 0, copy, key_len); }
+  dhoro r: songkhya = hb_probe(st, rupantor::<osongkhya64>(hash), 0, key_p, key_len);
+  jodi r >= 0 { ferot hb_raw_buf(st, hash, r, 1, copy, key_len); }
+  ferot hb_raw_buf(st, hash, 0 - 1, 0, copy, key_len);
+}
+
+// ================= word raw entry =================
+kaj hashmap_raw_entry(map: &HashMap<songkhya, songkhya>) -> RawEntryBuilder {
+  ferot RawEntryBuilder { st: hb_raw_buf(map.st, 0, 0 - 1, 2, 0, 0) };
+}
+kaj hashmap_raw_entry_mut(map: &bodlano HashMap<songkhya, songkhya>) -> RawEntryBuilderMut {
+  ferot RawEntryBuilderMut { st: hb_raw_buf(map.st, 0, 0 - 1, 2, 0, 0) };
+}
+kaj hashmap_kacha_entry(map: &HashMap<songkhya, songkhya>) -> RawEntryBuilder { ferot hashmap_raw_entry(map); }
+kaj hashmap_kacha_entry_bodlano(map: &bodlano HashMap<songkhya, songkhya>) -> RawEntryBuilderMut { ferot hashmap_raw_entry_mut(map); }
+কাজ হ্যাশম্যাপ_কাঁচা_এন্ট্রি(map: &HashMap<songkhya, songkhya>) -> RawEntryBuilder { ফেরত hashmap_raw_entry(map); }
+কাজ হ্যাশম্যাপ_কাঁচা_এন্ট্রি_বদলানো(map: &bodlano HashMap<songkhya, songkhya>) -> RawEntryBuilderMut { ফেরত hashmap_raw_entry_mut(map); }
+
+bastobayon RawEntryBuilder {
+  kaj from_key(&ami, key: songkhya, key_out: &bodlano songkhya, val_out: &bodlano songkhya) -> bul {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    jodi st == 0 { ferot mittha; }
+    dhoro hash: osongkhya64 = hb_hash_word_st(st, key);
+    dhoro r: songkhya = hb_probe(st, hash, key, 0, 0);
+    jodi r < 0 { ferot mittha; }
+    key_out = hb_w(hb_w(st, 1), r);
+    val_out = hb_w(hb_w(st, 2), r);
+    ferot sotto;
+  }
+  kaj from_key_hashed_nocheck(&ami, hash: songkhya, key: songkhya, key_out: &bodlano songkhya, val_out: &bodlano songkhya) -> bul {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    jodi st == 0 { ferot mittha; }
+    dhoro r: songkhya = hb_probe(st, rupantor::<osongkhya64>(hash), key, 0, 0);
+    jodi r < 0 { ferot mittha; }
+    key_out = hb_w(hb_w(st, 1), r);
+    val_out = hb_w(hb_w(st, 2), r);
+    ferot sotto;
+  }
+  kaj from_hash(&ami, hash: songkhya, is_match: kaj(songkhya) -> bul, key_out: &bodlano songkhya, val_out: &bodlano songkhya) -> bul {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    jodi st == 0 { ferot mittha; }
+    dhoro bodlano code: songkhya = 0;
+    dhoro bodlano env: songkhya = 0;
+    onirapod { code = kaj_code(is_match); env = kaj_poribesh(is_match); }
+    dhoro r: songkhya = hb_probe_mode(st, rupantor::<osongkhya64>(hash), 0, 0, 0, 1, code, env);
+    jodi r < 0 { ferot mittha; }
+    key_out = hb_w(hb_w(st, 1), r);
+    val_out = hb_w(hb_w(st, 2), r);
+    ferot sotto;
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = mukto(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+  kaj chabi_theke(&ami, key: songkhya, key_out: &bodlano songkhya, val_out: &bodlano songkhya) -> bul {
+    ferot ami.from_key(key, key_out, val_out);
+  }
+  kaj hash_theke(&ami, hash: songkhya, is_match: kaj(songkhya) -> bul, key_out: &bodlano songkhya, val_out: &bodlano songkhya) -> bul {
+    ferot ami.from_hash(hash, is_match, key_out, val_out);
+  }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ চাবি_থেকে(&আমি, key: songkhya, key_out: &bodlano songkhya, val_out: &bodlano songkhya) -> bul {
+    ফেরত আমি.from_key(key, key_out, val_out);
+  }
+  কাজ হ্যাশ_থেকে(&আমি, hash: songkhya, is_match: kaj(songkhya) -> bul, key_out: &bodlano songkhya, val_out: &bodlano songkhya) -> bul {
+    ফেরত আমি.from_hash(hash, is_match, key_out, val_out);
+  }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}
+bastobayon RawEntryBuilderMut {
+  kaj from_key(&ami, key: songkhya) -> RawEntryMut {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    jodi st == 0 { ferot RawEntryMut { st: hb_raw_buf(0, 0, 0 - 1, 0, key, 0) }; }
+    dhoro hash: songkhya = rupantor::<songkhya>(hb_hash_word_st(st, key));
+    ferot RawEntryMut { st: hb_raw_lookup_word(st, hash, key) };
+  }
+  kaj from_key_hashed_nocheck(&ami, hash: songkhya, key: songkhya) -> RawEntryMut {
+    ferot RawEntryMut { st: hb_raw_lookup_word(hb_w(ami.st, 0), hash, key) };
+  }
+  kaj from_hash(&ami, hash: songkhya, is_match: kaj(songkhya) -> bul) -> RawEntryMut {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    jodi st == 0 { ferot RawEntryMut { st: hb_raw_buf(0, hash, 0 - 1, 0, 0, 0) }; }
+    dhoro bodlano code: songkhya = 0;
+    dhoro bodlano env: songkhya = 0;
+    onirapod { code = kaj_code(is_match); env = kaj_poribesh(is_match); }
+    dhoro r: songkhya = hb_probe_mode(st, rupantor::<osongkhya64>(hash), 0, 0, 0, 1, code, env);
+    jodi r >= 0 {
+      ferot RawEntryMut { st: hb_raw_buf(st, hash, r, 1, hb_w(hb_w(st, 1), r), 0) };
+    }
+    ferot RawEntryMut { st: hb_raw_buf(st, hash, 0 - 1, 0, 0, 0) };
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = mukto(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+  kaj chabi_theke(&ami, key: songkhya) -> RawEntryMut { ferot ami.from_key(key); }
+  kaj hash_theke(&ami, hash: songkhya, is_match: kaj(songkhya) -> bul) -> RawEntryMut { ferot ami.from_hash(hash, is_match); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ চাবি_থেকে(&আমি, key: songkhya) -> RawEntryMut { ফেরত আমি.from_key(key); }
+  কাজ হ্যাশ_থেকে(&আমি, hash: songkhya, is_match: kaj(songkhya) -> bul) -> RawEntryMut { ফেরত আমি.from_hash(hash, is_match); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}
+bastobayon RawEntryMut {
+  kaj is_occupied(&ami) -> bul {
+    jodi hb_raw_state(ami.st) == 1 { ferot sotto; }
+    ferot mittha;
+  }
+  kaj is_vacant(&ami) -> bul {
+    jodi hb_raw_state(ami.st) == 0 { ferot sotto; }
+    ferot mittha;
+  }
+  kaj key(&ami) -> songkhya {
+    jodi hb_raw_state(ami.st) == 1 {
+      ferot hb_w(hb_w(hb_w(ami.st, 0), 1), hb_w(ami.st, 2));
+    }
+    ferot hb_w(ami.st, 4);
+  }
+  kaj get(&ami, val_out: &bodlano songkhya) -> bul {
+    jodi hb_raw_state(ami.st) != 1 { ferot mittha; }
+    val_out = hb_w(hb_w(hb_w(ami.st, 0), 2), hb_w(ami.st, 2));
+    ferot sotto;
+  }
+  kaj or_insert(&bodlano ami, key: songkhya, val: songkhya) -> songkhya {
+    jodi hb_raw_state(ami.st) == 1 {
+      ferot hb_w(hb_w(hb_w(ami.st, 0), 2), hb_w(ami.st, 2));
+    }
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro hash: songkhya = rupantor::<songkhya>(hb_hash_word_st(st, key));
+    dhoro idx: songkhya = hb_raw_place_word(st, hash, key, val, 0, 0, 0);
+    jodi idx >= 0 {
+      dhoro z2: songkhya = hb_wset(ami.st, 2, idx);
+      dhoro z3: songkhya = hb_wset(ami.st, 3, 1);
+      dhoro z4: songkhya = hb_wset(ami.st, 4, key);
+    }
+    ferot val;
+  }
+  kaj or_insert_with(&bodlano ami, key: songkhya, f: kaj(songkhya) -> songkhya) -> songkhya {
+    jodi hb_raw_state(ami.st) == 1 {
+      ferot hb_w(hb_w(hb_w(ami.st, 0), 2), hb_w(ami.st, 2));
+    }
+    ferot ami.or_insert(key, f(key));
+  }
+  kaj and_modify(&bodlano ami, f: kaj(songkhya, songkhya) -> songkhya) -> bul {
+    jodi hb_raw_state(ami.st) != 1 { ferot mittha; }
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro idx: songkhya = hb_w(ami.st, 2);
+    dhoro nv: songkhya = f(hb_w(hb_w(st, 1), idx), hb_w(hb_w(st, 2), idx));
+    dhoro zv: songkhya = hb_wset(hb_w(st, 2), idx, nv);
+    ferot sotto;
+  }
+  kaj and_replace_entry_with(&bodlano ami, f: kaj(songkhya, songkhya) -> bikolpo<songkhya>) -> bul {
+    jodi hb_raw_state(ami.st) != 1 { ferot mittha; }
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro idx: songkhya = hb_w(ami.st, 2);
+    milao f(hb_w(hb_w(st, 1), idx), hb_w(hb_w(st, 2), idx)) {
+      kichu(nv) => {
+        dhoro zv: songkhya = hb_wset(hb_w(st, 2), idx, nv);
+        ferot sotto;
+      }
+      nei => {
+        dhoro r: songkhya = hb_remove_at(st, idx);
+        dhoro z2: songkhya = hb_wset(ami.st, 2, 0 - 1);
+        dhoro z3: songkhya = hb_wset(ami.st, 3, 0);
+        ferot sotto;
+      }
+    }
+  }
+  kaj insert(&bodlano ami, key: songkhya, val: songkhya) -> RawOccupiedEntryMut {
+    jodi hb_raw_state(ami.st) == 1 {
+      dhoro st: songkhya = hb_w(ami.st, 0);
+      dhoro zv: songkhya = hb_wset(hb_w(st, 2), hb_w(ami.st, 2), val);
+      ferot RawOccupiedEntryMut { st: ami.st };
+    }
+    dhoro v: songkhya = ami.or_insert(key, val);
+    ferot RawOccupiedEntryMut { st: ami.st };
+  }
+  kaj split(&ami) -> folafol<RawOccupiedEntryMut, RawVacantEntryMut> {
+    jodi hb_raw_state(ami.st) == 1 {
+      ferot thik(RawOccupiedEntryMut { st: ami.st });
+    }
+    ferot bhul(RawVacantEntryMut { st: ami.st });
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = mukto(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+  kaj dokhol_ache(&ami) -> bul { ferot ami.is_occupied(); }
+  kaj khali_ache(&ami) -> bul { ferot ami.is_vacant(); }
+  kaj nahole_dhokao(&bodlano ami, key: songkhya, val: songkhya) -> songkhya { ferot ami.or_insert(key, val); }
+  kaj ar_bodlao(&bodlano ami, f: kaj(songkhya, songkhya) -> songkhya) -> bul { ferot ami.and_modify(f); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ দখল_আছে(&আমি) -> bul { ফেরত আমি.is_occupied(); }
+  কাজ খালি_আছে(&আমি) -> bul { ফেরত আমি.is_vacant(); }
+  কাজ নাহলে_ঢোকাও(&বদলানো আমি, key: songkhya, val: songkhya) -> songkhya { ফেরত আমি.or_insert(key, val); }
+  কাজ আর_বদলাও(&বদলানো আমি, f: kaj(songkhya, songkhya) -> songkhya) -> bul { ফেরত আমি.and_modify(f); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}
+bastobayon RawOccupiedEntryMut {
+  kaj key(&ami) -> songkhya {
+    ferot hb_w(hb_w(hb_w(ami.st, 0), 1), hb_w(ami.st, 2));
+  }
+  kaj get(&ami) -> songkhya {
+    ferot hb_w(hb_w(hb_w(ami.st, 0), 2), hb_w(ami.st, 2));
+  }
+  kaj get_mut(&bodlano ami, val_out: &bodlano songkhya) -> bul {
+    val_out = ami.get();
+    ferot sotto;
+  }
+  kaj into_mut(&bodlano ami, val_out: &bodlano songkhya) -> bul {
+    val_out = ami.get();
+    ferot sotto;
+  }
+  kaj into_key(&ami, key_out: &bodlano songkhya) -> bul {
+    key_out = ami.key();
+    ferot sotto;
+  }
+  kaj get_key_value(&ami, key_out: &bodlano songkhya, val_out: &bodlano songkhya) -> bul {
+    key_out = ami.key();
+    val_out = ami.get();
+    ferot sotto;
+  }
+  kaj get_key_value_mut(&bodlano ami, key_out: &bodlano songkhya, val_out: &bodlano songkhya) -> bul {
+    ferot ami.get_key_value(key_out, val_out);
+  }
+  kaj into_key_value(&bodlano ami, key_out: &bodlano songkhya, val_out: &bodlano songkhya) -> bul {
+    ferot ami.get_key_value(key_out, val_out);
+  }
+  kaj insert(&bodlano ami, val: songkhya) -> songkhya {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro old: songkhya = hb_w(hb_w(st, 2), hb_w(ami.st, 2));
+    dhoro zv: songkhya = hb_wset(hb_w(st, 2), hb_w(ami.st, 2), val);
+    ferot old;
+  }
+  kaj insert_key(&bodlano ami, key: songkhya) -> songkhya {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro old: songkhya = hb_w(hb_w(st, 1), hb_w(ami.st, 2));
+    dhoro zk: songkhya = hb_wset(hb_w(st, 1), hb_w(ami.st, 2), key);
+    dhoro z4: songkhya = hb_wset(ami.st, 4, key);
+    ferot old;
+  }
+  kaj remove(&bodlano ami) -> songkhya {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro old: songkhya = ami.get();
+    dhoro r: songkhya = hb_remove_at(st, hb_w(ami.st, 2));
+    dhoro z2: songkhya = hb_wset(ami.st, 2, 0 - 1);
+    dhoro z3: songkhya = hb_wset(ami.st, 3, 0);
+    ferot old;
+  }
+  kaj remove_entry(&bodlano ami, key_out: &bodlano songkhya, val_out: &bodlano songkhya) -> bul {
+    key_out = ami.key();
+    val_out = ami.remove();
+    ferot sotto;
+  }
+  kaj replace_entry_with(&bodlano ami, f: kaj(songkhya, songkhya) -> bikolpo<songkhya>) -> RawEntryMut {
+    dhoro e: RawEntryMut = RawEntryMut { st: ami.st };
+    dhoro r: bul = e.and_replace_entry_with(f);
+    ferot e;
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = mukto(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+  kaj chabi(&ami) -> songkhya { ferot ami.key(); }
+  kaj pao(&ami) -> songkhya { ferot ami.get(); }
+  kaj dhokao(&bodlano ami, val: songkhya) -> songkhya { ferot ami.insert(val); }
+  kaj sorao(&bodlano ami) -> songkhya { ferot ami.remove(); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ চাবি(&আমি) -> songkhya { ফেরত আমি.key(); }
+  কাজ পাও(&আমি) -> songkhya { ফেরত আমি.get(); }
+  কাজ ঢোকাও(&বদলানো আমি, val: songkhya) -> songkhya { ফেরত আমি.insert(val); }
+  কাজ সরাও(&বদলানো আমি) -> songkhya { ফেরত আমি.remove(); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}
+bastobayon RawVacantEntryMut {
+  kaj insert(&bodlano ami, key: songkhya, val: songkhya) -> songkhya {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro hash: songkhya = rupantor::<songkhya>(hb_hash_word_st(st, key));
+    dhoro idx: songkhya = hb_raw_place_word(st, hash, key, val, 0, 0, 0);
+    jodi idx >= 0 {
+      dhoro z2: songkhya = hb_wset(ami.st, 2, idx);
+      dhoro z3: songkhya = hb_wset(ami.st, 3, 1);
+      dhoro z4: songkhya = hb_wset(ami.st, 4, key);
+    }
+    ferot val;
+  }
+  kaj insert_hashed_nocheck(&bodlano ami, hash: songkhya, key: songkhya, val: songkhya) -> songkhya {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro idx: songkhya = hb_raw_place_word(st, hash, key, val, 0, 0, 0);
+    jodi idx >= 0 {
+      dhoro z1: songkhya = hb_wset(ami.st, 1, hash);
+      dhoro z2: songkhya = hb_wset(ami.st, 2, idx);
+      dhoro z3: songkhya = hb_wset(ami.st, 3, 1);
+      dhoro z4: songkhya = hb_wset(ami.st, 4, key);
+    }
+    ferot val;
+  }
+  kaj insert_with_hasher(&bodlano ami, hash: songkhya, key: songkhya, val: songkhya, hasher: kaj(songkhya) -> songkhya) -> songkhya {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro bodlano code: songkhya = 0;
+    dhoro bodlano env: songkhya = 0;
+    onirapod { code = kaj_code(hasher); env = kaj_poribesh(hasher); }
+    dhoro idx: songkhya = hb_raw_place_word(st, hash, key, val, code, env, 2);
+    jodi idx >= 0 {
+      dhoro z1: songkhya = hb_wset(ami.st, 1, hash);
+      dhoro z2: songkhya = hb_wset(ami.st, 2, idx);
+      dhoro z3: songkhya = hb_wset(ami.st, 3, 1);
+      dhoro z4: songkhya = hb_wset(ami.st, 4, key);
+    }
+    ferot val;
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = mukto(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+  kaj dhokao(&bodlano ami, key: songkhya, val: songkhya) -> songkhya { ferot ami.insert(key, val); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ ঢোকাও(&বদলানো আমি, key: songkhya, val: songkhya) -> songkhya { ফেরত আমি.insert(key, val); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}
+
+// ================= Str raw entry =================
+kaj strhashmap_raw_entry(map: &StrHashMap) -> StrRawEntryBuilder {
+  ferot StrRawEntryBuilder { st: hb_raw_buf(hb_strmap_st(map), 0, 0 - 1, 2, 0, 0) };
+}
+kaj strhashmap_raw_entry_mut(map: &bodlano StrHashMap) -> StrRawEntryBuilderMut {
+  ferot StrRawEntryBuilderMut { st: hb_raw_buf(hb_strmap_st(map), 0, 0 - 1, 2, 0, 0) };
+}
+kaj strhashmap_kacha_entry(map: &StrHashMap) -> StrRawEntryBuilder { ferot strhashmap_raw_entry(map); }
+kaj strhashmap_kacha_entry_bodlano(map: &bodlano StrHashMap) -> StrRawEntryBuilderMut { ferot strhashmap_raw_entry_mut(map); }
+কাজ স্ট্রহ্যাশম্যাপ_কাঁচা_এন্ট্রি(map: &StrHashMap) -> StrRawEntryBuilder { ফেরত strhashmap_raw_entry(map); }
+কাজ স্ট্রহ্যাশম্যাপ_কাঁচা_এন্ট্রি_বদলানো(map: &bodlano StrHashMap) -> StrRawEntryBuilderMut { ফেরত strhashmap_raw_entry_mut(map); }
+
+kaj hb_raw_copy_key_out(buf: songkhya, key_out: &bodlano nijlekha) -> songkhya {
+  dhoro kp: songkhya = hb_w(buf, 4);
+  dhoro kl: songkhya = hb_w(buf, 5);
+  dhoro bodlano i: songkhya = 0;
+  jotokkhon i < kl {
+    dhoro ok: bul = bait_jog(key_out, hb_b(kp, i));
+    i = i + 1;
+  }
+  ferot kl;
+}
+kaj hb_raw_str_free_buf(buf: songkhya) -> songkhya {
+  jodi buf == 0 { ferot 0; }
+  dhoro f: songkhya = mukto(hb_w(buf, 4));
+  ferot mukto(buf);
+}
+bastobayon StrRawEntryBuilder {
+  kaj from_key(&ami, key: &lekha, key_out: &bodlano nijlekha, val_out: &bodlano songkhya) -> bul {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    jodi st == 0 { ferot mittha; }
+    dhoro hash: osongkhya64 = hb_hash_bytes_st(st, hb_lekha_ptr(key), key.doirgho());
+    dhoro r: songkhya = hb_probe(st, hash, 0, hb_lekha_ptr(key), key.doirgho());
+    jodi r < 0 { ferot mittha; }
+    dhoro kp: songkhya = hb_w(hb_w(st, 1), r * 2);
+    dhoro kl: songkhya = hb_w(hb_w(st, 1), r * 2 + 1);
+    dhoro bodlano i: songkhya = 0;
+    jotokkhon i < kl {
+      dhoro ok: bul = bait_jog(key_out, hb_b(kp, i));
+      i = i + 1;
+    }
+    val_out = hb_w(hb_w(st, 2), r);
+    ferot sotto;
+  }
+  kaj from_key_hashed_nocheck(&ami, hash: songkhya, key: &lekha, key_out: &bodlano nijlekha, val_out: &bodlano songkhya) -> bul {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    jodi st == 0 { ferot mittha; }
+    dhoro r: songkhya = hb_probe(st, rupantor::<osongkhya64>(hash), 0, hb_lekha_ptr(key), key.doirgho());
+    jodi r < 0 { ferot mittha; }
+    dhoro kp: songkhya = hb_w(hb_w(st, 1), r * 2);
+    dhoro kl: songkhya = hb_w(hb_w(st, 1), r * 2 + 1);
+    dhoro bodlano i: songkhya = 0;
+    jotokkhon i < kl {
+      dhoro ok: bul = bait_jog(key_out, hb_b(kp, i));
+      i = i + 1;
+    }
+    val_out = hb_w(hb_w(st, 2), r);
+    ferot sotto;
+  }
+  kaj from_hash(&ami, hash: songkhya, is_match: kaj(&lekha) -> bul, key_out: &bodlano nijlekha, val_out: &bodlano songkhya) -> bul {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    jodi st == 0 { ferot mittha; }
+    dhoro bodlano code: songkhya = 0;
+    dhoro bodlano env: songkhya = 0;
+    onirapod { code = kaj_code(is_match); env = kaj_poribesh(is_match); }
+    dhoro r: songkhya = hb_probe_mode(st, rupantor::<osongkhya64>(hash), 0, 0, 0, 1, code, env);
+    jodi r < 0 { ferot mittha; }
+    dhoro kp: songkhya = hb_w(hb_w(st, 1), r * 2);
+    dhoro kl: songkhya = hb_w(hb_w(st, 1), r * 2 + 1);
+    dhoro bodlano i: songkhya = 0;
+    jotokkhon i < kl {
+      dhoro ok: bul = bait_jog(key_out, hb_b(kp, i));
+      i = i + 1;
+    }
+    val_out = hb_w(hb_w(st, 2), r);
+    ferot sotto;
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = mukto(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+  kaj chabi_theke(&ami, key: &lekha, key_out: &bodlano nijlekha, val_out: &bodlano songkhya) -> bul {
+    ferot ami.from_key(key, key_out, val_out);
+  }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ চাবি_থেকে(&আমি, key: &lekha, key_out: &bodlano nijlekha, val_out: &bodlano songkhya) -> bul {
+    ফেরত আমি.from_key(key, key_out, val_out);
+  }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}
+bastobayon StrRawEntryBuilderMut {
+  kaj from_key(&ami, key: &lekha) -> StrRawEntryMut {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    jodi st == 0 {
+      ferot StrRawEntryMut { st: hb_raw_lookup_str(0, 0, hb_lekha_ptr(key), key.doirgho()) };
+    }
+    dhoro hash: songkhya = rupantor::<songkhya>(hb_hash_bytes_st(st, hb_lekha_ptr(key), key.doirgho()));
+    ferot StrRawEntryMut { st: hb_raw_lookup_str(st, hash, hb_lekha_ptr(key), key.doirgho()) };
+  }
+  kaj from_key_hashed_nocheck(&ami, hash: songkhya, key: &lekha) -> StrRawEntryMut {
+    ferot StrRawEntryMut { st: hb_raw_lookup_str(hb_w(ami.st, 0), hash, hb_lekha_ptr(key), key.doirgho()) };
+  }
+  kaj from_hash(&ami, hash: songkhya, is_match: kaj(&lekha) -> bul) -> StrRawEntryMut {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    jodi st == 0 { ferot StrRawEntryMut { st: hb_raw_buf(0, hash, 0 - 1, 0, 0, 0) }; }
+    dhoro bodlano code: songkhya = 0;
+    dhoro bodlano env: songkhya = 0;
+    onirapod { code = kaj_code(is_match); env = kaj_poribesh(is_match); }
+    dhoro r: songkhya = hb_probe_mode(st, rupantor::<osongkhya64>(hash), 0, 0, 0, 1, code, env);
+    jodi r >= 0 {
+      dhoro kp: songkhya = hb_w(hb_w(st, 1), r * 2);
+      dhoro kl: songkhya = hb_w(hb_w(st, 1), r * 2 + 1);
+      ferot StrRawEntryMut { st: hb_raw_buf(st, hash, r, 1, hb_dup(kp, kl), kl) };
+    }
+    ferot StrRawEntryMut { st: hb_raw_buf(st, hash, 0 - 1, 0, 0, 0) };
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = mukto(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+  kaj chabi_theke(&ami, key: &lekha) -> StrRawEntryMut { ferot ami.from_key(key); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ চাবি_থেকে(&আমি, key: &lekha) -> StrRawEntryMut { ফেরত আমি.from_key(key); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}
+bastobayon StrRawEntryMut {
+  kaj is_occupied(&ami) -> bul {
+    jodi hb_raw_state(ami.st) == 1 { ferot sotto; }
+    ferot mittha;
+  }
+  kaj is_vacant(&ami) -> bul {
+    jodi hb_raw_state(ami.st) == 0 { ferot sotto; }
+    ferot mittha;
+  }
+  kaj key(&ami, key_out: &bodlano nijlekha) -> bul {
+    jodi ami.st == 0 { ferot mittha; }
+    dhoro n: songkhya = hb_raw_copy_key_out(ami.st, key_out);
+    ferot sotto;
+  }
+  kaj get(&ami, val_out: &bodlano songkhya) -> bul {
+    jodi hb_raw_state(ami.st) != 1 { ferot mittha; }
+    val_out = hb_w(hb_w(hb_w(ami.st, 0), 2), hb_w(ami.st, 2));
+    ferot sotto;
+  }
+  kaj or_insert(&bodlano ami, key: &lekha, val: songkhya) -> songkhya {
+    jodi hb_raw_state(ami.st) == 1 {
+      ferot hb_w(hb_w(hb_w(ami.st, 0), 2), hb_w(ami.st, 2));
+    }
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro hash: songkhya = rupantor::<songkhya>(hb_hash_bytes_st(st, hb_lekha_ptr(key), key.doirgho()));
+    dhoro idx: songkhya = hb_raw_place_str(st, hash, hb_lekha_ptr(key), key.doirgho(), val, 0, 0, 0);
+    jodi idx >= 0 {
+      dhoro z2: songkhya = hb_wset(ami.st, 2, idx);
+      dhoro z3: songkhya = hb_wset(ami.st, 3, 1);
+    }
+    ferot val;
+  }
+  kaj or_insert_with(&bodlano ami, key: &lekha, f: kaj(&lekha) -> songkhya) -> songkhya {
+    jodi hb_raw_state(ami.st) == 1 {
+      ferot hb_w(hb_w(hb_w(ami.st, 0), 2), hb_w(ami.st, 2));
+    }
+    ferot ami.or_insert(key, f(key));
+  }
+  kaj and_modify(&bodlano ami, f: kaj(&lekha, songkhya) -> songkhya) -> bul {
+    jodi hb_raw_state(ami.st) != 1 { ferot mittha; }
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro idx: songkhya = hb_w(ami.st, 2);
+    dhoro bodlano kbuf: nijlekha = nijlekha_notun();
+    dhoro ka: songkhya = nijlekha_shuru(&bodlano kbuf);
+    dhoro kp: songkhya = hb_w(hb_w(st, 1), idx * 2);
+    dhoro kl: songkhya = hb_w(hb_w(st, 1), idx * 2 + 1);
+    dhoro bodlano i: songkhya = 0;
+    jotokkhon i < kl {
+      dhoro ok: bul = bait_jog(&bodlano kbuf, hb_b(kp, i));
+      i = i + 1;
+    }
+    dhoro key: &lekha = nijlekha_lekha(&kbuf);
+    dhoro nv: songkhya = f(key, hb_w(hb_w(st, 2), idx));
+    dhoro zv: songkhya = hb_wset(hb_w(st, 2), idx, nv);
+    ferot sotto;
+  }
+  kaj and_replace_entry_with(&bodlano ami, f: kaj(&lekha, songkhya) -> bikolpo<songkhya>) -> bul {
+    jodi hb_raw_state(ami.st) != 1 { ferot mittha; }
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro idx: songkhya = hb_w(ami.st, 2);
+    dhoro bodlano kbuf: nijlekha = nijlekha_notun();
+    dhoro ka: songkhya = nijlekha_shuru(&bodlano kbuf);
+    dhoro kp: songkhya = hb_w(hb_w(st, 1), idx * 2);
+    dhoro kl: songkhya = hb_w(hb_w(st, 1), idx * 2 + 1);
+    dhoro bodlano i: songkhya = 0;
+    jotokkhon i < kl {
+      dhoro ok: bul = bait_jog(&bodlano kbuf, hb_b(kp, i));
+      i = i + 1;
+    }
+    dhoro key: &lekha = nijlekha_lekha(&kbuf);
+    milao f(key, hb_w(hb_w(st, 2), idx)) {
+      kichu(nv) => {
+        dhoro zv: songkhya = hb_wset(hb_w(st, 2), idx, nv);
+        ferot sotto;
+      }
+      nei => {
+        dhoro r: songkhya = hb_remove_at(st, idx);
+        dhoro z2: songkhya = hb_wset(ami.st, 2, 0 - 1);
+        dhoro z3: songkhya = hb_wset(ami.st, 3, 0);
+        ferot sotto;
+      }
+    }
+  }
+  kaj insert(&bodlano ami, key: &lekha, val: songkhya) -> StrRawOccupiedEntryMut {
+    jodi hb_raw_state(ami.st) == 1 {
+      dhoro st: songkhya = hb_w(ami.st, 0);
+      dhoro zv: songkhya = hb_wset(hb_w(st, 2), hb_w(ami.st, 2), val);
+      ferot StrRawOccupiedEntryMut { st: ami.st };
+    }
+    dhoro v: songkhya = ami.or_insert(key, val);
+    ferot StrRawOccupiedEntryMut { st: ami.st };
+  }
+  kaj split(&ami) -> folafol<StrRawOccupiedEntryMut, StrRawVacantEntryMut> {
+    jodi hb_raw_state(ami.st) == 1 {
+      ferot thik(StrRawOccupiedEntryMut { st: ami.st });
+    }
+    ferot bhul(StrRawVacantEntryMut { st: ami.st });
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = hb_raw_str_free_buf(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+  kaj dokhol_ache(&ami) -> bul { ferot ami.is_occupied(); }
+  kaj khali_ache(&ami) -> bul { ferot ami.is_vacant(); }
+  kaj nahole_dhokao(&bodlano ami, key: &lekha, val: songkhya) -> songkhya { ferot ami.or_insert(key, val); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ দখল_আছে(&আমি) -> bul { ফেরত আমি.is_occupied(); }
+  কাজ খালি_আছে(&আমি) -> bul { ফেরত আমি.is_vacant(); }
+  কাজ নাহলে_ঢোকাও(&বদলানো আমি, key: &lekha, val: songkhya) -> songkhya { ফেরত আমি.or_insert(key, val); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}
+bastobayon StrRawOccupiedEntryMut {
+  kaj key(&ami, key_out: &bodlano nijlekha) -> bul {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro idx: songkhya = hb_w(ami.st, 2);
+    dhoro kp: songkhya = hb_w(hb_w(st, 1), idx * 2);
+    dhoro kl: songkhya = hb_w(hb_w(st, 1), idx * 2 + 1);
+    dhoro bodlano i: songkhya = 0;
+    jotokkhon i < kl {
+      dhoro ok: bul = bait_jog(key_out, hb_b(kp, i));
+      i = i + 1;
+    }
+    ferot sotto;
+  }
+  kaj get(&ami) -> songkhya {
+    ferot hb_w(hb_w(hb_w(ami.st, 0), 2), hb_w(ami.st, 2));
+  }
+  kaj get_mut(&bodlano ami, val_out: &bodlano songkhya) -> bul {
+    val_out = ami.get();
+    ferot sotto;
+  }
+  kaj into_mut(&bodlano ami, val_out: &bodlano songkhya) -> bul {
+    val_out = ami.get();
+    ferot sotto;
+  }
+  kaj get_key_value(&ami, key_out: &bodlano nijlekha, val_out: &bodlano songkhya) -> bul {
+    dhoro ok: bul = ami.key(key_out);
+    val_out = ami.get();
+    ferot sotto;
+  }
+  kaj insert(&bodlano ami, val: songkhya) -> songkhya {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro old: songkhya = hb_w(hb_w(st, 2), hb_w(ami.st, 2));
+    dhoro zv: songkhya = hb_wset(hb_w(st, 2), hb_w(ami.st, 2), val);
+    ferot old;
+  }
+  kaj insert_key(&bodlano ami, key: &lekha, old_key_out: &bodlano nijlekha) -> bul {
+    dhoro ok: bul = ami.key(old_key_out);
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro idx: songkhya = hb_w(ami.st, 2);
+    dhoro cp: songkhya = hb_dup_st(st, hb_lekha_ptr(key), key.doirgho());
+    jodi cp == 0 { jodi key.doirgho() > 0 { ferot mittha; } }
+    dhoro f: songkhya = hb_free_st(st, hb_w(hb_w(st, 1), idx * 2), hb_w(hb_w(st, 1), idx * 2 + 1) + 1);
+    dhoro zk0: songkhya = hb_wset(hb_w(st, 1), idx * 2, cp);
+    dhoro zk1: songkhya = hb_wset(hb_w(st, 1), idx * 2 + 1, key.doirgho());
+    ferot sotto;
+  }
+  kaj remove(&bodlano ami) -> songkhya {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro old: songkhya = ami.get();
+    dhoro r: songkhya = hb_remove_at(st, hb_w(ami.st, 2));
+    dhoro z2: songkhya = hb_wset(ami.st, 2, 0 - 1);
+    dhoro z3: songkhya = hb_wset(ami.st, 3, 0);
+    ferot old;
+  }
+  kaj remove_entry(&bodlano ami, key_out: &bodlano nijlekha, val_out: &bodlano songkhya) -> bul {
+    dhoro ok: bul = ami.key(key_out);
+    val_out = ami.remove();
+    ferot sotto;
+  }
+  kaj replace_entry_with(&bodlano ami, f: kaj(&lekha, songkhya) -> bikolpo<songkhya>) -> StrRawEntryMut {
+    dhoro e: StrRawEntryMut = StrRawEntryMut { st: ami.st };
+    dhoro r: bul = e.and_replace_entry_with(f);
+    ferot e;
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = hb_raw_str_free_buf(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+  kaj pao(&ami) -> songkhya { ferot ami.get(); }
+  kaj dhokao(&bodlano ami, val: songkhya) -> songkhya { ferot ami.insert(val); }
+  kaj sorao(&bodlano ami) -> songkhya { ferot ami.remove(); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ পাও(&আমি) -> songkhya { ফেরত আমি.get(); }
+  কাজ ঢোকাও(&বদলানো আমি, val: songkhya) -> songkhya { ফেরত আমি.insert(val); }
+  কাজ সরাও(&বদলানো আমি) -> songkhya { ফেরত আমি.remove(); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}
+bastobayon StrRawVacantEntryMut {
+  kaj insert(&bodlano ami, key: &lekha, val: songkhya) -> songkhya {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro hash: songkhya = rupantor::<songkhya>(hb_hash_bytes_st(st, hb_lekha_ptr(key), key.doirgho()));
+    dhoro idx: songkhya = hb_raw_place_str(st, hash, hb_lekha_ptr(key), key.doirgho(), val, 0, 0, 0);
+    jodi idx >= 0 {
+      dhoro z2: songkhya = hb_wset(ami.st, 2, idx);
+      dhoro z3: songkhya = hb_wset(ami.st, 3, 1);
+    }
+    ferot val;
+  }
+  kaj insert_hashed_nocheck(&bodlano ami, hash: songkhya, key: &lekha, val: songkhya) -> songkhya {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro idx: songkhya = hb_raw_place_str(st, hash, hb_lekha_ptr(key), key.doirgho(), val, 0, 0, 0);
+    jodi idx >= 0 {
+      dhoro z1: songkhya = hb_wset(ami.st, 1, hash);
+      dhoro z2: songkhya = hb_wset(ami.st, 2, idx);
+      dhoro z3: songkhya = hb_wset(ami.st, 3, 1);
+    }
+    ferot val;
+  }
+  kaj insert_with_hasher(&bodlano ami, hash: songkhya, key: &lekha, val: songkhya, hasher: kaj(&lekha) -> songkhya) -> songkhya {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro bodlano code: songkhya = 0;
+    dhoro bodlano env: songkhya = 0;
+    onirapod { code = kaj_code(hasher); env = kaj_poribesh(hasher); }
+    dhoro idx: songkhya = hb_raw_place_str(st, hash, hb_lekha_ptr(key), key.doirgho(), val, code, env, 2);
+    jodi idx >= 0 {
+      dhoro z1: songkhya = hb_wset(ami.st, 1, hash);
+      dhoro z2: songkhya = hb_wset(ami.st, 2, idx);
+      dhoro z3: songkhya = hb_wset(ami.st, 3, 1);
+    }
+    ferot val;
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = hb_raw_str_free_buf(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+  kaj dhokao(&bodlano ami, key: &lekha, val: songkhya) -> songkhya { ferot ami.insert(key, val); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ ঢোকাও(&বদলানো আমি, key: &lekha, val: songkhya) -> songkhya { ফেরত আমি.insert(key, val); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}
+
+// ================= lean allocation-free forms =================
+// No handle buffer, no capturing closure, no key copy:
+// the Step 5 bench gap rows (entry/find) without the
+// API-shape allocation. Semantics equal the handle forms.
+kaj hashmap_or_insert_lean(map: &bodlano HashMap<songkhya, songkhya>, key: songkhya, default_val: songkhya) -> songkhya {
+  dhoro idx: songkhya = hb_find_word(map.st, key);
+  jodi idx >= 0 { ferot hb_w(hb_w(map.st, 2), idx); }
+  dhoro old: bikolpo<songkhya> = map.insert(key, default_val);
+  ferot default_val;
+}
+kaj hashmap_entry_state_lean(map: &HashMap<songkhya, songkhya>, key: songkhya, val_out: &bodlano songkhya) -> bul {
+  dhoro idx: songkhya = hb_find_word(map.st, key);
+  jodi idx < 0 { ferot mittha; }
+  val_out = hb_w(hb_w(map.st, 2), idx);
+  ferot sotto;
+}
+kaj hashmap_iter_next_lean(map: &HashMap<songkhya, songkhya>, cursor: &bodlano songkhya, key_out: &bodlano songkhya, val_out: &bodlano songkhya) -> bul {
+  dhoro idx: songkhya = hb_next_occupied(map.st, cursor);
+  jodi idx < 0 { ferot mittha; }
+  cursor = idx + 1;
+  key_out = hb_w(hb_w(map.st, 1), idx);
+  val_out = hb_w(hb_w(map.st, 2), idx);
+  ferot sotto;
+}
+kaj strhashmap_or_insert_lean(map: &bodlano StrHashMap, key: &lekha, default_val: songkhya) -> songkhya {
+  dhoro st: songkhya = hb_strmap_st(map);
+  dhoro idx: songkhya = hb_find_str(st, hb_lekha_ptr(key), key.doirgho());
+  jodi idx >= 0 { ferot hb_w(hb_w(st, 2), idx); }
+  dhoro old: bikolpo<songkhya> = map.insert(key, default_val);
+  ferot default_val;
+}
+kaj strhashmap_entry_state_lean(map: &StrHashMap, key: &lekha, val_out: &bodlano songkhya) -> bul {
+  dhoro st: songkhya = hb_strmap_st(map);
+  dhoro idx: songkhya = hb_find_str(st, hb_lekha_ptr(key), key.doirgho());
+  jodi idx < 0 { ferot mittha; }
+  val_out = hb_w(hb_w(st, 2), idx);
+  ferot sotto;
+}
+kaj strhashmap_iter_next_lean(map: &StrHashMap, cursor: &bodlano songkhya, key_out: &bodlano nijlekha, val_out: &bodlano songkhya) -> bul {
+  dhoro st: songkhya = hb_strmap_st(map);
+  dhoro idx: songkhya = hb_next_occupied(st, cursor);
+  jodi idx < 0 { ferot mittha; }
+  cursor = idx + 1;
+  dhoro kp: songkhya = hb_w(hb_w(st, 1), idx * 2);
+  dhoro kl: songkhya = hb_w(hb_w(st, 1), idx * 2 + 1);
+  dhoro bodlano i: songkhya = 0;
+  jotokkhon i < kl {
+    dhoro ok: bul = bait_jog(key_out, hb_b(kp, i));
+    i = i + 1;
+  }
+  val_out = hb_w(hb_w(st, 2), idx);
+  ferot sotto;
+}
+// Closure-free HashTable find: equality by stored word
+// (eq-kind 0) — the capturing eq closure per op was the
+// Step 5 table_lookup cost.
+kaj hashtable_find_word(table: &HashTable, hash: songkhya, element: songkhya) -> bikolpo<songkhya> {
+  dhoro r: songkhya = hb_probe(table.st, rupantor::<osongkhya64>(hash), element, 0, 0);
+  jodi r < 0 { ferot nei; }
+  ferot kichu(hb_w(hb_w(table.st, 1), r));
+}
+kaj hashtable_find_word_index(table: &HashTable, hash: songkhya, element: songkhya) -> songkhya {
+  ferot hb_probe(table.st, rupantor::<osongkhya64>(hash), element, 0, 0);
+}
+kaj strhashtable_find_lean(table: &StrHashTable, hash: songkhya, key: &lekha) -> bul {
+  dhoro st: songkhya = hb_strtable_st(table);
+  dhoro r: songkhya = hb_probe(st, rupantor::<osongkhya64>(hash), 0, hb_lekha_ptr(key), key.doirgho());
+  jodi r < 0 { ferot mittha; }
+  ferot sotto;
+}
+kaj hashtable_or_insert_word(table: &bodlano HashTable, hash: songkhya, element: songkhya, hasher: kaj(songkhya) -> songkhya) -> bul {
+  dhoro r: songkhya = hb_probe(table.st, rupantor::<osongkhya64>(hash), element, 0, 0);
+  jodi r >= 0 { ferot mittha; }
+  dhoro bodlano code: songkhya = 0;
+  dhoro bodlano env: songkhya = 0;
+  onirapod { code = kaj_code(hasher); env = kaj_poribesh(hasher); }
+  dhoro idx: songkhya = hb_table_insert_unique_word(table.st, hash, element, code, env);
+  jodi idx < 0 { ferot mittha; }
+  ferot sotto;
+}
+// Lean aliases (Banglish / Bangla)
+kaj hashmap_nahole_dhokao_halka(map: &bodlano HashMap<songkhya, songkhya>, key: songkhya, default_val: songkhya) -> songkhya {
+  ferot hashmap_or_insert_lean(map, key, default_val);
+}
+kaj strhashmap_nahole_dhokao_halka(map: &bodlano StrHashMap, key: &lekha, default_val: songkhya) -> songkhya {
+  ferot strhashmap_or_insert_lean(map, key, default_val);
+}
+kaj hashtable_shobdo_khujo(table: &HashTable, hash: songkhya, element: songkhya) -> bikolpo<songkhya> {
+  ferot hashtable_find_word(table, hash, element);
+}
+কাজ হ্যাশম্যাপ_নাহলে_ঢোকাও_হালকা(map: &bodlano HashMap<songkhya, songkhya>, key: songkhya, default_val: songkhya) -> songkhya {
+  ফেরত hashmap_or_insert_lean(map, key, default_val);
+}
+কাজ স্ট্রহ্যাশম্যাপ_নাহলে_ঢোকাও_হালকা(map: &bodlano StrHashMap, key: &lekha, default_val: songkhya) -> songkhya {
+  ফেরত strhashmap_or_insert_lean(map, key, default_val);
+}
+কাজ হ্যাশটেবিল_শব্দ_খুঁজো(table: &HashTable, hash: songkhya, element: songkhya) -> bikolpo<songkhya> {
+  ফেরত hashtable_find_word(table, hash, element);
+}

@@ -99,7 +99,7 @@ kaj hb_table_place_word(st: songkhya, slot: songkhya, hash: songkhya, val: songk
   ferot slot;
 }
 kaj hb_table_place_str(st: songkhya, slot: songkhya, hash: songkhya, p: songkhya, len: songkhya) -> songkhya {
-  dhoro cp: songkhya = hb_dup(p, len);
+  dhoro cp: songkhya = hb_dup_st(st, p, len);
   jodi cp == 0 { jodi len > 0 { ferot 0 - 1; } }
   dhoro old: songkhya = hb_b(hb_w(st, 0), slot);
   dhoro zc: songkhya = hb_bset(hb_w(st, 0), slot, hb_h2(rupantor::<osongkhya64>(hash)));
@@ -977,9 +977,9 @@ kaj hb_str_copy_out(st: songkhya, idx: songkhya, out: &bodlano nijlekha) -> song
   ferot kl;
 }
 kaj hb_str_replace_at(st: songkhya, idx: songkhya, p: songkhya, len: songkhya) -> bul {
-  dhoro cp: songkhya = hb_dup(p, len);
+  dhoro cp: songkhya = hb_dup_st(st, p, len);
   jodi cp == 0 { jodi len > 0 { ferot mittha; } }
-  dhoro f: songkhya = mukto(hb_w(hb_w(st, 1), idx * 2));
+  dhoro f: songkhya = hb_free_st(st, hb_w(hb_w(st, 1), idx * 2), hb_w(hb_w(st, 1), idx * 2 + 1) + 1);
   dhoro zk0: songkhya = hb_wset(hb_w(st, 1), idx * 2, cp);
   dhoro zk1: songkhya = hb_wset(hb_w(st, 1), idx * 2 + 1, len);
   ferot sotto;
@@ -1595,3 +1595,4 @@ bastobayon StrTableExtractIf {
 // Internal handle accessor for surface.prr (gopon st is
 // defining-file only). Not public API.
 kaj hb_strtable_st(table: &StrHashTable) -> songkhya { ferot table.st; }
+kaj hb_strtable_wrap(st: songkhya) -> StrHashTable { ferot StrHashTable { st: st }; }

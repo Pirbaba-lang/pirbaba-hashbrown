@@ -1,0 +1,283 @@
+// pirbaba-hashbrown internal module: allocator
+// Step 6 allocator-api equivalents. Upstream is generic
+// over `A: Allocator` (allocator-api2 / core::alloc);
+// Pirbaba has no allocator trait surface and generic
+// functions cap at 2 type parameters (HB10), so the
+// equivalent shape is an allocator VALUE (HbAllocator,
+// like HashBuilder for BuildHasher): global, counting/
+// limiting, or custom alloc/free callbacks. Table storage
+// (header, scratch, control/keys/vals arrays, owned
+// string keys, growth/rehash, clone) routes through it;
+// transient entry/iterator handles stay global (upstream
+// stack values; lean forms in raw_entry.prr avoid them).
+// The allocator must outlive every table built with it;
+// free tables first, then the allocator. Clone aliases
+// the same state (upstream `&A: Allocator` shape), so
+// counts/limit are shared; free the allocator once.
+// Generic map/set *_in constructors are word-typed
+// (HB13 generic-definition cap); Str*/table forms are
+// concrete. Allocation failure surfaces exactly like
+// boraddo OOM today (constructor st=0 / insert -1 /
+// try_reserve AllocError), never a panic.
+
+bastobayon HbAllocator {
+  kaj global() -> HbAllocator {
+    ferot hb_allocator_wrap(0);
+  }
+  kaj counting(limit_bytes: songkhya) -> HbAllocator {
+    dhoro buf: songkhya = hb_buf(9);
+    jodi buf != 0 {
+      dhoro z7: songkhya = hb_wset(buf, 7, limit_bytes);
+      dhoro z8: songkhya = hb_wset(buf, 8, 1);
+    }
+    ferot hb_allocator_wrap(buf);
+  }
+  kaj custom(alloc_fn: kaj(songkhya) -> songkhya, free_fn: kaj(songkhya, songkhya) -> songkhya) -> HbAllocator {
+    dhoro buf: songkhya = hb_buf(9);
+    jodi buf != 0 {
+      onirapod {
+        dhoro z0: songkhya = hb_wset(buf, 0, kaj_code(alloc_fn));
+        dhoro z1: songkhya = hb_wset(buf, 1, kaj_poribesh(alloc_fn));
+        dhoro z2: songkhya = hb_wset(buf, 2, kaj_code(free_fn));
+        dhoro z3: songkhya = hb_wset(buf, 3, kaj_poribesh(free_fn));
+      }
+      dhoro z8: songkhya = hb_wset(buf, 8, 2);
+    }
+    ferot hb_allocator_wrap(buf);
+  }
+  kaj kind(&ami) -> songkhya {
+    jodi hb_allocator_buf(ami) == 0 { ferot 0; }
+    ferot hb_w(hb_allocator_buf(ami), 8);
+  }
+  kaj is_global(&ami) -> bul {
+    jodi ami.kind() == 0 { ferot sotto; }
+    ferot mittha;
+  }
+  kaj alloc_count(&ami) -> songkhya { ferot hb_w(hb_allocator_buf(ami), 4); }
+  kaj free_count(&ami) -> songkhya { ferot hb_w(hb_allocator_buf(ami), 5); }
+  kaj live_bytes(&ami) -> songkhya { ferot hb_w(hb_allocator_buf(ami), 6); }
+  kaj limit(&ami) -> songkhya { ferot hb_w(hb_allocator_buf(ami), 7); }
+  kaj set_limit(&bodlano ami, limit_bytes: songkhya) -> songkhya {
+    jodi hb_allocator_buf(ami) == 0 { ferot 0 - 1; }
+    ferot hb_wset(hb_allocator_buf(ami), 7, limit_bytes);
+  }
+  kaj allocate(&ami, size: songkhya) -> songkhya {
+    ferot hb_alloc_via(hb_allocator_buf(ami), size);
+  }
+  kaj deallocate(&ami, ptr: songkhya, size: songkhya) -> songkhya {
+    ferot hb_free_via(hb_allocator_buf(ami), ptr, size);
+  }
+  kaj clone(&ami) -> HbAllocator {
+    ferot hb_allocator_wrap(hb_allocator_buf(ami));
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro buf: songkhya = hb_allocator_buf(ami);
+    ami = hb_allocator_wrap(0);
+    jodi buf == 0 { ferot 0; }
+    ferot mukto(buf);
+  }
+  // Banglish aliases
+  kaj sadharon() -> HbAllocator { ferot HbAllocator::global(); }
+  kaj gona(limit_bytes: songkhya) -> HbAllocator { ferot HbAllocator::counting(limit_bytes); }
+  kaj nijer(alloc_fn: kaj(songkhya) -> songkhya, free_fn: kaj(songkhya, songkhya) -> songkhya) -> HbAllocator {
+    ferot HbAllocator::custom(alloc_fn, free_fn);
+  }
+  kaj dhoron(&ami) -> songkhya { ferot ami.kind(); }
+  kaj sadharon_ki(&ami) -> bul { ferot ami.is_global(); }
+  kaj boraddo_gona(&ami) -> songkhya { ferot ami.alloc_count(); }
+  kaj mukto_gona(&ami) -> songkhya { ferot ami.free_count(); }
+  kaj jibito_bait(&ami) -> songkhya { ferot ami.live_bytes(); }
+  kaj shima(&ami) -> songkhya { ferot ami.limit(); }
+  kaj shima_bosao(&bodlano ami, limit_bytes: songkhya) -> songkhya { ferot ami.set_limit(limit_bytes); }
+  kaj boraddo_koro(&ami, size: songkhya) -> songkhya { ferot ami.allocate(size); }
+  kaj mukto_koro_ptr(&ami, ptr: songkhya, size: songkhya) -> songkhya { ferot ami.deallocate(ptr, size); }
+  kaj klon(&ami) -> HbAllocator { ferot ami.clone(); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  // Bangla aliases
+  কাজ সাধারণ() -> HbAllocator { ফেরত HbAllocator::global(); }
+  কাজ গোনা(limit_bytes: songkhya) -> HbAllocator { ফেরত HbAllocator::counting(limit_bytes); }
+  কাজ নিজের(alloc_fn: kaj(songkhya) -> songkhya, free_fn: kaj(songkhya, songkhya) -> songkhya) -> HbAllocator {
+    ফেরত HbAllocator::custom(alloc_fn, free_fn);
+  }
+  কাজ ধরন(&আমি) -> songkhya { ফেরত আমি.kind(); }
+  কাজ সাধারণ_কি(&আমি) -> bul { ফেরত আমি.is_global(); }
+  কাজ বরাদ্দ_গোনা(&আমি) -> songkhya { ফেরত আমি.alloc_count(); }
+  কাজ মুক্ত_গোনা(&আমি) -> songkhya { ফেরত আমি.free_count(); }
+  কাজ জীবিত_বাইট(&আমি) -> songkhya { ফেরত আমি.live_bytes(); }
+  কাজ সীমা(&আমি) -> songkhya { ফেরত আমি.limit(); }
+  কাজ সীমা_বসাও(&বদলানো আমি, limit_bytes: songkhya) -> songkhya { ফেরত আমি.set_limit(limit_bytes); }
+  কাজ বরাদ্দ_করো(&আমি, size: songkhya) -> songkhya { ফেরত আমি.allocate(size); }
+  কাজ মুক্ত_করো_পয়েন্টার(&আমি, ptr: songkhya, size: songkhya) -> songkhya { ফেরত আমি.deallocate(ptr, size); }
+  কাজ ক্লোন(&আমি) -> HbAllocator { ফেরত আমি.clone(); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}
+
+kaj allocator_global() -> HbAllocator { ferot HbAllocator::global(); }
+kaj allocator_counting(limit_bytes: songkhya) -> HbAllocator { ferot HbAllocator::counting(limit_bytes); }
+kaj allocator_custom(alloc_fn: kaj(songkhya) -> songkhya, free_fn: kaj(songkhya, songkhya) -> songkhya) -> HbAllocator {
+  ferot HbAllocator::custom(alloc_fn, free_fn);
+}
+kaj boraddokari_sadharon() -> HbAllocator { ferot HbAllocator::global(); }
+kaj boraddokari_gona(limit_bytes: songkhya) -> HbAllocator { ferot HbAllocator::counting(limit_bytes); }
+kaj boraddokari_nijer(alloc_fn: kaj(songkhya) -> songkhya, free_fn: kaj(songkhya, songkhya) -> songkhya) -> HbAllocator {
+  ferot HbAllocator::custom(alloc_fn, free_fn);
+}
+কাজ বরাদ্দকারী_সাধারণ() -> HbAllocator { ফেরত HbAllocator::global(); }
+কাজ বরাদ্দকারী_গোনা(limit_bytes: songkhya) -> HbAllocator { ফেরত HbAllocator::counting(limit_bytes); }
+কাজ বরাদ্দকারী_নিজের(alloc_fn: kaj(songkhya) -> songkhya, free_fn: kaj(songkhya, songkhya) -> songkhya) -> HbAllocator {
+  ফেরত HbAllocator::custom(alloc_fn, free_fn);
+}
+
+// ================= word map/set *_in =================
+kaj hashmap_new_in(alloc: &HbAllocator) -> HashMap<songkhya, songkhya> {
+  ferot HashMap { st: hb_table_new_alloc(0, HASHER_FX, hb_random_seed(), 0, hb_allocator_buf(alloc)) };
+}
+kaj hashmap_with_capacity_in(capacity: songkhya, alloc: &HbAllocator) -> HashMap<songkhya, songkhya> {
+  ferot HashMap { st: hb_table_new_alloc(0, HASHER_FX, hb_random_seed(), capacity, hb_allocator_buf(alloc)) };
+}
+kaj hashmap_with_hasher_in(hasher: songkhya, seed: songkhya, alloc: &HbAllocator) -> HashMap<songkhya, songkhya> {
+  ferot HashMap { st: hb_table_new_alloc(0, hasher, seed, 0, hb_allocator_buf(alloc)) };
+}
+kaj hashmap_with_capacity_and_hasher_in(capacity: songkhya, hasher: songkhya, seed: songkhya, alloc: &HbAllocator) -> HashMap<songkhya, songkhya> {
+  ferot HashMap { st: hb_table_new_alloc(0, hasher, seed, capacity, hb_allocator_buf(alloc)) };
+}
+kaj hashmap_with_builder_in(builder: &HashBuilder, alloc: &HbAllocator) -> HashMap<songkhya, songkhya> {
+  ferot HashMap { st: hb_table_new_builder_alloc(0, hb_builder_buf(builder), 0, hb_allocator_buf(alloc)) };
+}
+kaj hashmap_with_capacity_and_builder_in(capacity: songkhya, builder: &HashBuilder, alloc: &HbAllocator) -> HashMap<songkhya, songkhya> {
+  ferot HashMap { st: hb_table_new_builder_alloc(0, hb_builder_buf(builder), capacity, hb_allocator_buf(alloc)) };
+}
+kaj hashmap_allocator(map: &HashMap<songkhya, songkhya>) -> HbAllocator {
+  ferot hb_allocator_wrap(hb_st_alloc(map.st));
+}
+kaj hashset_new_in(alloc: &HbAllocator) -> HashSet<songkhya> {
+  ferot HashSet { st: hb_table_new_alloc(1, HASHER_FX, hb_random_seed(), 0, hb_allocator_buf(alloc)) };
+}
+kaj hashset_with_capacity_in(capacity: songkhya, alloc: &HbAllocator) -> HashSet<songkhya> {
+  ferot HashSet { st: hb_table_new_alloc(1, HASHER_FX, hb_random_seed(), capacity, hb_allocator_buf(alloc)) };
+}
+kaj hashset_with_hasher_in(hasher: songkhya, seed: songkhya, alloc: &HbAllocator) -> HashSet<songkhya> {
+  ferot HashSet { st: hb_table_new_alloc(1, hasher, seed, 0, hb_allocator_buf(alloc)) };
+}
+kaj hashset_with_capacity_and_hasher_in(capacity: songkhya, hasher: songkhya, seed: songkhya, alloc: &HbAllocator) -> HashSet<songkhya> {
+  ferot HashSet { st: hb_table_new_alloc(1, hasher, seed, capacity, hb_allocator_buf(alloc)) };
+}
+kaj hashset_with_builder_in(builder: &HashBuilder, alloc: &HbAllocator) -> HashSet<songkhya> {
+  ferot HashSet { st: hb_table_new_builder_alloc(1, hb_builder_buf(builder), 0, hb_allocator_buf(alloc)) };
+}
+kaj hashset_with_capacity_and_builder_in(capacity: songkhya, builder: &HashBuilder, alloc: &HbAllocator) -> HashSet<songkhya> {
+  ferot HashSet { st: hb_table_new_builder_alloc(1, hb_builder_buf(builder), capacity, hb_allocator_buf(alloc)) };
+}
+kaj hashset_allocator(set: &HashSet<songkhya>) -> HbAllocator {
+  ferot hb_allocator_wrap(hb_st_alloc(set.st));
+}
+// Banglish aliases (word map/set *_in)
+kaj hashmap_notun_boraddokari_diye(alloc: &HbAllocator) -> HashMap<songkhya, songkhya> { ferot hashmap_new_in(alloc); }
+kaj hashmap_dharonkhomota_boraddokari_diye(capacity: songkhya, alloc: &HbAllocator) -> HashMap<songkhya, songkhya> { ferot hashmap_with_capacity_in(capacity, alloc); }
+kaj hashmap_hash_karok_boraddokari_diye(hasher: songkhya, seed: songkhya, alloc: &HbAllocator) -> HashMap<songkhya, songkhya> { ferot hashmap_with_hasher_in(hasher, seed, alloc); }
+kaj hashmap_boraddokari(map: &HashMap<songkhya, songkhya>) -> HbAllocator { ferot hashmap_allocator(map); }
+kaj hashset_notun_boraddokari_diye(alloc: &HbAllocator) -> HashSet<songkhya> { ferot hashset_new_in(alloc); }
+kaj hashset_dharonkhomota_boraddokari_diye(capacity: songkhya, alloc: &HbAllocator) -> HashSet<songkhya> { ferot hashset_with_capacity_in(capacity, alloc); }
+kaj hashset_hash_karok_boraddokari_diye(hasher: songkhya, seed: songkhya, alloc: &HbAllocator) -> HashSet<songkhya> { ferot hashset_with_hasher_in(hasher, seed, alloc); }
+kaj hashset_boraddokari(set: &HashSet<songkhya>) -> HbAllocator { ferot hashset_allocator(set); }
+// Bangla aliases (word map/set *_in)
+কাজ হ্যাশম্যাপ_নতুন_বরাদ্দকারী_দিয়ে(alloc: &HbAllocator) -> HashMap<songkhya, songkhya> { ফেরত hashmap_new_in(alloc); }
+কাজ হ্যাশম্যাপ_ধারণক্ষমতা_বরাদ্দকারী_দিয়ে(capacity: songkhya, alloc: &HbAllocator) -> HashMap<songkhya, songkhya> { ফেরত hashmap_with_capacity_in(capacity, alloc); }
+কাজ হ্যাশম্যাপ_হ্যাশ_কারক_বরাদ্দকারী_দিয়ে(hasher: songkhya, seed: songkhya, alloc: &HbAllocator) -> HashMap<songkhya, songkhya> { ফেরত hashmap_with_hasher_in(hasher, seed, alloc); }
+কাজ হ্যাশম্যাপ_বরাদ্দকারী(map: &HashMap<songkhya, songkhya>) -> HbAllocator { ফেরত hashmap_allocator(map); }
+কাজ হ্যাশসেট_নতুন_বরাদ্দকারী_দিয়ে(alloc: &HbAllocator) -> HashSet<songkhya> { ফেরত hashset_new_in(alloc); }
+কাজ হ্যাশসেট_ধারণক্ষমতা_বরাদ্দকারী_দিয়ে(capacity: songkhya, alloc: &HbAllocator) -> HashSet<songkhya> { ফেরত hashset_with_capacity_in(capacity, alloc); }
+কাজ হ্যাশসেট_হ্যাশ_কারক_বরাদ্দকারী_দিয়ে(hasher: songkhya, seed: songkhya, alloc: &HbAllocator) -> HashSet<songkhya> { ফেরত hashset_with_hasher_in(hasher, seed, alloc); }
+কাজ হ্যাশসেট_বরাদ্দকারী(set: &HashSet<songkhya>) -> HbAllocator { ফেরত hashset_allocator(set); }
+
+// ================= HashTable *_in =================
+kaj hashtable_new_in(alloc: &HbAllocator) -> HashTable {
+  ferot HashTable { st: hb_table_new_alloc(4, HASHER_FX, 0, 0, hb_allocator_buf(alloc)) };
+}
+kaj hashtable_with_capacity_in(capacity: songkhya, alloc: &HbAllocator) -> HashTable {
+  ferot HashTable { st: hb_table_new_alloc(4, HASHER_FX, 0, capacity, hb_allocator_buf(alloc)) };
+}
+kaj hashtable_allocator(table: &HashTable) -> HbAllocator {
+  ferot hb_allocator_wrap(hb_st_alloc(table.st));
+}
+kaj hashtable_notun_boraddokari_diye(alloc: &HbAllocator) -> HashTable { ferot hashtable_new_in(alloc); }
+kaj hashtable_dharonkhomota_boraddokari_diye(capacity: songkhya, alloc: &HbAllocator) -> HashTable { ferot hashtable_with_capacity_in(capacity, alloc); }
+kaj hashtable_boraddokari(table: &HashTable) -> HbAllocator { ferot hashtable_allocator(table); }
+কাজ হ্যাশটেবিল_নতুন_বরাদ্দকারী_দিয়ে(alloc: &HbAllocator) -> HashTable { ফেরত hashtable_new_in(alloc); }
+কাজ হ্যাশটেবিল_ধারণক্ষমতা_বরাদ্দকারী_দিয়ে(capacity: songkhya, alloc: &HbAllocator) -> HashTable { ফেরত hashtable_with_capacity_in(capacity, alloc); }
+কাজ হ্যাশটেবিল_বরাদ্দকারী(table: &HashTable) -> HbAllocator { ফেরত hashtable_allocator(table); }
+
+// ================= Str* *_in methods =================
+bastobayon StrHashMap {
+  kaj new_in(alloc: &HbAllocator) -> StrHashMap {
+    ferot hb_strmap_wrap(hb_table_new_alloc(2, HASHER_FX, hb_random_seed(), 0, hb_allocator_buf(alloc)));
+  }
+  kaj with_capacity_in(capacity: songkhya, alloc: &HbAllocator) -> StrHashMap {
+    ferot hb_strmap_wrap(hb_table_new_alloc(2, HASHER_FX, hb_random_seed(), capacity, hb_allocator_buf(alloc)));
+  }
+  kaj with_hasher_in(hasher: songkhya, seed: songkhya, alloc: &HbAllocator) -> StrHashMap {
+    ferot hb_strmap_wrap(hb_table_new_alloc(2, hasher, seed, 0, hb_allocator_buf(alloc)));
+  }
+  kaj with_capacity_and_hasher_in(capacity: songkhya, hasher: songkhya, seed: songkhya, alloc: &HbAllocator) -> StrHashMap {
+    ferot hb_strmap_wrap(hb_table_new_alloc(2, hasher, seed, capacity, hb_allocator_buf(alloc)));
+  }
+  kaj with_builder_in(builder: &HashBuilder, alloc: &HbAllocator) -> StrHashMap {
+    ferot hb_strmap_wrap(hb_table_new_builder_alloc(2, hb_builder_buf(builder), 0, hb_allocator_buf(alloc)));
+  }
+  kaj allocator(&ami) -> HbAllocator {
+    ferot hb_allocator_wrap(hb_st_alloc(hb_strmap_st(ami)));
+  }
+  kaj notun_boraddokari_diye(alloc: &HbAllocator) -> StrHashMap { ferot StrHashMap::new_in(alloc); }
+  kaj dharonkhomota_boraddokari_diye(capacity: songkhya, alloc: &HbAllocator) -> StrHashMap { ferot StrHashMap::with_capacity_in(capacity, alloc); }
+  kaj hash_karok_boraddokari_diye(hasher: songkhya, seed: songkhya, alloc: &HbAllocator) -> StrHashMap { ferot StrHashMap::with_hasher_in(hasher, seed, alloc); }
+  kaj boraddokari(&ami) -> HbAllocator { ferot ami.allocator(); }
+  কাজ নতুন_বরাদ্দকারী_দিয়ে(alloc: &HbAllocator) -> StrHashMap { ফেরত StrHashMap::new_in(alloc); }
+  কাজ ধারণক্ষমতা_বরাদ্দকারী_দিয়ে(capacity: songkhya, alloc: &HbAllocator) -> StrHashMap { ফেরত StrHashMap::with_capacity_in(capacity, alloc); }
+  কাজ হ্যাশ_কারক_বরাদ্দকারী_দিয়ে(hasher: songkhya, seed: songkhya, alloc: &HbAllocator) -> StrHashMap { ফেরত StrHashMap::with_hasher_in(hasher, seed, alloc); }
+  কাজ বরাদ্দকারী(&আমি) -> HbAllocator { ফেরত আমি.allocator(); }
+}
+bastobayon StrHashSet {
+  kaj new_in(alloc: &HbAllocator) -> StrHashSet {
+    ferot hb_strset_wrap(hb_table_new_alloc(3, HASHER_FX, hb_random_seed(), 0, hb_allocator_buf(alloc)));
+  }
+  kaj with_capacity_in(capacity: songkhya, alloc: &HbAllocator) -> StrHashSet {
+    ferot hb_strset_wrap(hb_table_new_alloc(3, HASHER_FX, hb_random_seed(), capacity, hb_allocator_buf(alloc)));
+  }
+  kaj with_hasher_in(hasher: songkhya, seed: songkhya, alloc: &HbAllocator) -> StrHashSet {
+    ferot hb_strset_wrap(hb_table_new_alloc(3, hasher, seed, 0, hb_allocator_buf(alloc)));
+  }
+  kaj with_capacity_and_hasher_in(capacity: songkhya, hasher: songkhya, seed: songkhya, alloc: &HbAllocator) -> StrHashSet {
+    ferot hb_strset_wrap(hb_table_new_alloc(3, hasher, seed, capacity, hb_allocator_buf(alloc)));
+  }
+  kaj with_builder_in(builder: &HashBuilder, alloc: &HbAllocator) -> StrHashSet {
+    ferot hb_strset_wrap(hb_table_new_builder_alloc(3, hb_builder_buf(builder), 0, hb_allocator_buf(alloc)));
+  }
+  kaj allocator(&ami) -> HbAllocator {
+    ferot hb_allocator_wrap(hb_st_alloc(hb_strset_st(ami)));
+  }
+  kaj notun_boraddokari_diye(alloc: &HbAllocator) -> StrHashSet { ferot StrHashSet::new_in(alloc); }
+  kaj dharonkhomota_boraddokari_diye(capacity: songkhya, alloc: &HbAllocator) -> StrHashSet { ferot StrHashSet::with_capacity_in(capacity, alloc); }
+  kaj hash_karok_boraddokari_diye(hasher: songkhya, seed: songkhya, alloc: &HbAllocator) -> StrHashSet { ferot StrHashSet::with_hasher_in(hasher, seed, alloc); }
+  kaj boraddokari(&ami) -> HbAllocator { ferot ami.allocator(); }
+  কাজ নতুন_বরাদ্দকারী_দিয়ে(alloc: &HbAllocator) -> StrHashSet { ফেরত StrHashSet::new_in(alloc); }
+  কাজ ধারণক্ষমতা_বরাদ্দকারী_দিয়ে(capacity: songkhya, alloc: &HbAllocator) -> StrHashSet { ফেরত StrHashSet::with_capacity_in(capacity, alloc); }
+  কাজ হ্যাশ_কারক_বরাদ্দকারী_দিয়ে(hasher: songkhya, seed: songkhya, alloc: &HbAllocator) -> StrHashSet { ফেরত StrHashSet::with_hasher_in(hasher, seed, alloc); }
+  কাজ বরাদ্দকারী(&আমি) -> HbAllocator { ফেরত আমি.allocator(); }
+}
+bastobayon StrHashTable {
+  kaj new_in(alloc: &HbAllocator) -> StrHashTable {
+    ferot hb_strtable_wrap(hb_table_new_alloc(5, HASHER_FX, 0, 0, hb_allocator_buf(alloc)));
+  }
+  kaj with_capacity_in(capacity: songkhya, alloc: &HbAllocator) -> StrHashTable {
+    ferot hb_strtable_wrap(hb_table_new_alloc(5, HASHER_FX, 0, capacity, hb_allocator_buf(alloc)));
+  }
+  kaj allocator(&ami) -> HbAllocator {
+    ferot hb_allocator_wrap(hb_st_alloc(hb_strtable_st(ami)));
+  }
+  kaj notun_boraddokari_diye(alloc: &HbAllocator) -> StrHashTable { ferot StrHashTable::new_in(alloc); }
+  kaj dharonkhomota_boraddokari_diye(capacity: songkhya, alloc: &HbAllocator) -> StrHashTable { ferot StrHashTable::with_capacity_in(capacity, alloc); }
+  kaj boraddokari(&ami) -> HbAllocator { ferot ami.allocator(); }
+  কাজ নতুন_বরাদ্দকারী_দিয়ে(alloc: &HbAllocator) -> StrHashTable { ফেরত StrHashTable::new_in(alloc); }
+  কাজ ধারণক্ষমতা_বরাদ্দকারী_দিয়ে(capacity: songkhya, alloc: &HbAllocator) -> StrHashTable { ফেরত StrHashTable::with_capacity_in(capacity, alloc); }
+  কাজ বরাদ্দকারী(&আমি) -> HbAllocator { ফেরত আমি.allocator(); }
+}

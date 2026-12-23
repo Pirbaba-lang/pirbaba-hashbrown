@@ -88,7 +88,9 @@ kaj hb_clone_from_table(dst: songkhya, src: songkhya) -> bul {
   jodi src == 0 { ferot mittha; }
   jodi dst == src { ferot sotto; }
   jodi hb_w(dst, 8) != hb_w(src, 8) { ferot mittha; }
-  dhoro copy: songkhya = hb_clone_table(src);
+  // Temp clone allocates through dst's allocator so the
+  // adopt path's arrays stay consistent with dst word 14.
+  dhoro copy: songkhya = hb_clone_table_alloc(src, hb_st_alloc(dst));
   jodi copy == 0 { ferot mittha; }
   jodi hb_w(dst, 3) >= hb_w(src, 3) {
     jodi hb_w(dst, 3) > 0 {
@@ -122,11 +124,14 @@ kaj hb_clone_from_table(dst: songkhya, src: songkhya) -> bul {
       ferot sotto;
     }
   }
-  // Adopt path: free dst contents/arrays, move clone fields.
+  // Adopt path: free dst contents/arrays, move clone fields
+  // (dst keeps its allocator word 14; clone arrays were
+  // allocated through it above).
+  dhoro dst_buckets: songkhya = hb_w(dst, 3);
   dhoro c: songkhya = hb_clear(dst);
-  dhoro f0: songkhya = mukto(hb_w(dst, 0));
-  dhoro f1: songkhya = mukto(hb_w(dst, 1));
-  dhoro f2: songkhya = mukto(hb_w(dst, 2));
+  dhoro f0: songkhya = hb_free_st(dst, hb_w(dst, 0), dst_buckets);
+  dhoro f1: songkhya = hb_free_st(dst, hb_w(dst, 1), hb_key_words(dst, dst_buckets) * 8);
+  dhoro f2: songkhya = hb_free_st(dst, hb_w(dst, 2), dst_buckets * 8);
   dhoro bodlano w: songkhya = 0;
   jotokkhon w < 14 {
     jodi w != 8 {
@@ -136,8 +141,8 @@ kaj hb_clone_from_table(dst: songkhya, src: songkhya) -> bul {
     }
     w = w + 1;
   }
-  dhoro f9: songkhya = mukto(hb_w(copy, 9));
-  dhoro fh: songkhya = mukto(copy);
+  dhoro f9: songkhya = hb_free_via(hb_st_alloc(copy), hb_w(copy, 9), 8);
+  dhoro fh: songkhya = hb_free_via(hb_st_alloc(copy), copy, 120);
   ferot sotto;
 }
 

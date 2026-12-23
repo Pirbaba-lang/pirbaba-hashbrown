@@ -13,3 +13,4 @@ path = "src/bin/bench.rs"
 
 [dependencies]
 hashbrown = "=0.17.2"
+allocator-api2 = "=0.2.9"

@@ -6,7 +6,7 @@ byabohar hashbrown;
 // oracle bench (real hashbrown) must print the identical
 // protocol lines; only ns_per_op may differ:
 //   BENCH case=<name> n=<n> ns_per_op=<int> checksum=<i64>
-// Sizes n = 100, 10000, 1000000; 18 cases per size, in
+// Sizes n = 100, 10000, 1000000; 21 cases per size, in
 // the order int_*, str_*, int_fx_*, table_* below.
 //
 // Keys: int key(i) = wrapping i * 0x9E3779B97F4A7C15 as
@@ -394,6 +394,14 @@ kaj bench_int_prefilled(code: songkhya, n: songkhya, median_out: &bodlano songkh
           i = i + 1;
         }
         checksum_u = acc;
+      } nahole jodi code == 18 {
+        dhoro bodlano i: songkhya = 0;
+        jotokkhon i < n {
+          dhoro v: songkhya = hashmap_or_insert_lean(&bodlano map, int_key(i), 0 - 1);
+          acc = acc + rupantor::<osongkhya64>(v);
+          i = i + 1;
+        }
+        checksum_u = acc;
       } nahole {
         dhoro bodlano i: songkhya = 0;
         jotokkhon i < n {
@@ -568,6 +576,15 @@ kaj bench_str_prefilled(code: songkhya, n: songkhya, keys: songkhya, view: &bodl
           i = i + 1;
         }
         checksum_u = acc;
+      } nahole jodi code == 19 {
+        dhoro bodlano i: songkhya = 0;
+        jotokkhon i < n {
+          dhoro vs: songkhya = str_view_set(view, keys + i * 32);
+          dhoro v: songkhya = strhashmap_or_insert_lean(&bodlano map, nijlekha_lekha(view), 0 - 1);
+          acc = acc + rupantor::<osongkhya64>(v);
+          i = i + 1;
+        }
+        checksum_u = acc;
       } nahole {
         dhoro bodlano i: songkhya = 0;
         jotokkhon i < n {
@@ -715,10 +732,17 @@ kaj bench_table_lookup(code: songkhya, n: songkhya, median_out: &bodlano songkhy
       dhoro bodlano i: songkhya = 0;
       jotokkhon i < n {
         dhoro k: songkhya = int_key(i);
-        dhoro target: songkhya = k;
-        milao hashtable_find(&table, splitmix_word(k), |el: songkhya| -> bul { jodi el == target { ferot sotto; } ferot mittha; }) {
-          kichu(v) => { acc = acc + rupantor::<osongkhya64>(v); }
-          nei => { }
+        jodi code == 20 {
+          milao hashtable_find_word(&table, splitmix_word(k), k) {
+            kichu(v) => { acc = acc + rupantor::<osongkhya64>(v); }
+            nei => { }
+          }
+        } nahole {
+          dhoro target: songkhya = k;
+          milao hashtable_find(&table, splitmix_word(k), |el: songkhya| -> bul { jodi el == target { ferot sotto; } ferot mittha; }) {
+            kichu(v) => { acc = acc + rupantor::<osongkhya64>(v); }
+            nei => { }
+          }
         }
         i = i + 1;
       }
@@ -745,12 +769,14 @@ kaj run_size(n: songkhya) -> songkhya {
   dhoro bodlano view: nijlekha = nijlekha_notun();
   dhoro va: songkhya = nijlekha_shuru(&bodlano view);
   dhoro bodlano code: songkhya = 0;
-  jotokkhon code < 18 {
+  jotokkhon code < 21 {
     dhoro bodlano median_out: songkhya = 0;
     dhoro bodlano checksum_out: songkhya = 0;
     dhoro bodlano fam: songkhya = 0;
     jodi code >= 7 { jodi code <= 13 { fam = 1; } }
-    jodi code >= 16 { fam = 2; }
+    jodi code == 19 { fam = 1; }
+    jodi code >= 16 { jodi code <= 17 { fam = 2; } }
+    jodi code == 20 { fam = 2; }
     dhoro bodlano rc: songkhya = 0;
     jodi fam == 1 { rc = bench_str(code, n, keys, &bodlano view, &bodlano median_out, &bodlano checksum_out); }
     nahole jodi fam == 2 { rc = bench_table(code, n, &bodlano median_out, &bodlano checksum_out); }

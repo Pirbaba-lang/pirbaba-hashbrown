@@ -639,5 +639,13 @@ fn main() {
 
         print_bench("table_insert", n, table_insert(&keys));
         print_bench("table_lookup_hit", n, table_lookup_hit(&keys));
+
+        // Step 6 lean cases: upstream entry/find are
+        // already allocation-free stack values, so the
+        // oracle side is the same operation; the Pirbaba
+        // side drops its handle/closure allocation.
+        print_bench("int_entry_lean", n, int_entry(&keys));
+        print_bench("str_entry_lean", n, str_entry(&keys));
+        print_bench("table_lookup_lean", n, table_lookup_hit(&keys));
     }
 }

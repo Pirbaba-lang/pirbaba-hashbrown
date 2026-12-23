@@ -751,6 +751,272 @@ kaj step5_cases(pass_out: &bodlano songkhya, total_out: &bodlano songkhya) -> so
   total_out = total;
   ferot 0;
 }
+// Step 6 helpers: custom allocator callbacks + raw-entry
+// closures (named fns; inline shapes also exercised).
+kaj my_alloc(size: songkhya) -> songkhya { ferot boraddo(size); }
+kaj my_free(ptr: songkhya, size: songkhya) -> songkhya { ferot mukto(ptr); }
+kaj raw_maker(key: songkhya) -> songkhya { ferot key * 10; }
+kaj raw_modify(key: songkhya, val: songkhya) -> songkhya { ferot val + key; }
+kaj raw_replace_some(key: songkhya, val: songkhya) -> bikolpo<songkhya> { ferot kichu(val + 1); }
+kaj raw_replace_none(key: songkhya, val: songkhya) -> bikolpo<songkhya> { ferot nei; }
+kaj raw_key_is_7(key: songkhya) -> bul {
+  jodi key == 7 { ferot sotto; }
+  ferot mittha;
+}
+kaj raw_str_is_apple(key: &lekha) -> bul {
+  jodi key == "apple" { ferot sotto; }
+  ferot mittha;
+}
+kaj step6_cases(pass_out: &bodlano songkhya, total_out: &bodlano songkhya) -> songkhya {
+  dhoro bodlano pass: songkhya = 0;
+  dhoro bodlano total: songkhya = 0;
+  // ---- allocator: counting routes table storage ----
+  dhoro bodlano alloc: HbAllocator = HbAllocator::counting(0);
+  dhoro bodlano am: HashMap<songkhya, songkhya> = hashmap_with_hasher_in(HASHER_FX, 42, &alloc);
+  total = total + 1; pass = pass + eq_num("alloc header+scratch counted", alloc.alloc_count(), 2);
+  total = total + 1; pass = pass + eq_num("alloc live header bytes", alloc.live_bytes(), 128);
+  dhoro bodlano ai: songkhya = 0;
+  jotokkhon ai < 100 {
+    dhoro o: bikolpo<songkhya> = am.insert(ai, ai * 3);
+    ai = ai + 1;
+  }
+  total = total + 1; pass = pass + eq_num("alloc map len", am.len(), 100);
+  total = total + 1; pass = pass + eq_bool("alloc growth counted", alloc.alloc_count() > 2, sotto);
+  total = total + 1; pass = pass + eq_bool("alloc growth frees counted", alloc.free_count() > 0, sotto);
+  dhoro bodlano am_alloc: HbAllocator = hashmap_allocator(&am);
+  total = total + 1; pass = pass + eq_num("allocator() identity counts", am_alloc.alloc_count(), alloc.alloc_count());
+  dhoro bodlano am_clone: HashMap<songkhya, songkhya> = am.clone();
+  total = total + 1; pass = pass + eq_num("alloc clone len", am_clone.len(), 100);
+  dhoro amf: songkhya = am.free();
+  dhoro amcf: songkhya = am_clone.free();
+  total = total + 1; pass = pass + eq_num("alloc balance count", alloc.alloc_count(), alloc.free_count());
+  total = total + 1; pass = pass + eq_num("alloc balance bytes", alloc.live_bytes(), 0);
+  // str keys route through allocator too
+  dhoro bodlano sm: StrHashMap = StrHashMap::with_hasher_in(HASHER_FX, 7, &alloc);
+  dhoro so1: bikolpo<songkhya> = sm.insert("apple", 1);
+  dhoro so2: bikolpo<songkhya> = sm.insert("banana", 2);
+  dhoro so3: bikolpo<songkhya> = sm.insert("apple", 3);
+  total = total + 1; pass = pass + eq_bool("alloc str keys counted", alloc.alloc_count() > 4, sotto);
+  dhoro smf: songkhya = sm.free();
+  total = total + 1; pass = pass + eq_num("alloc str balance bytes", alloc.live_bytes(), 0);
+  // set + table *_in
+  dhoro bodlano aset: HashSet<songkhya> = hashset_with_capacity_in(50, &alloc);
+  dhoro as1: bul = aset.insert(9);
+  total = total + 1; pass = pass + eq_bool("alloc set contains", aset.contains(9), sotto);
+  dhoro asetf: songkhya = aset.free();
+  dhoro bodlano atab: HashTable = hashtable_with_capacity_in(50, &alloc);
+  dhoro bodlano atab_alloc: HbAllocator = hashtable_allocator(&atab);
+  total = total + 1; pass = pass + eq_num("alloc table identity", atab_alloc.alloc_count(), alloc.alloc_count());
+  dhoro atabf: songkhya = hashtable_free(&bodlano atab);
+  dhoro bodlano astab: StrHashTable = StrHashTable::new_in(&alloc);
+  dhoro astabf: songkhya = astab.free();
+  total = total + 1; pass = pass + eq_num("alloc all balance bytes", alloc.live_bytes(), 0);
+  total = total + 1; pass = pass + eq_num("alloc all balance count", alloc.alloc_count(), alloc.free_count());
+  // ---- allocator: limit / failure ----
+  dhoro bodlano lim: HbAllocator = HbAllocator::counting(200);
+  dhoro bodlano lm: HashMap<songkhya, songkhya> = hashmap_with_capacity_in(100, &lim);
+  total = total + 1; pass = pass + eq_num("alloc limit constructor fails empty", lm.len(), 0);
+  dhoro lmf: songkhya = lm.free();
+  dhoro bodlano lim2: HbAllocator = HbAllocator::counting(0);
+  dhoro bodlano lm2: HashMap<songkhya, songkhya> = hashmap_with_hasher_in(HASHER_FX, 5, &lim2);
+  dhoro lo1: bikolpo<songkhya> = lm2.insert(1, 10);
+  dhoro lset: songkhya = lim2.set_limit(lim2.live_bytes());
+  dhoro bodlano alloc_err: songkhya = 0;
+  milao lm2.try_reserve(1000) {
+    thik(v) => { alloc_err = 0; }
+    bhul(e) => { jodi e.is_alloc_error() { alloc_err = 1; } }
+  }
+  total = total + 1; pass = pass + eq_num("alloc limit try_reserve AllocError", alloc_err, 1);
+  dhoro bodlano lgot: songkhya = 0 - 1;
+  milao lm2.get(1) { kichu(v) => { lgot = v; } nei => { lgot = 0 - 2; } }
+  total = total + 1; pass = pass + eq_num("alloc limit table unchanged", lgot, 10);
+  dhoro lm2f: songkhya = lm2.free();
+  dhoro limf: songkhya = lim.free();
+  dhoro lim2f: songkhya = lim2.free();
+  // ---- allocator: custom callbacks + global ----
+  dhoro bodlano cust: HbAllocator = HbAllocator::custom(my_alloc, my_free);
+  dhoro bodlano cm: HashMap<songkhya, songkhya> = hashmap_new_in(&cust);
+  dhoro co1: bikolpo<songkhya> = cm.insert(3, 30);
+  dhoro co2: bikolpo<songkhya> = cm.insert(4, 40);
+  total = total + 1; pass = pass + eq_num("alloc custom len", cm.len(), 2);
+  total = total + 1; pass = pass + eq_bool("alloc custom counted", cust.alloc_count() >= 2, sotto);
+  dhoro cmf: songkhya = cm.free();
+  total = total + 1; pass = pass + eq_num("alloc custom balance", cust.live_bytes(), 0);
+  dhoro custf: songkhya = cust.free();
+  dhoro bodlano glob: HbAllocator = HbAllocator::global();
+  total = total + 1; pass = pass + eq_bool("alloc global kind", glob.is_global(), sotto);
+  dhoro bodlano gm: HashMap<songkhya, songkhya> = hashmap_new_in(&glob);
+  dhoro go1: bikolpo<songkhya> = gm.insert(1, 1);
+  total = total + 1; pass = pass + eq_num("alloc global map len", gm.len(), 1);
+  dhoro gmf: songkhya = gm.free();
+  dhoro globf: songkhya = glob.free();
+  dhoro allocf: songkhya = alloc.free();
+  // ---- raw entry word ----
+  dhoro bodlano rm: HashMap<songkhya, songkhya> = hashmap_with_hasher::<songkhya, songkhya>(HASHER_FX, 42);
+  dhoro ro1: bikolpo<songkhya> = rm.insert(7, 70);
+  dhoro bodlano rb: RawEntryBuilderMut = hashmap_raw_entry_mut(&bodlano rm);
+  dhoro bodlano re: RawEntryMut = rb.from_key(7);
+  total = total + 1; pass = pass + eq_bool("raw from_key occupied", re.is_occupied(), sotto);
+  total = total + 1; pass = pass + eq_num("raw or_insert occupied keeps", re.or_insert(7, 71), 70);
+  total = total + 1; pass = pass + eq_num("raw or_insert_with occupied skips maker", re.or_insert_with(7, raw_maker), 70);
+  total = total + 1; pass = pass + eq_bool("raw and_modify", re.and_modify(raw_modify), sotto);
+  dhoro bodlano rgot: songkhya = 0 - 1;
+  milao rm.get(7) { kichu(v) => { rgot = v; } nei => { rgot = 0 - 2; } }
+  total = total + 1; pass = pass + eq_num("raw and_modify value", rgot, 77);
+  total = total + 1; pass = pass + eq_bool("raw and_replace some", re.and_replace_entry_with(raw_replace_some), sotto);
+  milao rm.get(7) { kichu(v) => { rgot = v; } nei => { rgot = 0 - 2; } }
+  total = total + 1; pass = pass + eq_num("raw and_replace value", rgot, 78);
+  dhoro ref_: songkhya = re.free();
+  dhoro bodlano rb2: RawEntryBuilderMut = hashmap_raw_entry_mut(&bodlano rm);
+  dhoro bodlano re2: RawEntryMut = rb2.from_key(8);
+  total = total + 1; pass = pass + eq_bool("raw from_key vacant", re2.is_vacant(), sotto);
+  total = total + 1; pass = pass + eq_num("raw or_insert_with vacant maker", re2.or_insert_with(8, raw_maker), 80);
+  total = total + 1; pass = pass + eq_bool("raw now occupied", re2.is_occupied(), sotto);
+  dhoro re2f: songkhya = re2.free();
+  // from_hash + nocheck + wrong hash
+  dhoro bodlano rb3: RawEntryBuilderMut = hashmap_raw_entry_mut(&bodlano rm);
+  dhoro bodlano re3: RawEntryMut = rb3.from_hash(hashbrown_hash_i64(42, 7), raw_key_is_7);
+  total = total + 1; pass = pass + eq_bool("raw from_hash occupied", re3.is_occupied(), sotto);
+  total = total + 1; pass = pass + eq_num("raw from_hash key", re3.key(), 7);
+  dhoro re3f: songkhya = re3.free();
+  dhoro bodlano rb4: RawEntryBuilderMut = hashmap_raw_entry_mut(&bodlano rm);
+  dhoro bodlano re4: RawEntryMut = rb4.from_key_hashed_nocheck(hashbrown_hash_i64(42, 8), 8);
+  total = total + 1; pass = pass + eq_bool("raw nocheck occupied", re4.is_occupied(), sotto);
+  dhoro re4f: songkhya = re4.free();
+  dhoro bodlano rb5: RawEntryBuilderMut = hashmap_raw_entry_mut(&bodlano rm);
+  dhoro bodlano re5: RawEntryMut = rb5.from_key_hashed_nocheck(hashbrown_hash_i64(42, 999), 7);
+  total = total + 1; pass = pass + eq_bool("raw wrong hash vacant (logic error shape)", re5.is_vacant(), sotto);
+  dhoro re5f: songkhya = re5.free();
+  // split occupied/vacant + occupied methods
+  dhoro bodlano rb6: RawEntryBuilderMut = hashmap_raw_entry_mut(&bodlano rm);
+  dhoro bodlano re6: RawEntryMut = rb6.from_key(7);
+  dhoro bodlano split_occ: songkhya = 0;
+  milao re6.split() {
+    thik(occ) => {
+      split_occ = 1;
+      total = total + 1; pass = pass + eq_num("raw occupied key", occ.key(), 7);
+      total = total + 1; pass = pass + eq_num("raw occupied insert old", occ.insert(700), 78);
+      total = total + 1; pass = pass + eq_num("raw occupied insert_key old", occ.insert_key(7), 7);
+      dhoro bodlano ok_out: songkhya = 0 - 1;
+      dhoro bodlano ov_out: songkhya = 0 - 1;
+      dhoro okv: bul = occ.get_key_value(&bodlano ok_out, &bodlano ov_out);
+      total = total + 1; pass = pass + eq_num("raw occupied get_key_value", ov_out, 700);
+      dhoro occf: songkhya = occ.free();
+    }
+    bhul(vac) => { dhoro vacf: songkhya = vac.free(); }
+  }
+  total = total + 1; pass = pass + eq_num("raw split occupied", split_occ, 1);
+  dhoro bodlano rb7: RawEntryBuilderMut = hashmap_raw_entry_mut(&bodlano rm);
+  dhoro bodlano re7: RawEntryMut = rb7.from_key(9);
+  milao re7.split() {
+    thik(occ) => { dhoro occf: songkhya = occ.free(); }
+    bhul(vac) => {
+      total = total + 1; pass = pass + eq_num("raw vacant insert", vac.insert(9, 90), 90);
+      dhoro vacf: songkhya = vac.free();
+    }
+  }
+  dhoro bodlano rb8: RawEntryBuilderMut = hashmap_raw_entry_mut(&bodlano rm);
+  dhoro bodlano re8: RawEntryMut = rb8.from_key(10);
+  milao re8.split() {
+    thik(occ) => { dhoro occf: songkhya = occ.free(); }
+    bhul(vac) => {
+      total = total + 1; pass = pass + eq_num("raw vacant nocheck insert", vac.insert_hashed_nocheck(hashbrown_hash_i64(42, 10), 10, 100), 100);
+      dhoro vacf: songkhya = vac.free();
+    }
+  }
+  dhoro bodlano rb9: RawEntryBuilderMut = hashmap_raw_entry_mut(&bodlano rm);
+  dhoro bodlano re9: RawEntryMut = rb9.from_key(11);
+  milao re9.split() {
+    thik(occ) => { dhoro occf: songkhya = occ.free(); }
+    bhul(vac) => {
+      total = total + 1; pass = pass + eq_num("raw vacant insert_with_hasher", vac.insert_with_hasher(hashbrown_hash_i64(42, 11), 11, 110, |k: songkhya| -> songkhya { ferot hashbrown_hash_i64(42, k); }), 110);
+      dhoro vacf: songkhya = vac.free();
+    }
+  }
+  milao rm.get(11) { kichu(v) => { rgot = v; } nei => { rgot = 0 - 2; } }
+  total = total + 1; pass = pass + eq_num("raw insert_with_hasher findable", rgot, 110);
+  // and_replace None removes
+  dhoro bodlano rb10: RawEntryBuilderMut = hashmap_raw_entry_mut(&bodlano rm);
+  dhoro bodlano re10: RawEntryMut = rb10.from_key(9);
+  total = total + 1; pass = pass + eq_bool("raw and_replace none", re10.and_replace_entry_with(raw_replace_none), sotto);
+  total = total + 1; pass = pass + eq_bool("raw and_replace none vacant", re10.is_vacant(), sotto);
+  total = total + 1; pass = pass + eq_bool("raw removed gone", rm.contains_key(9), mittha);
+  dhoro re10f: songkhya = re10.free();
+  // immutable builder
+  dhoro bodlano rib: RawEntryBuilder = hashmap_raw_entry(&rm);
+  dhoro bodlano ik_out: songkhya = 0 - 1;
+  dhoro bodlano iv_out: songkhya = 0 - 1;
+  total = total + 1; pass = pass + eq_bool("raw immut from_key", rib.from_key(7, &bodlano ik_out, &bodlano iv_out), sotto);
+  total = total + 1; pass = pass + eq_num("raw immut val", iv_out, 700);
+  total = total + 1; pass = pass + eq_bool("raw immut from_hash", rib.from_hash(hashbrown_hash_i64(42, 7), raw_key_is_7, &bodlano ik_out, &bodlano iv_out), sotto);
+  total = total + 1; pass = pass + eq_bool("raw immut missing", rib.from_key(12345, &bodlano ik_out, &bodlano iv_out), mittha);
+  dhoro ribf: songkhya = rib.free();
+  dhoro rbf: songkhya = rb.free();
+  dhoro rb2f: songkhya = rb2.free();
+  dhoro rmf: songkhya = rm.free();
+  // ---- raw entry str ----
+  dhoro bodlano rsm: StrHashMap = StrHashMap::with_hasher(HASHER_FX, 7);
+  dhoro rso1: bikolpo<songkhya> = rsm.insert("apple", 1);
+  dhoro bodlano srb: StrRawEntryBuilderMut = strhashmap_raw_entry_mut(&bodlano rsm);
+  dhoro bodlano sre: StrRawEntryMut = srb.from_key("apple");
+  total = total + 1; pass = pass + eq_bool("str raw occupied", sre.is_occupied(), sotto);
+  total = total + 1; pass = pass + eq_num("str raw or_insert keeps", sre.or_insert("apple", 2), 1);
+  dhoro sref: songkhya = sre.free();
+  dhoro bodlano srb2: StrRawEntryBuilderMut = strhashmap_raw_entry_mut(&bodlano rsm);
+  dhoro bodlano sre2: StrRawEntryMut = srb2.from_key("pear");
+  total = total + 1; pass = pass + eq_bool("str raw vacant", sre2.is_vacant(), sotto);
+  total = total + 1; pass = pass + eq_num("str raw or_insert vacant", sre2.or_insert("pear", 3), 3);
+  dhoro sre2f: songkhya = sre2.free();
+  dhoro bodlano srb3: StrRawEntryBuilderMut = strhashmap_raw_entry_mut(&bodlano rsm);
+  dhoro bodlano sre3: StrRawEntryMut = srb3.from_hash(hashbrown_hash_str(7, "apple"), raw_str_is_apple);
+  total = total + 1; pass = pass + eq_bool("str raw from_hash occupied", sre3.is_occupied(), sotto);
+  dhoro sre3f: songkhya = sre3.free();
+  dhoro bodlano srib: StrRawEntryBuilder = strhashmap_raw_entry(&rsm);
+  dhoro bodlano sk_out: nijlekha = nijlekha_notun();
+  dhoro ska: songkhya = nijlekha_shuru(&bodlano sk_out);
+  dhoro bodlano sv_out: songkhya = 0 - 1;
+  total = total + 1; pass = pass + eq_bool("str raw immut from_key", srib.from_key("pear", &bodlano sk_out, &bodlano sv_out), sotto);
+  total = total + 1; pass = pass + eq_num("str raw immut val", sv_out, 3);
+  dhoro sribf: songkhya = srib.free();
+  dhoro srbf: songkhya = srb.free();
+  dhoro rsmf: songkhya = rsm.free();
+  // ---- lean forms equivalence ----
+  dhoro bodlano lm3: HashMap<songkhya, songkhya> = hashmap_with_hasher::<songkhya, songkhya>(HASHER_FX, 3);
+  total = total + 1; pass = pass + eq_num("lean or_insert vacant", hashmap_or_insert_lean(&bodlano lm3, 5, 50), 50);
+  total = total + 1; pass = pass + eq_num("lean or_insert occupied", hashmap_or_insert_lean(&bodlano lm3, 5, 51), 50);
+  dhoro bodlano lv_out: songkhya = 0 - 1;
+  total = total + 1; pass = pass + eq_bool("lean entry state", hashmap_entry_state_lean(&lm3, 5, &bodlano lv_out), sotto);
+  total = total + 1; pass = pass + eq_num("lean entry state val", lv_out, 50);
+  dhoro lo2: bikolpo<songkhya> = lm3.insert(6, 60);
+  dhoro bodlano cursor: songkhya = 0;
+  dhoro bodlano lk_out: songkhya = 0 - 1;
+  dhoro bodlano lsum: songkhya = 0;
+  dhoro bodlano lcount: songkhya = 0;
+  jotokkhon hashmap_iter_next_lean(&lm3, &bodlano cursor, &bodlano lk_out, &bodlano lv_out) {
+    lsum = lsum + lv_out;
+    lcount = lcount + 1;
+  }
+  total = total + 1; pass = pass + eq_num("lean iter count", lcount, 2);
+  total = total + 1; pass = pass + eq_num("lean iter sum", lsum, 110);
+  dhoro lm3f: songkhya = lm3.free();
+  dhoro bodlano lsm: StrHashMap = StrHashMap::with_hasher(HASHER_FX, 3);
+  total = total + 1; pass = pass + eq_num("lean str or_insert vacant", strhashmap_or_insert_lean(&bodlano lsm, "x", 1), 1);
+  total = total + 1; pass = pass + eq_num("lean str or_insert occupied", strhashmap_or_insert_lean(&bodlano lsm, "x", 2), 1);
+  dhoro lsmf: songkhya = lsm.free();
+  dhoro bodlano ltab: HashTable = hashtable_with_capacity(50);
+  total = total + 1; pass = pass + eq_bool("lean table or_insert new", hashtable_or_insert_word(&bodlano ltab, 12345, 77, |el: songkhya| -> songkhya { ferot el * 31; }), sotto);
+  total = total + 1; pass = pass + eq_bool("lean table or_insert dup", hashtable_or_insert_word(&bodlano ltab, 12345, 77, |el: songkhya| -> songkhya { ferot el * 31; }), mittha);
+  dhoro bodlano lfound: songkhya = 0 - 1;
+  milao hashtable_find_word(&ltab, 12345, 77) { kichu(v) => { lfound = v; } nei => { lfound = 0 - 2; } }
+  total = total + 1; pass = pass + eq_num("lean table find_word", lfound, 77);
+  milao hashtable_find_word(&ltab, 12345, 78) { kichu(v) => { lfound = v; } nei => { lfound = 0 - 2; } }
+  total = total + 1; pass = pass + eq_num("lean table find_word miss", lfound, 0 - 2);
+  dhoro ltabf: songkhya = hashtable_free(&bodlano ltab);
+  pass_out = pass;
+  total_out = total;
+  ferot 0;
+}
+
 kaj mul() -> songkhya {
   dhoro bodlano pass: songkhya = 0;
   dhoro bodlano total: songkhya = 0;
@@ -1271,7 +1537,7 @@ kaj mul() -> songkhya {
   dhoro bodlano alloc_ok: songkhya = 0;
   jodi s2.allocation_size() > 88 { alloc_ok = 1; }
   total = total + 1; pass = pass + eq_num("allocation_size positive", alloc_ok, 1);
-  total = total + 1; pass = pass + eq_num("allocation_size empty", empty2.allocation_size(), 120);
+  total = total + 1; pass = pass + eq_num("allocation_size empty", empty2.allocation_size(), 128);
   dhoro empty1f: songkhya = empty1.free();
   dhoro empty2f: songkhya = empty2.free();
   dhoro s2cf: songkhya = s2c.free();
@@ -2237,6 +2503,11 @@ kaj mul() -> songkhya {
   dhoro s5_rc: songkhya = step5_cases(&bodlano s5_pass, &bodlano s5_total);
   pass = pass + s5_pass;
   total = total + s5_total;
+  dhoro bodlano s6_pass: songkhya = 0;
+  dhoro bodlano s6_total: songkhya = 0;
+  dhoro s6_rc: songkhya = step6_cases(&bodlano s6_pass, &bodlano s6_total);
+  pass = pass + s6_pass;
+  total = total + s6_total;
   // ---- verdict ----
   jodi pass == total {
     dhoro a: songkhya = chhapao("PASS ");
