@@ -1219,12 +1219,6 @@ kaj hashmap_from_iter<K, V>(it: HashMapIter<K, V>) -> HashMap<K, V> {
   dhoro n: songkhya = map.extend_iter(it);
   ferot map;
 }
-kaj hashmap_ghure_theke<K, V>(it: HashMapIter<K, V>) -> HashMap<K, V> {
-  ferot hashmap_from_iter::<K, V>(it);
-}
-কাজ হ্যাশম্যাপ_ঘুরে_থেকে<K, V>(it: HashMapIter<K, V>) -> HashMap<K, V> {
-  ফেরত hashmap_from_iter::<K, V>(it);
-}
 kaj hashmap_with_capacity<K, V>(capacity: songkhya) -> HashMap<K, V> {
   ferot HashMap { st: hb_table_new(0, HASHER_FX, 0, capacity) };
 }
@@ -1646,12 +1640,6 @@ kaj hashset_from_iter<K>(it: HashSetIter<K>) -> HashSet<K> {
   dhoro bodlano set: HashSet<K> = HashSet { st: hb_table_new(1, HASHER_FX, 0, 0) };
   dhoro n: songkhya = set.extend_iter(it);
   ferot set;
-}
-kaj hashset_ghure_theke<K>(it: HashSetIter<K>) -> HashSet<K> {
-  ferot hashset_from_iter::<K>(it);
-}
-কাজ হ্যাশসেট_ঘুরে_থেকে<K>(it: HashSetIter<K>) -> HashSet<K> {
-  ফেরত hashset_from_iter::<K>(it);
 }
 kaj hashset_with_capacity<K>(capacity: songkhya) -> HashSet<K> {
   ferot HashSet { st: hb_table_new(1, HASHER_FX, 0, capacity) };
