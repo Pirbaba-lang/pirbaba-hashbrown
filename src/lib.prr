@@ -1093,6 +1093,10 @@ bastobayon<K, V> HashMap<K, V> {
     dhoro zv: songkhya = hb_wset(hb_w(ami.st, 2), idx, f(cur));
     ferot sotto;
   }
+  kaj at(&ami, key: K) -> bikolpo<V> {
+    dhoro r: bikolpo<V> = ami.get(key);
+    ferot r;
+  }
   // (K, V) tuple return is not expressible (HB4): out-params.
   kaj get_key_value(&ami, key: K, key_out: &bodlano K, val_out: &bodlano V) -> bul {
     dhoro idx: songkhya = hb_find_word(ami.st, rupantor::<songkhya>(key));

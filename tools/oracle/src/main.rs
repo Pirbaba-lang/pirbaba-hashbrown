@@ -336,16 +336,16 @@ fn run_int_map_step2<W: Write>(
                 };
                 writeln!(out, "upd {key} -> {}", opt(got))?;
             }
-            35..=44 => match map.try_insert(key, d.val) {
-                Ok(v) => writeln!(out, "try {key} {} ok={} len={}", d.val, *v, map.len())?,
-                Err(e) => writeln!(
-                    out,
-                    "try {key} {} err={} len={}",
-                    d.val,
-                    e.entry.get(),
-                    map.len()
-                )?,
-            },
+            35..=44 => {
+                let (res, existing) = match map.try_insert(key, d.val) {
+                    Ok(v) => (*v, None),
+                    Err(e) => (0, Some(*e.entry.get())),
+                };
+                match existing {
+                    None => writeln!(out, "try {key} {} ok={} len={}", d.val, res, map.len())?,
+                    Some(ev) => writeln!(out, "try {key} {} err={} len={}", d.val, ev, map.len())?,
+                }
+            }
             45..=54 => {
                 let v = *map
                     .entry(key)
