@@ -129,6 +129,7 @@ jobs:
       - name: Run Step 3 probes (results recorded, never fail the job)
         run: |
           export PIRBABA_HOME=$(dirname "$PIRBABA_BIN")
+          set +e
           for d in tools/probe/*/; do
             n=$(basename "$d")
             (cd "$d" && rm -rf vendor pirbaba.lock && "$PIRBABA_BIN" fetch >/dev/null 2>&1 && "$PIRBABA_BIN" build >build.log 2>&1)
