@@ -10,11 +10,12 @@ compiler/std problem hit is logged in
 [docs/PIRBABA_PROBLEMS.md](docs/PIRBABA_PROBLEMS.md) and
 forwarded to the Pirbaba creator chat.
 
-**Status: Step 4 (package 0.4.0, requires Pirbaba >= 0.13.1)
+**Status: Step 5 (package 0.5.0, requires Pirbaba >= 0.13.1)
 — core + everyday surface + generality/set algebra +
-caller-hash HashTable.** Own open-addressing table with SwissTable-
+caller-hash HashTable + performance/exactness.** Own open-addressing table with SwissTable-
 spirit control bytes (7-bit h2 tag, EMPTY/DELETED), 16-wide
-group probing (scalar scan; SIMD probing is a later step),
+group probing (SWAR word-parallel scan; no SIMD group
+mask intrinsic on 0.13.1, HB14; bench docs/BENCH.md),
 growth + rehash, tombstone deletion with same-size cleanup
 rehash, 7/8 load factor, `reserve`/`with_capacity`.
 `HashMap<K, V>` / `HashSet<K>` generic over scalar
@@ -33,7 +34,7 @@ entry/insert_unique/bucket access/iter_hash/retain/drain/
 extract_if/disjoint-mut arity-2, split entry handles,
 exact stored-hash iteration). This is
 not full hashbrown parity: no raw entry,
-rayon, serde, allocator API, or SIMD yet —
+rayon, serde, allocator API, or SIMD group probing yet —
 see [docs/PARITY.md](docs/PARITY.md) for the honest
 have/partial/missing matrix and [docs/API.md](docs/API.md)
 for the API reference.
@@ -66,10 +67,16 @@ exact, mismatched 0, allowlisted 0** (14 sequences,
 76 PARTIAL / 36 MISSING of 154. Problem HB13
 (generic-definition cap 256/package; HashTable element
 word-typed) in docs/PIRBABA_PROBLEMS.md.
+Step 5: bench harness vs upstream in CI (docs/BENCH.md),
+SWAR group probing, map disjoint/clone_from/from_pairs
+surface; cases 603, differential 45,031/45,031 exact
+(15 sequences, 45,000 ops), parity 42 DONE / 79 PARTIAL /
+33 MISSING of 154. Problem HB14 (no SIMD group match-mask
+intrinsic) in docs/PIRBABA_PROBLEMS.md.
 Verification is CI-only (GitHub Actions): in-binary counted
 cases, demo + consumer exact-output checks, a clean-HOME
 consumer proof, and a differential job against real
-hashbrown 0.17.2 — 14 seeded operation sequences, 43,000 ops
+hashbrown 0.17.2 — 15 seeded operation sequences, 45,000 ops
 (Steps 1-3 plus caller-hash HashTable word/string/collision
 sequences with an identical deterministic caller hash on
 both sides), transcripts compared byte-for-byte,
@@ -118,10 +125,11 @@ itself imports only `alloc` + `string`.
 
 ## Trilingual API (1:1:1 law, measured)
 
-Type names stay English (clap CL1). Method counts in
-`src/lib.prr`, Step 4: **405 English, 246 Banglish, 245
-Bangla** impl methods (896 total; Step 3: 299/140/139),
-plus 417 public free functions (133 Bangla; Step 3:
+Type names stay English (clap CL1). Method counts,
+Step 5: **417 English, 256 Banglish, 255 Bangla** impl
+methods (928 total by addition; Step 4: 405/246/245),
+plus 449 public free functions (Step 4: 417; 133 Bangla
+Step 4, Step 3:
 114/32) and hasher-kind constants 4/4/4. Generic types are
 English-only: the 129th generic impl method is a bare
 syntax error on 0.13.1 (HB7; Step 4 still uses 126/128,

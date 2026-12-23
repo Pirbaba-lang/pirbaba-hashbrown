@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.5.0 — Step 5: performance/exactness + surface remainder (2026-12-23)
+
+- Bench harness in CI vs real hashbrown 0.17.2 (18 cases x
+  100/10k/1M, checksums gated, ratios reported): baseline
+  CI 51278954618, after optimisations CI 51279758015.
+  Methodology, before->after table, variance and API-shape
+  costs in docs/BENCH.md. No blanket speed claim.
+- Optimisations (measured, differential stayed exact):
+  SWAR word-parallel group probe/place + occupied
+  iterate/remaining (tzcnt/popcnt), word hash chunk load,
+  word string compare, insert re-probe avoidance when
+  ensure_room did not rehash, ctrl EMPTY word fill,
+  hb_buf unroll. String paths ~2x, int insert ~2x at
+  small/medium sizes; table rows dominated by closure/
+  handle allocation, barely moved.
+- SIMD probe: memchr_simd exists on 0.13.1 (cases probe),
+  no group match-mask intrinsic / i64x4 compare: HB14.
+  memchr_simd group scan rejected (3 calls/group vs SWAR).
+- Exactness audit (docs/BENCH.md): 7/8 load + doubling
+  identical class, with_capacity(100)=128 buckets/112
+  capacity both sides; small-table minimum (16 vs
+  upstream 4/8), capacity-after-deletions, probe sequence,
+  allocation_size diverge, documented.
+- Surface: map get_disjoint_mut2/get_many_mut2 +
+  checked-safe unchecked arity-2 (word-map free fns +
+  StrHashMap methods, copy-out + disjoint_set2;
+  overlap -1 vs upstream panic), clone_from for
+  map/set/table + Str* (reuse/adopt, hasher copied),
+  from_pairs2/3 + from_values2/3. No new generic
+  definitions (HB7/HB13 caps untouched, generic methods
+  still 126/128). Trilingual aliases for the new surface.
+- Cases 553 -> 603, differential 14 -> 15 sequences /
+  43,000 -> 45,000 ops exact (seq O disjoint/clone_from/
+  from_pairs), parity 42/76/36 -> 42/79/33 of 154.
+- No registry publish/signing in Step 5 (main-chat gate).
+
 ## 0.4.0 — Step 4: HashTable caller-hash API (2026-12-23)
 
 - `HashTable` word element (scalar/akkhor codepoint) +

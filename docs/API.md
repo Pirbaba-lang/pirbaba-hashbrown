@@ -1,4 +1,4 @@
-# pirbaba-hashbrown API (Step 4, package 0.4.0)
+# pirbaba-hashbrown API (Step 5, package 0.5.0)
 
 Requires Pirbaba >= 0.13.1. Import lean:
 `byabohar alloc; byabohar io; byabohar string; byabohar hashbrown;`
@@ -523,3 +523,26 @@ set/remaining/len/size_hint/is_empty/clone/iter/free`),
 `StrHashTableHashBuckets`, `StrTableDrain`
 (`next(out)/remaining/len/is_empty/iter/free`),
 `StrTableExtractIf` (`next(out)/free`).
+
+## Step 5 surface remainder
+
+- Map disjoint arity-2: `hashmap_get_disjoint_mut2` /
+  `hashmap_get_many_mut2` (word map free fns) and
+  `StrHashMap::get_disjoint_mut2` / `get_many_mut2`,
+  plus checked-safe `*_unchecked_mut2` forms. Copy-out
+  values + bucket indices + found bitmask (1/2/3);
+  overlap returns -1 (upstream panics; unchecked forms
+  allow overlap). Write back with `hashmap_disjoint_set2`
+  / `StrHashMap::disjoint_set2`. Trilingual aliases for
+  disjoint/many/set forms.
+- `clone_from`: `hashmap_clone_from`, `hashset_clone_from`,
+  `hashtable_clone_from`, `StrHashMap/StrHashSet/
+  StrHashTable::clone_from` (+ trilingual aliases).
+  Reuses destination allocation when it fits, adopts
+  otherwise; hasher kind/seed/custom closures copied;
+  self clone_from is a no-op success.
+- Array-From equivalents: `hashmap_from_pairs2/3`,
+  `hashset_from_values2/3`, `StrHashMap::from_pairs2/3`,
+  `StrHashSet::from_values2/3` (+ trilingual aliases).
+  Duplicate map key: last wins; set dedups.
+- Performance/exactness: docs/BENCH.md.

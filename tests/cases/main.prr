@@ -637,7 +637,7 @@ kaj step5_cases(pass_out: &bodlano songkhya, total_out: &bodlano songkhya) -> so
   milao dm.get(7) { kichu(v) => { got = v; } nei => { got = 0 - 2; } }
   total = total + 1; pass = pass + eq_num("disjoint2 writeback2", got, 71);
   total = total + 1; pass = pass + eq_num("disjoint2 overlap", hashmap_get_disjoint_mut2(&bodlano dm, 3, 3, &bodlano out1, &bodlano out2, &bodlano idx1, &bodlano idx2), 0 - 1);
-  total = total + 1; pass = pass + eq_num("many2 overlap allowed", hashmap_get_many_mut2(&bodlano dm, 3, 3, &bodlano out1, &bodlano out2, &bodlano idx1, &bodlano idx2), 3);
+  total = total + 1; pass = pass + eq_num("many2 overlap rejected like upstream", hashmap_get_many_mut2(&bodlano dm, 3, 3, &bodlano out1, &bodlano out2, &bodlano idx1, &bodlano idx2), 0 - 1);
   total = total + 1; pass = pass + eq_num("disjoint2 one missing mask", hashmap_get_disjoint_mut2(&bodlano dm, 3, 999, &bodlano out1, &bodlano out2, &bodlano idx1, &bodlano idx2), 1);
   total = total + 1; pass = pass + eq_num("disjoint2 missing idx", idx2, 0 - 1);
   total = total + 1; pass = pass + eq_num("disjoint unchecked overlap", hashmap_get_disjoint_unchecked_mut2(&bodlano dm, 3, 3, &bodlano out1, &bodlano out2, &bodlano idx1, &bodlano idx2), 3);

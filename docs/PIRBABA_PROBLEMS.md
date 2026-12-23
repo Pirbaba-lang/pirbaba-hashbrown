@@ -363,3 +363,27 @@ cap (lib is far below).
   split into src/hashbrown/{core,table,table_aliases}.prr
   for CL52 headroom, consumer-transparent.
 - Agents: 3 triage (raise cap and/or name it).
+
+## HB14 — no SIMD group match-mask intrinsic (medium)
+
+- Version: Pirbaba 0.13.1.
+- Probe: `simd_memchr(ptr, 17, 103, 0)` compiles and
+  returns 16, miss returns -1 (cases "simd memchr probe",
+  CI Step 5). LANGUAGE.md documents memchr_simd (SSE2
+  pcmpeqb/pmovmskb, first match of one byte) and
+  i64x4/f64x2 arithmetic with no comparisons, shuffle, or
+  horizontal ops.
+- Expected: a SwissTable group scan needs, from one
+  16-byte control-group load, match masks for three byte
+  values (h2 tag, EMPTY, DELETED) — upstream
+  Group::match_byte/match_empty/match_full_or_deleted via
+  pcmpeqb+pmovmskb. A `match_mask(ptr, byte) -> mask`
+  intrinsic (or SIMD compare + movemask) would express it.
+- Actual: only first-match memchr_simd; expressing the
+  group scan needs 3 calls per group plus re-scans for
+  further candidates, losing to SWAR u64 loads.
+- Workaround: SWAR word-parallel group scan (two aligned
+  u64 loads, zero-byte-detection masks, tzcnt/popcnt),
+  measured in docs/BENCH.md.
+- Severity: medium (performance ceiling for hash tables /
+  byte-scan data structures; correctness unaffected).

@@ -47,16 +47,29 @@ does not cover at all. It is not a claim of drop-in compatibility.
 - **MISSING** — not implemented. The Notes column suggests the step that
   should add it.
 
-## Summary (Step 4)
+## Summary (Step 5)
 
 Of the **154 inventoried rows** in the tables below (same denominator
 as Steps 1-3; no rows added, removed, or split):
 
-- **DONE: 42 / 154 (27%)** (Step 3: 42; Step 2: 42; Step 1: 25)
-- **PARTIAL: 76 / 154 (49%)** (Step 3: 58; Step 2: 48; Step 1: 21)
-- **MISSING: 36 / 154 (23%)** (Step 3: 54; Step 2: 64; Step 1: 108)
+- **DONE: 42 / 154 (27%)** (Step 4: 42; Step 3: 42; Step 2: 42; Step 1: 25)
+- **PARTIAL: 79 / 154 (51%)** (Step 4: 76; Step 3: 58; Step 2: 48; Step 1: 21)
+- **MISSING: 33 / 154 (21%)** (Step 4: 36; Step 3: 54; Step 2: 64; Step 1: 108)
 
-DONE + PARTIAL together: 118 / 154 (77%) (Step 3: 100 / 154, 65%).
+DONE + PARTIAL together: 121 / 154 (79%) (Step 4: 118 / 154, 77%).
+
+Step 5 flipped 3 rows MISSING -> PARTIAL (map
+get_disjoint_mut/get_many_mut arity-2, checked-safe
+unchecked arity-2, From-array arity-2/3) and no rows to
+DONE: shapes differ (word-typed free functions + Str*
+methods, copy-out + disjoint_set2 write-back instead of
+&mut V, overlap returns -1 instead of panicking).
+clone_from landed for map/set/table (Clone rows already
+DONE/PARTIAL, notes updated). Engine rows: group probing
+is now SWAR word-parallel (still PARTIAL: probe sequence
+differs, no SSE2 group mask, HB14); SIMD group impls and
+BitMask stay MISSING (SWAR is generic word-parallel, no
+public BitMask type). Bench + exactness: docs/BENCH.md.
 
 Step 4 flipped 18 rows MISSING → PARTIAL (17 HashTable rows +
 the engine raw-bucket-access row) and no rows to DONE: the
@@ -162,8 +175,13 @@ Steps 1-2 (below) plus generality / set algebra:
    how many elements fit without reallocating. The two agree in spirit
    (both are "fits without reallocating" numbers at 7/8 load) but exact
    values can differ for the same insert sequence, especially after
-   deletions leave tombstones. Do not assert exact upstream capacity
-   numbers against this implementation.
+   deletions leave tombstones. Step 5 exactness audit
+   (docs/BENCH.md): the formulas agree given equal buckets
+   and tombstone count; upstream erase can convert to EMPTY
+   and restore growth, here erase always leaves DELETED, and
+   small tables differ (upstream 4/8 buckets for cap < 15,
+   here minimum 16). Do not assert exact upstream capacity
+   numbers after deletions or for tiny tables.
 3. **Hash values are not compatible.** Upstream's default hasher is
    foldhash (`foldhash::fast::RandomState`, feature `default-hasher`),
    randomly seeded per builder. Step 3 random-seeds per instance from
@@ -203,7 +221,8 @@ Steps 1-2 (below) plus generality / set algebra:
    SSE2 on x86/x86_64, NEON on aarch64, LSX on loongarch64 (nightly), or
    a word-parallel generic group elsewhere, with quadratic probing
    between groups and mirrored control bytes so a group load never reads
-   out of bounds. Step 1 scans a group scalar-ly in Pirbaba. Behaviour
+   out of bounds. Step 5 scans a group SWAR word-parallel
+   (group-aligned, no mirror needed). Behaviour
    (find/insert/remove results) is intended to match; probe sequence,
    worst-case clustering, and speed do not. No performance parity is
    claimed in Step 1.
@@ -241,14 +260,14 @@ Steps 1-2 (below) plus generality / set algebra:
 | Area | Upstream item | Status | Notes / step |
 | --- | --- | --- | --- |
 | Engine | Control bytes: 7-bit `h2` tag, `EMPTY`, `DELETED` (`control/tag.rs`) | DONE | Same scheme; scalar Pirbaba implementation. |
-| Engine | Group probing over control bytes | PARTIAL | Scalar group scan; upstream scans 16-wide groups (SSE2/NEON/LSX) or word-parallel generic. SIMD step later. |
+| Engine | Group probing over control bytes | PARTIAL | Step 5: SWAR word-parallel 16-wide group scan (two u64 loads, match masks, tzcnt); upstream SSE2/NEON/LSX or word-parallel generic, unaligned group start + mirrored ctrl. Probe sequence differs; bench docs/BENCH.md. |
 | Engine | Quadratic probing between groups | PARTIAL | Group probing present; exact upstream probe sequence not replicated or claimed. |
 | Engine | Mirrored/trailing control bytes for unaligned group loads | MISSING | Only needed once SIMD group loads land. Step: with SIMD. |
 | Engine | Growth + rehash at 7/8 load factor | DONE | `reserve`/`with_capacity` size through the same path. |
 | Engine | Tombstone deletion + same-size rehash cleanup | DONE | Cleanup rehash when tombstones dominate; exact upstream trigger thresholds not claimed. |
 | Engine | `RawTable` / `RawIter` / raw bucket access (`raw.rs`, internal) | PARTIAL | Step 4: public bucket access via HashTable (get_bucket/find_bucket_index/iter_buckets); internal RawTable/RawIter types themselves not exposed. |
-| Engine | SIMD group impls: SSE2, NEON, LSX, generic word-parallel (`control/group/`) | MISSING | Needs Pirbaba SIMD/FFI story first. Later step. |
-| Engine | `BitMask` match iteration (`control/bitmask.rs`) | MISSING | Part of the SIMD group machinery. Later step. |
+| Engine | SIMD group impls: SSE2, NEON, LSX, generic word-parallel (`control/group/`) | MISSING | Step 5 probe: memchr_simd exists (first-match only), no group match-mask intrinsic, no i64x4 compare (HB14). SWAR scan shipped instead. |
+| Engine | `BitMask` match iteration (`control/bitmask.rs`) | MISSING | Step 5: SWAR masks iterated internally via tzcnt; no public BitMask type. |
 | Engine | Allocation layout, `allocation_size` accounting | PARTIAL | Step 2: `allocation_size()` reports header+ctrl+keys+vals+owned key bytes; layout differs from upstream. |
  || Engine | Drop / free of table buffer and owned keys | PARTIAL | Explicit `free()` releases buffers + owned keys; no Drop, forgetting leaks. |
 | Engine | Capacity-overflow / alloc-failure handling (`TryReserveError` path) | PARTIAL | Step 2: `try_reserve` returns `TryReserveError`; `reserve` returns `bul` instead of panicking. |
@@ -281,8 +300,8 @@ Steps 1-2 (below) plus generality / set algebra:
  || HashMap | `VacantEntry::insert` / `insert_entry` / `into_key` / `key` / `into_map` | PARTIAL | Step 2: insert/insert_entry/key on the unified Entry; no into_key/into_map. 
  || HashMap | `entry_ref` → `EntryRef` / `VacantEntryRef` (+ their methods) | PARTIAL | Step 3: `hashmap_entry_ref(&bodlano map, &key)` + `StrHashMap::entry_ref(&lekha)` return the unified Entry; no EntryRef/VacantEntryRef type split. |
 | HashMap | `get_key_value` / `get_key_value_mut` | PARTIAL | Step 2: `get_key_value` via out-params (HB4 tuple limit); `get_key_value_mut` missing (HB5). |
- || HashMap | `get_disjoint_mut` / `get_many_mut` | MISSING | Multi-key mutable lookup. Step 3+. |
-| HashMap | `get_disjoint_unchecked_mut` / `get_many_unchecked_mut` (unsafe) | MISSING | Unsafe variants. Later step, if ever. |
+ || HashMap | `get_disjoint_mut` / `get_many_mut` | PARTIAL | Step 5: arity-2 word-map free fns + StrHashMap methods, copy-out + disjoint_set2 write-back; overlap -1 vs upstream panic. |
+| HashMap | `get_disjoint_unchecked_mut` / `get_many_unchecked_mut` (unsafe) | PARTIAL | Step 5: arity-2 checked-safe forms (no UB possible); overlap allowed like upstream unchecked. |
 | HashMap | `get_disjoint_key_value_mut` / `get_many_key_value_mut` (+ unchecked forms) | MISSING | Step 3+. |
 | HashMap | `insert_unique_unchecked` (unsafe) | MISSING | Later step, if ever. |
 | HashMap | `try_insert` → `Result<&mut V, OccupiedError>`; `OccupiedError` type | PARTIAL | Step 2 `folafol<V, V>` plus Step 3 `hashmap_try_insert_entry -> folafol<V, OccupiedError<K, V>>`; no &mut return (HB5). |
@@ -305,7 +324,7 @@ Steps 1-2 (below) plus generality / set algebra:
  || HashMap | `Debug` | PARTIAL | Step 2: debug_format into nijlekha, bucket order; bool prints as word, string keys quoted raw. 
  || HashMap | `Default` | DONE | Step 2: assoc default_empty() + free hashmap_default forms; no Default trait in Pirbaba std. 
  || HashMap | `Index<&Q>` (`map[&key]`, panicking) | PARTIAL | Step 2: at(key) -> bikolpo<V>; no Index trait/operator overloading in Pirbaba, no panic form. 
- || HashMap | `From<[(K, V); N]>` | MISSING | Step 2/3. |
+ || HashMap | `From<[(K, V); N]>` | PARTIAL | Step 5: from_pairs2/3 word-map + StrHashMap, duplicate key last wins. |
 | HashMap | `FromIterator<(K, V)>` | PARTIAL | Step 2: no from_iter (iterator by-value param type mismatch, HB8); clone+extend cover it. |
  || HashMap | `Extend<(K, V)>` / `Extend<(&K, &V)>` / `Extend<&(K, V)>` | PARTIAL | Step 2: extend(other map) only (HB8). 
  || HashMap | `IntoIterator` for `&HashMap` / `&mut HashMap` / `HashMap` | PARTIAL | Step 2: iter/iter_mut/into_iter named methods; no for-loop protocol. 
@@ -388,7 +407,7 @@ named in a row below.
 | HashTable | `retain` / `drain` → `Drain` / `extract_if` → `ExtractIf` | PARTIAL | Step 4: retain returns removed count (upstream `()`); drain free() removes rest; extract_if predicate word/`&lekha` typed. |
 | HashTable | `get_disjoint_mut` / `get_many_mut` (deprecated) / `get_disjoint_unchecked_mut` / `get_many_unchecked_mut` (deprecated) | PARTIAL | Step 4: arity-2 equivalents only (upstream const-generic N, HB4/HB5): copy-out + bucket indices + found mask; overlap returns -1 (upstream panics), unchecked forms checked-safe. |
 | HashTable | `allocation_size` | PARTIAL | Step 4: header+ctrl+keys+vals+owned element bytes; layout differs from upstream. |
-| HashTable | `Clone` (+`clone_from`) / `Debug` / `Default` / `IntoIterator` (`&`, `&mut`, owned) + iterator guarantees (ExactSize/Fused/Clone/Default/Debug per iterator type) | PARTIAL | Step 4: named clone/debug_format/default/into_iter equivalents (no trait impls, no clone_from, no for-loop protocol); iterator remaining/clone where upstream has them; eq is a Pirbaba addition (upstream HashTable has no Eq). |
+| HashTable | `Clone` (+`clone_from`) / `Debug` / `Default` / `IntoIterator` (`&`, `&mut`, owned) + iterator guarantees (ExactSize/Fused/Clone/Default/Debug per iterator type) | PARTIAL | Step 4: named clone/debug_format/default/into_iter equivalents (no trait impls, clone_from Step 5, no for-loop protocol); iterator remaining/clone where upstream has them; eq is a Pirbaba addition (upstream HashTable has no Eq). |
 
 ### Raw entry API (`raw_entry.rs`, feature `raw-entry`, on by default; deprecated upstream)
 
