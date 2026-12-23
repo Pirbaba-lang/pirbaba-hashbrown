@@ -2409,7 +2409,7 @@ kaj mul() -> songkhya {
   dhoro n: songkhya = table_seq_step4("N", 2685821657736338719, 2000, 128, sotto);
   dhoro o: songkhya = surface_seq_step5("O", 11400714819323198489, 2000, 64);
   dhoro p: songkhya = raw_seq_step6("P", 15111065706836454663, 2000, 64);
-  dhoro q: songkhya = str_raw_seq_step6("Q", 11562461410679940129, 2000, 32);
+  dhoro q: songkhya = str_raw_seq_step6("Q", 11562461410679940144, 2000, 32);
   dhoro t: songkhya = chhapao_line("TOTAL seqs=17 ops=49000");
   ferot 0;
 }
