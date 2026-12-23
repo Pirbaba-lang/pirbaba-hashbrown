@@ -1350,7 +1350,7 @@ kaj custom_char_seq_step3(letter: &lekha, seed: osongkhya64, ops: songkhya, keys
     jodi ch_idx == 1 { code = 98; }
     jodi ch_idx == 2 { code = 99; }
     jodi ch_idx == 3 { code = 100; }
-    jodi ch_idx == 4 { code = 2309; }
+    jodi ch_idx == 4 { code = 2437; }
     jodi ch_idx == 5 { code = 122; }
     dhoro ch: akkhor = akkhor_hote(code);
     jodi kind < 40 {
