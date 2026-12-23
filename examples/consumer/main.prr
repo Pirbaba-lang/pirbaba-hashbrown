@@ -28,7 +28,7 @@ kaj print_num(n: songkhya) -> songkhya {
 kaj bump(map: &bodlano StrHashMap, word: &lekha) -> songkhya {
   // Step 2 entry chain: and_modify + or_insert
   dhoro bodlano e: StrEntry = map.entry(word);
-  dhoro bodlano e2: StrEntry = e.and_modify(|v: songkhya| -> songkhya { ferot v + 1; });
+  dhoro bodlano e2: StrEntry = e.modify_entry(|v: songkhya| -> songkhya { ferot v + 1; });
   dhoro cur: songkhya = e2.or_insert(1);
   dhoro f: songkhya = e.free();
   ferot cur;
