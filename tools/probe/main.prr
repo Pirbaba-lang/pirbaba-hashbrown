@@ -1,0 +1,218 @@
+byabohar alloc;
+byabohar io;
+byabohar string;
+// Step 2 language-shape probe (throwaway; deleted before merge).
+// Each numbered probe prints its result; compile failure of the
+// whole program identifies a shape that does not work on 0.13.1.
+
+// P1: generic closure params on methods (retain/and_modify shapes)
+kathamo Mini<K, V> { st: songkhya }
+bastobayon<K, V> Mini<K, V> {
+  kaj apply_pred(&bodlano ami, key: K, val: V, f: kaj(K, V) -> bul) -> bul {
+    ferot f(key, val);
+  }
+  kaj make_with(&bodlano ami, f: kaj() -> V) -> V {
+    ferot f();
+  }
+  kaj modify(&bodlano ami, val: V, f: kaj(V) -> V) -> V {
+    ferot f(val);
+  }
+  kaj with_key(&bodlano ami, key: K, f: kaj(K) -> V) -> V {
+    ferot f(key);
+  }
+  kaj clone_mini(&ami) -> Mini<K, V> {
+    ferot Mini { st: ami.st };
+  }
+  kaj eq_mini(&ami, other: &Mini<K, V>) -> bul {
+    jodi ami.st == other.st { ferot sotto; }
+    ferot mittha;
+  }
+  kaj extend_mini(&bodlano ami, other: &Mini<K, V>) -> songkhya {
+    ami.st = ami.st + other.st;
+    ferot ami.st;
+  }
+}
+kaj mini_new<K, V>(st: songkhya) -> Mini<K, V> { ferot Mini { st: st }; }
+
+// P2: Result<V, V> return (try_insert shape)
+kaj try_shape<K, V>(occupied: bul, existing: V, new_val: V) -> folafol<V, V> {
+  jodi occupied { ferot bhul(existing); }
+  ferot thik(new_val);
+}
+
+// P3: enum error type + Result<bul, Enum> (try_reserve shape)
+talika TryReserveError {
+  CapacityOverflow,
+  AllocError(songkhya)
+}
+kaj reserve_shape(code: songkhya) -> folafol<bul, TryReserveError> {
+  jodi code == 1 { ferot bhul(TryReserveError::CapacityOverflow); }
+  jodi code == 2 { ferot bhul(TryReserveError::AllocError(64)); }
+  ferot thik(sotto);
+}
+
+// P4: struct with generic fn field (extract_if shape)
+kathamo ExtractIf<K, V> { st: songkhya, pred: kaj(K, V) -> bul }
+bastobayon<K, V> ExtractIf<K, V> {
+  kaj test(&bodlano ami, key: K, val: V) -> bul {
+    ferot ami.pred(key, val);
+  }
+}
+
+// P5: &mut return inside Option (get_mut shape), concrete
+kathamo Cell2 { v: songkhya }
+bastobayon Cell2 {
+  kaj get_mut(&bodlano ami) -> bikolpo<&bodlano songkhya> {
+    ferot kichu(&bodlano ami.v);
+  }
+}
+
+// P6: str predicate fn param (Str retain shape)
+kaj str_pred(key: &lekha, val: songkhya) -> bul {
+  jodi val > 2 { ferot sotto; }
+  ferot mittha;
+}
+kaj apply_str(f: kaj(&lekha, songkhya) -> bul) -> bul {
+  ferot f("abc", 5);
+}
+
+// P7: chaining handle return (and_modify -> Entry shape)
+kathamo Ent<K, V> { st: songkhya }
+bastobayon<K, V> Ent<K, V> {
+  kaj and_modify(&bodlano ami, f: kaj(V) -> V) -> Ent<K, V> {
+    dhoro z: songkhya = ami.st;
+    ferot Ent { st: z };
+  }
+  kaj or_insert(&bodlano ami, d: V) -> V { ferot d; }
+}
+
+kaj print_num(n: songkhya) -> songkhya {
+  dhoro bodlano x: songkhya = n;
+  jodi x == 0 { ferot chhapao("0"); }
+  jodi x < 0 {
+    dhoro m: songkhya = chhapao("-");
+    x = 0 - x;
+  }
+  dhoro bodlano rev: songkhya = 0;
+  dhoro bodlano digits: songkhya = 0;
+  jotokkhon x > 0 { rev = rev * 10 + (x % 10); digits = digits + 1; x = x / 10; }
+  dhoro bodlano out: nijlekha = nijlekha_notun();
+  dhoro a: songkhya = nijlekha_shuru(&bodlano out);
+  dhoro bodlano i: songkhya = 0;
+  jotokkhon i < digits {
+    dhoro ok: bul = bait_jog(&bodlano out, 48 + (rev % 10));
+    rev = rev / 10;
+    i = i + 1;
+  }
+  ferot nijlekha_chhapao(&out);
+}
+kaj print_bool(b: bul) -> songkhya {
+  jodi b { ferot chhapao("1"); }
+  ferot chhapao("0");
+}
+
+kaj mul() -> songkhya {
+  dhoro bodlano m: Mini<songkhya, songkhya> = mini_new::<songkhya, songkhya>(10);
+  dhoro limit: songkhya = 100;
+  dhoro p1: bul = m.apply_pred(3, 50, |k: songkhya, v: songkhya| -> bul {
+    jodi k + v < limit { ferot sotto; }
+    ferot mittha;
+  });
+  dhoro a1: songkhya = chhapao("p1=");
+  dhoro a2: songkhya = print_bool(p1);
+  dhoro p1b: songkhya = m.make_with(| | -> songkhya { ferot 77; });
+  dhoro a3: songkhya = chhapao(" p1b=");
+  dhoro a4: songkhya = print_num(p1b);
+  dhoro p1c: songkhya = m.modify(5, |v: songkhya| -> songkhya { ferot v * 3; });
+  dhoro a5: songkhya = chhapao(" p1c=");
+  dhoro a6: songkhya = print_num(p1c);
+  dhoro p1d: songkhya = m.with_key(9, |k: songkhya| -> songkhya { ferot k + 1; });
+  dhoro a7: songkhya = chhapao(" p1d=");
+  dhoro a8: songkhya = print_num(p1d);
+  dhoro bodlano mc: Mini<songkhya, songkhya> = m.clone_mini();
+  dhoro a9: songkhya = chhapao(" clone_eq=");
+  dhoro a10: songkhya = print_bool(m.eq_mini(&mc));
+  dhoro ext: songkhya = m.extend_mini(&mc);
+  dhoro a11: songkhya = chhapao(" ext=");
+  dhoro a12: songkhya = print_num(ext);
+  dhoro a13: songkhya = chhapao_line("");
+  // P2
+  milao try_shape::<songkhya, songkhya>(sotto, 11, 22) {
+    thik(v) => { dhoro q: songkhya = chhapao_line("p2 thik unexpected"); }
+    bhul(e) => {
+      dhoro q1: songkhya = chhapao("p2 bhul=");
+      dhoro q2: songkhya = print_num(e);
+      dhoro q3: songkhya = chhapao_line("");
+    }
+  }
+  milao try_shape::<songkhya, songkhya>(mittha, 11, 22) {
+    thik(v) => {
+      dhoro q1: songkhya = chhapao("p2 thik=");
+      dhoro q2: songkhya = print_num(v);
+      dhoro q3: songkhya = chhapao_line("");
+    }
+    bhul(e) => { dhoro q: songkhya = chhapao_line("p2 bhul unexpected"); }
+  }
+  // P3
+  milao reserve_shape(1) {
+    thik(v) => { dhoro q: songkhya = chhapao_line("p3 thik unexpected"); }
+    bhul(e) => {
+      milao e {
+        TryReserveError::CapacityOverflow => { dhoro q: songkhya = chhapao_line("p3 overflow"); }
+        TryReserveError::AllocError(n) => { dhoro q: songkhya = chhapao_line("p3 alloc unexpected"); }
+      }
+    }
+  }
+  milao reserve_shape(2) {
+    thik(v) => { dhoro q: songkhya = chhapao_line("p3 thik unexpected2"); }
+    bhul(e) => {
+      milao e {
+        TryReserveError::CapacityOverflow => { dhoro q: songkhya = chhapao_line("p3 overflow unexpected"); }
+        TryReserveError::AllocError(n) => {
+          dhoro q1: songkhya = chhapao("p3 alloc=");
+          dhoro q2: songkhya = print_num(n);
+          dhoro q3: songkhya = chhapao_line("");
+        }
+      }
+    }
+  }
+  // P4
+  dhoro bodlano ex: ExtractIf<songkhya, songkhya> = ExtractIf {
+    st: 0,
+    pred: |k: songkhya, v: songkhya| -> bul {
+      jodi v % 2 == 0 { ferot sotto; }
+      ferot mittha;
+    }
+  };
+  dhoro b1: songkhya = chhapao("p4=");
+  dhoro b2: songkhya = print_bool(ex.test(1, 4));
+  dhoro b3: songkhya = chhapao(" p4b=");
+  dhoro b4: songkhya = print_bool(ex.test(1, 5));
+  dhoro b5: songkhya = chhapao_line("");
+  // P5
+  dhoro bodlano cell: Cell2 = Cell2 { v: 1 };
+  milao cell.get_mut() {
+    kichu(r) => { *r = 42; }
+    nei => { dhoro q: songkhya = chhapao_line("p5 nei unexpected"); }
+  }
+  dhoro c1: songkhya = chhapao("p5=");
+  dhoro c2: songkhya = print_num(cell.v);
+  dhoro c3: songkhya = chhapao_line("");
+  // P6
+  dhoro d1: songkhya = chhapao("p6=");
+  dhoro d2: songkhya = print_bool(apply_str(str_pred));
+  dhoro d3: songkhya = chhapao(" p6b=");
+  dhoro d4: songkhya = print_bool(apply_str(|k: &lekha, v: songkhya| -> bul {
+    jodi k.doirgho() == 3 { ferot sotto; }
+    ferot mittha;
+  }));
+  dhoro d5: songkhya = chhapao_line("");
+  // P7
+  dhoro bodlano ent: Ent<songkhya, songkhya> = Ent { st: 5 };
+  dhoro bodlano ent2: Ent<songkhya, songkhya> = ent.and_modify(|v: songkhya| -> songkhya { ferot v + 1; });
+  dhoro e1: songkhya = chhapao("p7=");
+  dhoro e2: songkhya = print_num(ent2.or_insert(9));
+  dhoro e3: songkhya = chhapao_line("");
+  dhoro z: songkhya = chhapao_line("PROBE OK");
+  ferot 0;
+}

@@ -1,0 +1,16 @@
+byabohar alloc;
+byabohar io;
+byabohar string;
+// Expected-fail probe: generic tuple element (remove_entry /
+// get_key_value return shape). CI step is continue-on-error and
+// prints the diagnostic as HB evidence.
+kaj pair_shape<K, V>(k: K, v: V) -> bikolpo<(K, V)> {
+  ferot kichu((k, v));
+}
+kaj mul() -> songkhya {
+  milao pair_shape::<songkhya, songkhya>(1, 2) {
+    kichu(p) => { dhoro q: songkhya = chhapao_line("tuple ok"); }
+    nei => { dhoro q: songkhya = chhapao_line("tuple nei"); }
+  }
+  ferot 0;
+}
