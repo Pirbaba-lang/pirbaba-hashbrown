@@ -932,7 +932,7 @@ kaj hb_debug_table(st: songkhya, out: &bodlano nijlekha) -> songkhya {
     dhoro ok1: bul = lekha_jog(out, "}");
     ferot 0;
   }
-  dhoro is_set: bul = mittha;
+  dhoro bodlano is_set: bul = mittha;
   jodi hb_w(st, 8) == 1 { is_set = sotto; }
   jodi hb_w(st, 8) == 3 { is_set = sotto; }
   dhoro bodlano first: songkhya = 1;
