@@ -950,21 +950,14 @@ fn run_custom_char_step3<W: Write>(
                 writeln!(out, "eref {key} {} -> {v} len={}", d.val, map.len())?;
             }
             65..=74 => {
-                match map.try_insert(key, d.val) {
-                    Ok(v) => writeln!(
-                        out,
-                        "try {key} {} ok={} len={}",
-                        d.val,
-                        *v,
-                        map.len()
-                    )?,
-                    Err(e) => writeln!(
-                        out,
-                        "try {key} {} err={} len={}",
-                        d.val,
-                        e.entry.get(),
-                        map.len()
-                    )?,
+                let (ok, shown) = match map.try_insert(key, d.val) {
+                    Ok(v) => (true, *v),
+                    Err(e) => (false, *e.entry.get()),
+                };
+                if ok {
+                    writeln!(out, "try {key} {} ok={shown} len={}", d.val, map.len())?;
+                } else {
+                    writeln!(out, "try {key} {} err={shown} len={}", d.val, map.len())?;
                 }
             }
             75..=84 => {

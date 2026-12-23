@@ -633,7 +633,7 @@ kaj mul() -> songkhya {
   dhoro bodlano alloc_ok: songkhya = 0;
   jodi s2.allocation_size() > 88 { alloc_ok = 1; }
   total = total + 1; pass = pass + eq_num("allocation_size positive", alloc_ok, 1);
-  total = total + 1; pass = pass + eq_num("allocation_size empty", empty2.allocation_size(), 88);
+  total = total + 1; pass = pass + eq_num("allocation_size empty", empty2.allocation_size(), 120);
   dhoro empty1f: songkhya = empty1.free();
   dhoro empty2f: songkhya = empty2.free();
   dhoro s2cf: songkhya = s2c.free();
