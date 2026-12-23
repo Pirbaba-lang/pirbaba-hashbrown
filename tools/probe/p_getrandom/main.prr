@@ -1,0 +1,15 @@
+byabohar alloc;
+byabohar io;
+byabohar string;
+kaj mul() -> songkhya {
+  dhoro buf: songkhya = boraddo(16);
+  jodi buf == 0 { ferot 3; }
+  onirapod {
+    dhoro r1: songkhya = syscall(318, buf, 8, 0);
+    dhoro v1: songkhya = poro64(buf, 0);
+    dhoro r2: songkhya = syscall(318, buf, 8, 0);
+    dhoro v2: songkhya = poro64(buf, 0);
+    jodi r1 == 8 { jodi r2 == 8 { jodi v1 != v2 { ferot 42; } ferot 8; } }
+    ferot 7;
+  }
+}

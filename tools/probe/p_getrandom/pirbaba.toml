@@ -1,0 +1,8 @@
+[package]
+name = "p_getrandom"
+version = "0.1.0"
+entry = "main.prr"
+output = "p_getrandom"
+
+[dependencies]
+hashbrown = { path = "../../.." }

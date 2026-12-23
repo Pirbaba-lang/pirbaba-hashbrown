@@ -1,0 +1,8 @@
+[package]
+name = "p_fnword"
+version = "0.1.0"
+entry = "main.prr"
+output = "p_fnword"
+
+[dependencies]
+hashbrown = { path = "../../.." }

@@ -1,0 +1,10 @@
+byabohar alloc;
+byabohar io;
+byabohar string;
+kaj pick3<K, V, S>(k: K, v: V, s: S) -> songkhya {
+  ferot rupantor::<songkhya>(k) + rupantor::<songkhya>(v) + rupantor::<songkhya>(s);
+}
+kaj mul() -> songkhya {
+  jodi pick3::<songkhya, songkhya, songkhya>(10, 20, 12) == 42 { ferot 42; }
+  ferot 3;
+}

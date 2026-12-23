@@ -1,0 +1,22 @@
+byabohar alloc;
+byabohar io;
+byabohar string;
+kathamo Occ { st: songkhya }
+kaj try_it(ok: bul) -> folafol<songkhya, Occ> {
+  jodi ok { ferot thik(11); }
+  ferot bhul(Occ { st: 22 });
+}
+kaj mul() -> songkhya {
+  dhoro bodlano a: songkhya = 0;
+  milao try_it(sotto) {
+    thik(v) => { a = v; }
+    bhul(e) => { a = 0 - 1; }
+  }
+  dhoro bodlano b: songkhya = 0;
+  milao try_it(mittha) {
+    thik(v) => { b = 0 - 1; }
+    bhul(e) => { b = e.st; }
+  }
+  jodi a == 11 { jodi b == 22 { ferot 42; } }
+  ferot 3;
+}

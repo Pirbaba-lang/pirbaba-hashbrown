@@ -1,0 +1,8 @@
+[package]
+name = "p_structkey"
+version = "0.1.0"
+entry = "main.prr"
+output = "p_structkey"
+
+[dependencies]
+hashbrown = { path = "../../.." }

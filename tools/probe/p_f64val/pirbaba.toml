@@ -1,0 +1,8 @@
+[package]
+name = "p_f64val"
+version = "0.1.0"
+entry = "main.prr"
+output = "p_f64val"
+
+[dependencies]
+hashbrown = { path = "../../.." }

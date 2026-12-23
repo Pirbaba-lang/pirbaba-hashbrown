@@ -1,0 +1,10 @@
+byabohar alloc;
+byabohar io;
+byabohar string;
+byabohar hashbrown;
+kaj mul() -> songkhya {
+  dhoro bodlano m: HashMap<(songkhya, songkhya), songkhya> = hashmap_new::<(songkhya, songkhya), songkhya>();
+  dhoro o1: bikolpo<songkhya> = m.insert((1, 2), 10);
+  jodi m.len() == 1 { ferot 42; }
+  ferot 3;
+}

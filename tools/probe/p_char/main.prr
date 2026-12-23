@@ -1,0 +1,21 @@
+byabohar alloc;
+byabohar io;
+byabohar string;
+byabohar hashbrown;
+kaj mul() -> songkhya {
+  dhoro bodlano m: HashMap<akkhor, songkhya> = hashmap_new::<akkhor, songkhya>();
+  dhoro o1: bikolpo<songkhya> = m.insert('a', 1);
+  dhoro o2: bikolpo<songkhya> = m.insert('অ', 2);
+  dhoro o3: bikolpo<songkhya> = m.insert('a', 3);
+  dhoro bodlano got: songkhya = 0 - 1;
+  milao m.get('a') { kichu(v) => { got = v; } nei => { got = 0 - 2; } }
+  dhoro bodlano got2: songkhya = 0 - 1;
+  milao m.get('অ') { kichu(v) => { got2 = v; } nei => { got2 = 0 - 2; } }
+  dhoro bodlano set: HashSet<akkhor> = hashset_new::<akkhor>();
+  dhoro s1: bul = set.insert('x');
+  dhoro s2: bul = set.insert('x');
+  dhoro a: songkhya = chhapao("char len=");
+  dhoro b: songkhya = chhapao_line("");
+  jodi m.len() == 2 { jodi got == 3 { jodi got2 == 2 { jodi set.len() == 1 { jodi s2 == mittha { ferot 42; } } } } }
+  ferot m.len() * 10 + got;
+}

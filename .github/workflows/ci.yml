@@ -114,3 +114,31 @@ jobs:
           out=$(./consumer)
           echo "$out"
           [ "$out" = "consumer pirbaba=3 words=2 seen=1 clone_eq=1" ]
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Pirbaba 0.13.1 (pinned released compiler)
+        env:
+          PIRBABA_VERSION: "0.13.1"
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/Pirbaba-lang/pirbaba-lang/main/install.sh | sh
+          PIRBABA_BIN=$(ls "$HOME"/.local/share/pirbaba/*/pirbaba | head -n 1)
+          echo "PIRBABA_BIN=$PIRBABA_BIN" >> "$GITHUB_ENV"
+          "$PIRBABA_BIN" version
+      - name: Run Step 3 probes (results recorded, never fail the job)
+        run: |
+          export PIRBABA_HOME=$(dirname "$PIRBABA_BIN")
+          for d in tools/probe/*/; do
+            n=$(basename "$d")
+            (cd "$d" && rm -rf vendor pirbaba.lock && "$PIRBABA_BIN" fetch >/dev/null 2>&1 && "$PIRBABA_BIN" build >build.log 2>&1)
+            brc=$?
+            if [ $brc -eq 0 ] && [ -x "$d$n" ]; then
+              out=$("$d$n" 2>&1); rrc=$?
+              echo "PROBE $n build=ok run_exit=$rrc out=$out"
+            else
+              echo "PROBE $n build=fail rc=$brc"
+              tail -n 15 "$d/build.log" | sed 's/^/    /'
+            fi
+          done
+          exit 0

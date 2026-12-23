@@ -1,0 +1,8 @@
+[package]
+name = "p_entryref"
+version = "0.1.0"
+entry = "main.prr"
+output = "p_entryref"
+
+[dependencies]
+hashbrown = { path = "../../.." }

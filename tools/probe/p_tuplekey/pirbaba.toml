@@ -1,0 +1,8 @@
+[package]
+name = "p_tuplekey"
+version = "0.1.0"
+entry = "main.prr"
+output = "p_tuplekey"
+
+[dependencies]
+hashbrown = { path = "../../.." }

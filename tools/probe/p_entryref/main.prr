@@ -1,0 +1,17 @@
+byabohar alloc;
+byabohar io;
+byabohar string;
+byabohar hashbrown;
+kaj entry_ref<K, V>(map: &bodlano HashMap<K, V>, key: &K) -> Entry<K, V> {
+  dhoro k: K = *key;
+  ferot map.entry(k);
+}
+kaj mul() -> songkhya {
+  dhoro bodlano m: HashMap<songkhya, songkhya> = hashmap_new::<songkhya, songkhya>();
+  dhoro key: songkhya = 9;
+  dhoro bodlano e: Entry<songkhya, songkhya> = entry_ref::<songkhya, songkhya>(&bodlano m, &key);
+  dhoro v: songkhya = e.or_insert(90);
+  dhoro bodlano e2: Entry<songkhya, songkhya> = entry_ref::<songkhya, songkhya>(&bodlano m, &key);
+  jodi v == 90 { jodi e2.is_occupied() { ferot 42; } }
+  ferot 3;
+}

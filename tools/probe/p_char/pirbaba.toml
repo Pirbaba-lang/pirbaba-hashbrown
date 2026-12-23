@@ -1,0 +1,8 @@
+[package]
+name = "p_char"
+version = "0.1.0"
+entry = "main.prr"
+output = "p_char"
+
+[dependencies]
+hashbrown = { path = "../../.." }

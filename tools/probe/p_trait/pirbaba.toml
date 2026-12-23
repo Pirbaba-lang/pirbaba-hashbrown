@@ -1,0 +1,8 @@
+[package]
+name = "p_trait"
+version = "0.1.0"
+entry = "main.prr"
+output = "p_trait"
+
+[dependencies]
+hashbrown = { path = "../../.." }

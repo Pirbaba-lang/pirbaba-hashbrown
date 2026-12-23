@@ -1,0 +1,17 @@
+byabohar alloc;
+byabohar io;
+byabohar string;
+kaj my_hash(seed: songkhya, x: songkhya) -> songkhya {
+  ferot seed ^ (x * 31 + 7);
+}
+kaj mul() -> songkhya {
+  dhoro f: kaj(songkhya, songkhya) -> songkhya = my_hash;
+  dhoro word: songkhya = rupantor::<songkhya>(f);
+  dhoro g: kaj(songkhya, songkhya) -> songkhya = rupantor::<kaj(songkhya, songkhya) -> songkhya>(word);
+  dhoro bodlano base: songkhya = 100;
+  dhoro h: kaj(songkhya, songkhya) -> songkhya = |seed: songkhya, x: songkhya| -> songkhya { ferot base + seed + x; };
+  dhoro hword: songkhya = rupantor::<songkhya>(h);
+  dhoro h2: kaj(songkhya, songkhya) -> songkhya = rupantor::<kaj(songkhya, songkhya) -> songkhya>(hword);
+  jodi g(5, 2) == (5 ^ 69) { jodi h2(1, 2) == 103 { ferot 42; } ferot 8; }
+  ferot 3;
+}

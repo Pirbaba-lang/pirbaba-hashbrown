@@ -1,0 +1,21 @@
+byabohar alloc;
+byabohar io;
+byabohar string;
+gun BuildHasher {
+  kaj hash_word(&ami, x: songkhya) -> songkhya;
+  kaj hash_str(&ami, s: &lekha) -> songkhya;
+}
+kathamo MyHasher { seed: songkhya }
+bastobayon BuildHasher jonno MyHasher {
+  kaj hash_word(&ami, x: songkhya) -> songkhya { ferot ami.seed ^ (x * 31); }
+  kaj hash_str(&ami, s: &lekha) -> songkhya { ferot ami.seed + s.doirgho(); }
+}
+kaj use_hasher<S: BuildHasher>(h: &S, x: songkhya) -> songkhya {
+  ferot h.hash_word(x);
+}
+kaj mul() -> songkhya {
+  dhoro h: MyHasher = MyHasher { seed: 5 };
+  dhoro d: &choloman BuildHasher = &h;
+  jodi use_hasher(&h, 2) == 67 { jodi d.hash_str("abc") == 8 { ferot 42; } }
+  ferot 3;
+}
