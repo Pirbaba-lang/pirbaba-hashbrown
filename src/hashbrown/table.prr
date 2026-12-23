@@ -286,9 +286,9 @@ kaj hb_table_disjoint2(st: songkhya, hash1: songkhya, hash2: songkhya, eq_code: 
   dhoro z0: songkhya = hb_wset(cell, 0, 0 - 1);
   dhoro z1: songkhya = hb_wset(cell, 1, 0 - 1);
   jodi st == 0 { ferot 0; }
-  dhoro zs0: songkhya = hb_wset(st, 9, 0);
+  dhoro zs0: songkhya = hb_wset(hb_w(st, 9), 0, 0);
   dhoro idx1: songkhya = hb_probe_mode(st, rupantor::<osongkhya64>(hash1), 0, 0, 0, 3, eq_code, eq_env);
-  dhoro zs1: songkhya = hb_wset(st, 9, 1);
+  dhoro zs1: songkhya = hb_wset(hb_w(st, 9), 0, 1);
   dhoro idx2: songkhya = hb_probe_mode(st, rupantor::<osongkhya64>(hash2), 0, 0, 0, 3, eq_code, eq_env);
   dhoro bodlano mask: songkhya = 0;
   jodi idx1 >= 0 { mask = mask + 1; dhoro za: songkhya = hb_wset(cell, 0, idx1); }

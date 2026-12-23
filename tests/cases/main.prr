@@ -308,7 +308,6 @@ kaj step4_cases(pass_out: &bodlano songkhya, total_out: &bodlano songkhya) -> so
     }
     bhul(abs0) => { dhoro bodlano abs: TableAbsentEntry = abs0; total = total + 1; pass = pass + eq_num("find_entry 9", 1, 0); dhoro absf: songkhya = table_absent_free(&bodlano abs); }
   }
-  dhoro mark_iter: songkhya = chhapao_line("MARK iter");
   // iter / buckets / iter_mut set / unsafe_iter
   dhoro bodlano ht_it: HashTableIter = hashtable_iter(&ht);
   dhoro bodlano ht_it_n: songkhya = 0;
@@ -356,7 +355,6 @@ kaj step4_cases(pass_out: &bodlano songkhya, total_out: &bodlano songkhya) -> so
   dhoro bodlano ht_ui: HashTableIter = hashtable_unsafe_iter(&bodlano ht);
   total = total + 1; pass = pass + eq_num("table unsafe_iter remaining", hashtable_iter_remaining(&ht_ui), 7);
   dhoro ht_uif: songkhya = hashtable_iter_free(&bodlano ht_ui);
-  dhoro mark_disjoint: songkhya = chhapao_line("MARK disjoint");
   // disjoint / many / unchecked
   dhoro bodlano dj1: songkhya = 0;
   dhoro bodlano dj2: songkhya = 0;
@@ -376,7 +374,6 @@ kaj step4_cases(pass_out: &bodlano songkhya, total_out: &bodlano songkhya) -> so
   total = total + 1; pass = pass + eq_bool("unchecked disjoint same bucket", dji1 == dji2, sotto);
   dhoro dj_missing: songkhya = hashtable_get_many_unchecked_mut2(&bodlano ht, table_key_hash(1), table_key_hash(4242), disjoint_eq_1_4242, &bodlano dj1, &bodlano dj2, &bodlano dji1, &bodlano dji2);
   total = total + 1; pass = pass + eq_num("many unchecked missing mask", dj_missing, 1);
-  dhoro mark_clone: songkhya = chhapao_line("MARK clone");
   // clone / eq / debug / alloc
   dhoro bodlano ht_clone: HashTable = hashtable_clone(&ht);
   total = total + 1; pass = pass + eq_bool("table clone eq", hashtable_eq(&ht, &ht_clone), sotto);
@@ -394,7 +391,6 @@ kaj step4_cases(pass_out: &bodlano songkhya, total_out: &bodlano songkhya) -> so
   dhoro ht_dbg_n: songkhya = hashtable_debug_format(&ht_dbg, &bodlano ht_dbg_out);
   total = total + 1; pass = pass + eq_nij("table debug format", &ht_dbg_out, "{10001}");
   dhoro ht_dbgf: songkhya = hashtable_free(&bodlano ht_dbg);
-  dhoro mark_growth: songkhya = chhapao_line("MARK growth");
   // growth / reserve / shrink preserving caller hashes
   dhoro bodlano gt: HashTable = hashtable_with_capacity(4);
   i = 0;
@@ -437,7 +433,6 @@ kaj step4_cases(pass_out: &bodlano songkhya, total_out: &bodlano songkhya) -> so
   total = total + 1; pass = pass + eq_num("table shrink findable", ht_found, 1990199);
   dhoro gt_shrink2: songkhya = hashtable_shrink_to(&bodlano gt, 1000, table_word_hasher);
   total = total + 1; pass = pass + eq_bool("table shrink_to min capacity", hashtable_capacity(&gt) >= 200, sotto);
-  dhoro mark_retain: songkhya = chhapao_line("MARK retain");
   // retain all / none / partial, extract_if, drain-all
   total = total + 1; pass = pass + eq_num("table retain all", hashtable_retain(&bodlano gt, |el: songkhya| -> bul { ferot sotto; }), 0);
   total = total + 1; pass = pass + eq_num("table retain even removed", hashtable_retain(&bodlano gt, |el: songkhya| -> bul { jodi (el / 10000) % 2 == 0 { ferot sotto; } ferot mittha; }), 100);
@@ -478,16 +473,12 @@ kaj step4_cases(pass_out: &bodlano songkhya, total_out: &bodlano songkhya) -> so
   milao hashtable_iter_next(&bodlano into_it) { kichu(v) => { ht_found = v; } nei => { ht_found = 0 - 2; } }
   total = total + 1; pass = pass + eq_num("table into_iter value", ht_found, 20002);
   dhoro into_itf: songkhya = hashtable_iter_free(&bodlano into_it);
-  dhoro mark_char: songkhya = chhapao_line("MARK char");
   // char codepoint elements (word-typed table, HB13) + trilingual aliases
   dhoro bodlano cht: HashTable = hashtable_notun();
-  dhoro mark_char1: songkhya = chhapao_line("MARK char1");
   dhoro bodlano ch_occ1: TableOccupiedEntry = hashtable_ekok_dhokao(&bodlano cht, 97 * 31, 97, |el: songkhya| -> songkhya { ferot el * 31; });
   dhoro ch_occ1f: songkhya = table_occupied_free(&bodlano ch_occ1);
-  dhoro mark_char2: songkhya = chhapao_line("MARK char2");
   dhoro bodlano ch_occ2: TableOccupiedEntry = হ্যাশটেবিল_একক_ঢোকাও(&bodlano cht, 2437 * 31, 2437, |el: songkhya| -> songkhya { ferot el * 31; });
   dhoro ch_occ2f: songkhya = table_occupied_free(&bodlano ch_occ2);
-  dhoro mark_char3: songkhya = chhapao_line("MARK char3");
   total = total + 1; pass = pass + eq_num("char table len banglish", hashtable_doirgho(&cht), 2);
   total = total + 1; pass = pass + eq_num("char table len bangla", হ্যাশটেবিল_দৈর্ঘ্য(&cht), 2);
   dhoro bodlano ch_found: songkhya = 0;
@@ -496,11 +487,8 @@ kaj step4_cases(pass_out: &bodlano songkhya, total_out: &bodlano songkhya) -> so
     nei => { ch_found = 0; }
   }
   total = total + 1; pass = pass + eq_num("char table find bangla char", ch_found, 1);
-  dhoro mark_char4: songkhya = chhapao_line("MARK char4");
   dhoro chtf: songkhya = হ্যাশটেবিল_মুক্ত_করো(&bodlano cht);
-  dhoro mark_char5: songkhya = chhapao_line("MARK char5");
   dhoro htf: songkhya = hashtable_free(&bodlano ht);
-  dhoro mark_str: songkhya = chhapao_line("MARK str");
   // ---- Step 4 StrHashTable ----
   dhoro bodlano stt: StrHashTable = StrHashTable::new();
   total = total + 1; pass = pass + eq_num("str table empty len", stt.len(), 0);

@@ -482,9 +482,10 @@ kaj hb_probe_mode(st: songkhya, hash: osongkhya64, key_word: songkhya, key_p: so
         } nahole jodi eq_mode == 3 {
           // Indexed eq (get_disjoint_mut shape): closure
           // kaj(which, element) -> bul; `which` rides the
-          // table scratch word 9, set by the caller.
+          // table scratch cell (word 9 pointer), set by
+          // the caller.
           dhoro bodlano r: songkhya = 0;
-          onirapod { r = thikana_dako3(eq_code, eq_env, hb_w(st, 9), hb_w(hb_w(st, 1), idx)); }
+          onirapod { r = thikana_dako3(eq_code, eq_env, hb_w(hb_w(st, 9), 0), hb_w(hb_w(st, 1), idx)); }
           jodi r != 0 { ferot idx; }
         } nahole jodi eq_mode == 0 {
           jodi hb_key_eq(st, idx, key_word, key_p, key_len) { ferot idx; }
