@@ -461,8 +461,8 @@ and_modify/remove/bucket_index/into_table/free`,
 `table_occupied_get/get_mut/into_mut` (copy-out) /
 `set` / `remove(&bodlano out) -> TableVacantEntry`
 (HB4 out-param shape) / `bucket_index` / `into_table` /
-`replace_entry_with(f: kaj(element) -> bikolpo<T>) ->
-TableEntry` / `free`, `table_vacant_insert/into_table/
+`replace_entry_with(replacement, f: kaj(element) -> bul) ->
+TableEntry` (sotto = replace, mittha = remove) / `free`, `table_vacant_insert/into_table/
 free`, `table_absent_into_table/free`. `into_table`
 returns an alias handle to the same table (free once).
 An entry's bucket slot is valid only while the table is

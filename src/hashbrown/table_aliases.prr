@@ -136,8 +136,8 @@ kaj table_occupied_balti_suchok(e: &TableOccupiedEntry) -> songkhya { ferot tabl
 কাজ টেবিল_দখল_বালতি_সূচক(e: &TableOccupiedEntry) -> songkhya { ফেরত table_occupied_bucket_index(e); }
 kaj table_occupied_table_niye(e: &TableOccupiedEntry) -> HashTable { ferot table_occupied_into_table(e); }
 কাজ টেবিল_দখল_টেবিল_নিয়ে(e: &TableOccupiedEntry) -> HashTable { ফেরত table_occupied_into_table(e); }
-kaj table_occupied_bodle_entry_dao(e: &bodlano TableOccupiedEntry, f: kaj(songkhya) -> bikolpo<songkhya>) -> TableEntry { ferot table_occupied_replace_entry_with(e, f); }
-কাজ টেবিল_দখল_বদলে_এন্ট্রি_দাও(e: &bodlano TableOccupiedEntry, f: kaj(songkhya) -> bikolpo<songkhya>) -> TableEntry { ফেরত table_occupied_replace_entry_with(e, f); }
+kaj table_occupied_bodle_entry_dao(e: &bodlano TableOccupiedEntry, replacement: songkhya, f: kaj(songkhya) -> bul) -> TableEntry { ferot table_occupied_replace_entry_with(e, replacement, f); }
+কাজ টেবিল_দখল_বদলে_এন্ট্রি_দাও(e: &bodlano TableOccupiedEntry, replacement: songkhya, f: kaj(songkhya) -> bul) -> TableEntry { ফেরত table_occupied_replace_entry_with(e, replacement, f); }
 kaj table_occupied_mukto_koro(e: &bodlano TableOccupiedEntry) -> songkhya { ferot table_occupied_free(e); }
 কাজ টেবিল_দখল_মুক্ত_করো(e: &bodlano TableOccupiedEntry) -> songkhya { ফেরত table_occupied_free(e); }
 kaj table_vacant_dhokao(e: &bodlano TableVacantEntry, val: songkhya) -> TableOccupiedEntry { ferot table_vacant_insert(e, val); }
@@ -317,8 +317,8 @@ bastobayon StrTableEntry {
   কাজ ঢোকাও(&বদলানো আমি, val: &lekha) -> StrTableOccupiedEntry { ফেরত আমি.insert(val); }
   kaj nahole_dhokao(&bodlano ami, val: &lekha, out: &bodlano nijlekha) -> bul { ferot ami.or_insert(val, out); }
   কাজ নাহলে_ঢোকাও(&বদলানো আমি, val: &lekha, out: &bodlano nijlekha) -> bul { ফেরত আমি.or_insert(val, out); }
-  kaj nahole_baniye_dhokao(&bodlano ami, f: kaj(songkhya) -> nijlekha, out: &bodlano nijlekha) -> bul { ferot ami.or_insert_with(f); }
-  কাজ নাহলে_বানিয়ে_ঢোকাও(&বদলানো আমি, f: kaj(songkhya) -> nijlekha, out: &bodlano nijlekha) -> bul { ফেরত আমি.or_insert_with(f); }
+  kaj nahole_baniye_dhokao(&bodlano ami, f: kaj(&bodlano nijlekha) -> bul, out: &bodlano nijlekha) -> bul { ferot ami.or_insert_with(f); }
+  কাজ নাহলে_বানিয়ে_ঢোকাও(&বদলানো আমি, f: kaj(&bodlano nijlekha) -> bul, out: &bodlano nijlekha) -> bul { ফেরত আমি.or_insert_with(f); }
   kaj thakle_bodlao(&bodlano ami, val: &lekha) -> bul { ferot ami.and_modify(val); }
   কাজ থাকলে_বদলাও(&বদলানো আমি, val: &lekha) -> bul { ফেরত আমি.and_modify(val); }
   kaj sorao(&bodlano ami, out: &bodlano nijlekha) -> bul { ferot ami.remove(out); }

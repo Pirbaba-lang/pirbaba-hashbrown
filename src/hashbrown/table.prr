@@ -630,26 +630,24 @@ kaj table_occupied_into_table(e: &TableOccupiedEntry) -> HashTable {
   jodi e.st == 0 { ferot HashTable { st: 0 }; }
   ferot HashTable { st: hb_w(e.st, 0) };
 }
-// replace_entry_with: f(element) -> bikolpo<songkhya>; kichu
-// replaces in place (same hash contract), nei removes and
-// yields a vacant entry. Returns the unified entry.
-kaj table_occupied_replace_entry_with(e: &bodlano TableOccupiedEntry, f: kaj(songkhya) -> bikolpo<songkhya>) -> TableEntry {
+// replace_entry_with equivalent: f(element) decides —
+// sotto replaces with `replacement` (same-hash contract),
+// mittha removes and yields a vacant entry. (Upstream
+// f: FnOnce(T) -> Option<T>; closure returning bikolpo is
+// not an expressible closure form on 0.13.1.)
+kaj table_occupied_replace_entry_with(e: &bodlano TableOccupiedEntry, replacement: songkhya, f: kaj(songkhya) -> bul) -> TableEntry {
   jodi e.st == 0 { ferot TableEntry { st: hb_entry_buf(0, 0, 0 - 1, 2) }; }
   dhoro st: songkhya = hb_w(e.st, 0);
   dhoro idx: songkhya = hb_w(e.st, 2);
   jodi hb_bucket_occupied(st, idx) == mittha {
     ferot TableEntry { st: hb_entry_buf(st, hb_w(e.st, 1), 0 - 1, 2) };
   }
-  milao f(hb_w(hb_w(st, 1), idx)) {
-    kichu(v) => {
-      dhoro z: songkhya = hb_wset(hb_w(st, 1), idx, rupantor::<songkhya>(v));
-      ferot TableEntry { st: hb_entry_buf(st, hb_w(e.st, 1), idx, 1) };
-    }
-    nei => {
-      dhoro r: songkhya = hb_remove_at(st, idx);
-      ferot TableEntry { st: hb_entry_buf(st, hb_w(e.st, 1), idx, 0) };
-    }
+  jodi f(hb_w(hb_w(st, 1), idx)) {
+    dhoro z: songkhya = hb_wset(hb_w(st, 1), idx, replacement);
+    ferot TableEntry { st: hb_entry_buf(st, hb_w(e.st, 1), idx, 1) };
   }
+  dhoro r: songkhya = hb_remove_at(st, idx);
+  ferot TableEntry { st: hb_entry_buf(st, hb_w(e.st, 1), idx, 0) };
 }
 kaj table_occupied_free(e: &bodlano TableOccupiedEntry) -> songkhya {
   dhoro r: songkhya = mukto(e.st);
@@ -1105,12 +1103,16 @@ bastobayon StrTableEntry {
     dhoro f: songkhya = occ.free();
     ferot got;
   }
-  kaj or_insert_with(&bodlano ami, f: kaj(songkhya) -> nijlekha, out: &bodlano nijlekha) -> bul {
+  // or_insert_with equivalent: maker closure fills `out`
+  // (closure returning nijlekha is not expressible).
+  kaj or_insert_with(&bodlano ami, f: kaj(&bodlano nijlekha) -> bul, out: &bodlano nijlekha) -> bul {
     jodi ami.is_occupied() { ferot ami.get(out); }
     jodi ami.is_vacant() == mittha { ferot mittha; }
-    dhoro bodlano made: nijlekha = f(0);
-    dhoro v: &lekha = nijlekha_lekha(&made);
-    ferot ami.or_insert(v, out);
+    jodi f(out) == mittha { ferot mittha; }
+    dhoro v: &lekha = nijlekha_lekha(out);
+    dhoro bodlano occ: StrTableOccupiedEntry = ami.insert(v);
+    dhoro occf: songkhya = occ.free();
+    ferot sotto;
   }
   // and_modify equivalent: replacement value applied only
   // when occupied (closure-returning-string shape is not

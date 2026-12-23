@@ -1749,10 +1749,10 @@ kaj mul() -> songkhya {
       milao table_occupied_get(&occ2) { kichu(v) => { ht_found = v; } nei => { ht_found = 0 - 2; } }
       total = total + 1; pass = pass + eq_num("vacant reinsert value", ht_found, 90010);
       // replace_entry_with kichu then nei
-      dhoro bodlano rep: TableEntry = table_occupied_replace_entry_with(&bodlano occ2, |el: songkhya| -> bikolpo<songkhya> { ferot kichu(el + 1); });
+      dhoro bodlano rep: TableEntry = table_occupied_replace_entry_with(&bodlano occ2, 90011, |el: songkhya| -> bul { ferot sotto; });
       total = total + 1; pass = pass + eq_bool("replace_entry_with occupied", table_entry_is_occupied(&rep), sotto);
       dhoro repf: songkhya = table_entry_free(&bodlano rep);
-      dhoro bodlano rep2: TableEntry = table_occupied_replace_entry_with(&bodlano occ2, |el: songkhya| -> bikolpo<songkhya> { ferot nei; });
+      dhoro bodlano rep2: TableEntry = table_occupied_replace_entry_with(&bodlano occ2, 0, |el: songkhya| -> bul { ferot mittha; });
       total = total + 1; pass = pass + eq_bool("replace_entry_with vacant", table_entry_is_vacant(&rep2), sotto);
       total = total + 1; pass = pass + eq_num("replace_entry_with removed len", hashtable_len(&ht), 7);
       dhoro rep2f: songkhya = table_entry_free(&bodlano rep2);
