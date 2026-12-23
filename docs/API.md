@@ -603,7 +603,7 @@ RawEntryBuilderMut`; Str mirrors
 copies out via out-params and returns `bul` (HB4).
 `RawEntryMut`: `is_occupied/is_vacant/key/get/
 or_insert(key, val)/or_insert_with(key, maker)/
-and_modify(f)/and_replace_entry_with(f)/insert(key,
+and_modify(f)/and_replace_entry_with(f, keep)/insert(key,
 val)/split() -> folafol<RawOccupiedEntryMut,
 RawVacantEntryMut>/free`. Occupied: `key/get/get_mut/
 into_mut/into_key/get_key_value/get_key_value_mut/

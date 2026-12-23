@@ -387,3 +387,23 @@ cap (lib is far below).
   measured in docs/BENCH.md.
 - Severity: medium (performance ceiling for hash tables /
   byte-scan data structures; correctness unaffected).
+
+## HB15 — closure type returning bikolpo unsupported (medium)
+
+- Version: Pirbaba 0.13.1. Found Step 6 (CI 51282661966).
+- Repro: a method parameter typed
+  `f: kaj(songkhya, songkhya) -> bikolpo<songkhya>`
+  (upstream raw-entry `FnOnce(&K, V) -> Option<V>` shape).
+- Expected: closure/fn type with an Option return, like
+  ordinary functions returning `bikolpo<songkhya>`.
+- Actual: compile error at the `bikolpo` in the closure
+  type: "closure/async error: bad capture, await outside
+  async fn, or unsupported closure/async form" — the
+  diagnostic does not name the actual limitation.
+- Workaround: split into two closures,
+  `f: kaj(k, v) -> songkhya` (new value) +
+  `keep: kaj(k, v) -> bul` (mittha = remove, the None
+  arm); shipped as and_replace_entry_with(f, keep),
+  word + Str.
+- Severity: medium (API-shape distortion for any
+  Option-returning callback; diagnostic misleading).

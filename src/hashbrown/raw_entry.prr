@@ -251,22 +251,24 @@ bastobayon RawEntryMut {
     dhoro zv: songkhya = hb_wset(hb_w(st, 2), idx, nv);
     ferot sotto;
   }
-  kaj and_replace_entry_with(&bodlano ami, f: kaj(songkhya, songkhya) -> bikolpo<songkhya>) -> bul {
+  // HB15: closure returning bikolpo is unsupported on
+  // 0.13.1, so upstream FnOnce(&K,V)->Option<V> splits
+  // into f (new value) + keep (mittha = remove, the
+  // None arm). keep is consulted first.
+  kaj and_replace_entry_with(&bodlano ami, f: kaj(songkhya, songkhya) -> songkhya, keep: kaj(songkhya, songkhya) -> bul) -> bul {
     jodi hb_raw_state(ami.st) != 1 { ferot mittha; }
     dhoro st: songkhya = hb_w(ami.st, 0);
     dhoro idx: songkhya = hb_w(ami.st, 2);
-    milao f(hb_w(hb_w(st, 1), idx), hb_w(hb_w(st, 2), idx)) {
-      kichu(nv) => {
-        dhoro zv: songkhya = hb_wset(hb_w(st, 2), idx, nv);
-        ferot sotto;
-      }
-      nei => {
-        dhoro r: songkhya = hb_remove_at(st, idx);
-        dhoro z2: songkhya = hb_wset(ami.st, 2, 0 - 1);
-        dhoro z3: songkhya = hb_wset(ami.st, 3, 0);
-        ferot sotto;
-      }
+    dhoro k: songkhya = hb_w(hb_w(st, 1), idx);
+    dhoro v: songkhya = hb_w(hb_w(st, 2), idx);
+    jodi keep(k, v) {
+      dhoro zv: songkhya = hb_wset(hb_w(st, 2), idx, f(k, v));
+      ferot sotto;
     }
+    dhoro r: songkhya = hb_remove_at(st, idx);
+    dhoro z2: songkhya = hb_wset(ami.st, 2, 0 - 1);
+    dhoro z3: songkhya = hb_wset(ami.st, 3, 0);
+    ferot sotto;
   }
   kaj insert(&bodlano ami, key: songkhya, val: songkhya) -> RawOccupiedEntryMut {
     jodi hb_raw_state(ami.st) == 1 {
@@ -355,9 +357,9 @@ bastobayon RawOccupiedEntryMut {
     val_out = ami.remove();
     ferot sotto;
   }
-  kaj replace_entry_with(&bodlano ami, f: kaj(songkhya, songkhya) -> bikolpo<songkhya>) -> RawEntryMut {
+  kaj replace_entry_with(&bodlano ami, f: kaj(songkhya, songkhya) -> songkhya, keep: kaj(songkhya, songkhya) -> bul) -> RawEntryMut {
     dhoro e: RawEntryMut = RawEntryMut { st: ami.st };
-    dhoro r: bul = e.and_replace_entry_with(f);
+    dhoro r: bul = e.and_replace_entry_with(f, keep);
     ferot e;
   }
   kaj free(&bodlano ami) -> songkhya {
@@ -607,7 +609,7 @@ bastobayon StrRawEntryMut {
     dhoro zv: songkhya = hb_wset(hb_w(st, 2), idx, nv);
     ferot sotto;
   }
-  kaj and_replace_entry_with(&bodlano ami, f: kaj(&lekha, songkhya) -> bikolpo<songkhya>) -> bul {
+  kaj and_replace_entry_with(&bodlano ami, f: kaj(&lekha, songkhya) -> songkhya, keep: kaj(&lekha, songkhya) -> bul) -> bul {
     jodi hb_raw_state(ami.st) != 1 { ferot mittha; }
     dhoro st: songkhya = hb_w(ami.st, 0);
     dhoro idx: songkhya = hb_w(ami.st, 2);
@@ -621,18 +623,15 @@ bastobayon StrRawEntryMut {
       i = i + 1;
     }
     dhoro key: &lekha = nijlekha_lekha(&kbuf);
-    milao f(key, hb_w(hb_w(st, 2), idx)) {
-      kichu(nv) => {
-        dhoro zv: songkhya = hb_wset(hb_w(st, 2), idx, nv);
-        ferot sotto;
-      }
-      nei => {
-        dhoro r: songkhya = hb_remove_at(st, idx);
-        dhoro z2: songkhya = hb_wset(ami.st, 2, 0 - 1);
-        dhoro z3: songkhya = hb_wset(ami.st, 3, 0);
-        ferot sotto;
-      }
+    dhoro v: songkhya = hb_w(hb_w(st, 2), idx);
+    jodi keep(key, v) {
+      dhoro zv: songkhya = hb_wset(hb_w(st, 2), idx, f(key, v));
+      ferot sotto;
     }
+    dhoro r: songkhya = hb_remove_at(st, idx);
+    dhoro z2: songkhya = hb_wset(ami.st, 2, 0 - 1);
+    dhoro z3: songkhya = hb_wset(ami.st, 3, 0);
+    ferot sotto;
   }
   kaj insert(&bodlano ami, key: &lekha, val: songkhya) -> StrRawOccupiedEntryMut {
     jodi hb_raw_state(ami.st) == 1 {
@@ -722,9 +721,9 @@ bastobayon StrRawOccupiedEntryMut {
     val_out = ami.remove();
     ferot sotto;
   }
-  kaj replace_entry_with(&bodlano ami, f: kaj(&lekha, songkhya) -> bikolpo<songkhya>) -> StrRawEntryMut {
+  kaj replace_entry_with(&bodlano ami, f: kaj(&lekha, songkhya) -> songkhya, keep: kaj(&lekha, songkhya) -> bul) -> StrRawEntryMut {
     dhoro e: StrRawEntryMut = StrRawEntryMut { st: ami.st };
-    dhoro r: bul = e.and_replace_entry_with(f);
+    dhoro r: bul = e.and_replace_entry_with(f, keep);
     ferot e;
   }
   kaj free(&bodlano ami) -> songkhya {

@@ -83,8 +83,9 @@ surface; cases 603, differential 45,031/45,031 exact
 intrinsic) in docs/PIRBABA_PROBLEMS.md.
 Step 6: HbAllocator + raw entry + lean forms; cases 675,
 differential 17 sequences / 49,000 ops exact, parity
-42 DONE / 92 PARTIAL / 20 MISSING of 154. No new HB
-problems; HB1-HB14 still unreleased on 0.13.1.
+42 DONE / 92 PARTIAL / 20 MISSING of 154. New problem HB15
+(closure returning bikolpo unsupported);
+HB1-HB14 still unreleased on 0.13.1.
 Verification is CI-only (GitHub Actions): in-binary counted
 cases, demo + consumer exact-output checks, a clean-HOME
 consumer proof, and a differential job against real

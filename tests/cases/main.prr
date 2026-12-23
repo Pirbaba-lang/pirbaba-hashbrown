@@ -757,8 +757,9 @@ kaj my_alloc(size: songkhya) -> songkhya { ferot boraddo(size); }
 kaj my_free(ptr: songkhya, size: songkhya) -> songkhya { ferot mukto(ptr); }
 kaj raw_maker(key: songkhya) -> songkhya { ferot key * 10; }
 kaj raw_modify(key: songkhya, val: songkhya) -> songkhya { ferot val + key; }
-kaj raw_replace_some(key: songkhya, val: songkhya) -> bikolpo<songkhya> { ferot kichu(val + 1); }
-kaj raw_replace_none(key: songkhya, val: songkhya) -> bikolpo<songkhya> { ferot nei; }
+kaj raw_replace_val(key: songkhya, val: songkhya) -> songkhya { ferot val + 1; }
+kaj raw_keep_yes(key: songkhya, val: songkhya) -> bul { ferot sotto; }
+kaj raw_keep_no(key: songkhya, val: songkhya) -> bul { ferot mittha; }
 kaj raw_key_is_7(key: songkhya) -> bul {
   jodi key == 7 { ferot sotto; }
   ferot mittha;
@@ -863,7 +864,7 @@ kaj step6_cases(pass_out: &bodlano songkhya, total_out: &bodlano songkhya) -> so
   dhoro bodlano rgot: songkhya = 0 - 1;
   milao rm.get(7) { kichu(v) => { rgot = v; } nei => { rgot = 0 - 2; } }
   total = total + 1; pass = pass + eq_num("raw and_modify value", rgot, 77);
-  total = total + 1; pass = pass + eq_bool("raw and_replace some", re.and_replace_entry_with(raw_replace_some), sotto);
+  total = total + 1; pass = pass + eq_bool("raw and_replace some", re.and_replace_entry_with(raw_replace_val, raw_keep_yes), sotto);
   milao rm.get(7) { kichu(v) => { rgot = v; } nei => { rgot = 0 - 2; } }
   total = total + 1; pass = pass + eq_num("raw and_replace value", rgot, 78);
   dhoro ref_: songkhya = re.free();
@@ -938,7 +939,7 @@ kaj step6_cases(pass_out: &bodlano songkhya, total_out: &bodlano songkhya) -> so
   // and_replace None removes
   dhoro bodlano rb10: RawEntryBuilderMut = hashmap_raw_entry_mut(&bodlano rm);
   dhoro bodlano re10: RawEntryMut = rb10.from_key(9);
-  total = total + 1; pass = pass + eq_bool("raw and_replace none", re10.and_replace_entry_with(raw_replace_none), sotto);
+  total = total + 1; pass = pass + eq_bool("raw and_replace none", re10.and_replace_entry_with(raw_replace_val, raw_keep_no), sotto);
   total = total + 1; pass = pass + eq_bool("raw and_replace none vacant", re10.is_vacant(), sotto);
   total = total + 1; pass = pass + eq_bool("raw removed gone", rm.contains_key(9), mittha);
   dhoro re10f: songkhya = re10.free();

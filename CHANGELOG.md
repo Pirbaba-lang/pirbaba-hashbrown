@@ -33,7 +33,9 @@
   oracle counting allocator via allocator-api2, activity
   booleans only in transcript), parity 42/79/33 ->
   42/92/20 of 154. Zero new generic definitions
-  (HB7/HB13 caps untouched). No new HB problems.
+  (HB7/HB13 caps untouched). New problem HB15:
+  closure returning bikolpo unsupported, so
+  and_replace_entry_with splits into f + keep closures.
 - No registry publish/signing in Step 6 (main-chat gate).
 
 ## 0.5.0 — Step 5: performance/exactness + surface remainder (2026-12-23)

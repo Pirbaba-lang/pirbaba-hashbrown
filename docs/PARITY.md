@@ -427,7 +427,7 @@ named in a row below.
 | --- | --- | --- | --- |
 | RawEntry | `HashMap::raw_entry` → `RawEntryBuilder` / `raw_entry_mut` → `RawEntryBuilderMut` | PARTIAL | Step 6: `hashmap_raw_entry(_mut)` word-map free fns + Str mirrors; builders allocate a handle buffer (upstream stack value). |
 | RawEntry | Builder lookups: `from_key` / `from_key_hashed_nocheck` / `from_hash` (both builders) | PARTIAL | Step 6: all three, word + Str; immutable builder copy-out via out-params (HB4); nocheck contract documented (wrong hash = logic error, vacant/duplicate/lost-after-resize). |
-| RawEntry | `RawEntryMut` enum; `or_insert` / `or_insert_with` / `and_modify` / `and_replace_entry_with` | PARTIAL | Step 6: unified handle + split() folafol; or_insert_with maker `kaj(key)->val` (tuple maker HB4); and_modify cannot mutate key; and_replace closure returns bikolpo. |
+| RawEntry | `RawEntryMut` enum; `or_insert` / `or_insert_with` / `and_modify` / `and_replace_entry_with` | PARTIAL | Step 6: unified handle + split() folafol; or_insert_with maker `kaj(key)->val` (tuple maker HB4); and_modify cannot mutate key; and_replace splits into f + keep closures (HB15). |
 | RawEntry | `RawOccupiedEntryMut` methods (`key`, `key_mut`, `into_key`, `get`, `get_mut`, `into_mut`, `get_key_value`, `get_key_value_mut`, `into_key_value`, `insert`, `insert_key`, `remove`, `remove_entry`, `replace_entry_with`) | PARTIAL | Step 6: word + Str occupied handles; copy-out/out-params instead of &mut (HB5); insert_key no rehash like upstream. |
 | RawEntry | `RawVacantEntryMut::insert` / `insert_hashed_nocheck` / `insert_with_hasher` | PARTIAL | Step 6: word + Str vacant handles; insert recomputes hash, nocheck trusts supplied hash, insert_with_hasher hasher used on growth rehash. |
 
