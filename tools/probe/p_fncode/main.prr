@@ -1,0 +1,38 @@
+byabohar alloc;
+byabohar io;
+byabohar string;
+kaj my_hash(seed: songkhya, x: songkhya) -> songkhya {
+  ferot seed ^ (x * 31 + 7);
+}
+kaj my_str_hash(s: &lekha) -> songkhya {
+  ferot s.doirgho() * 100 + 5;
+}
+kaj mul() -> songkhya {
+  dhoro bodlano base: songkhya = 100;
+  dhoro f: kaj(songkhya, songkhya) -> songkhya = |seed: songkhya, x: songkhya| -> songkhya { ferot base + seed + x; };
+  dhoro bodlano code: songkhya = 0;
+  dhoro bodlano env: songkhya = 0;
+  dhoro bodlano r1: songkhya = 0;
+  dhoro g: kaj(songkhya, songkhya) -> songkhya = my_hash;
+  dhoro bodlano gcode: songkhya = 0;
+  dhoro bodlano genv: songkhya = 0;
+  dhoro bodlano r2: songkhya = 0;
+  dhoro sf: kaj(&lekha) -> songkhya = my_str_hash;
+  dhoro bodlano scode: songkhya = 0;
+  dhoro bodlano senv: songkhya = 0;
+  dhoro bodlano r3: songkhya = 0;
+  dhoro key: &lekha = "abcd";
+  onirapod {
+    code = kaj_code(f);
+    env = kaj_poribesh(f);
+    r1 = thikana_dako3(code, env, 1, 2);
+    gcode = kaj_code(g);
+    genv = kaj_poribesh(g);
+    r2 = thikana_dako3(gcode, genv, 5, 2);
+    scode = kaj_code(sf);
+    senv = kaj_poribesh(sf);
+    r3 = thikana_dako3(scode, senv, lekha_thikana(key), key.doirgho());
+  }
+  jodi r1 == 103 { jodi r2 == 64 { jodi r3 == 405 { ferot 42; } ferot 9; } ferot 8; }
+  ferot 3;
+}

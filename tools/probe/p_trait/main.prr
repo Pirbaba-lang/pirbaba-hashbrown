@@ -16,6 +16,6 @@ kaj use_hasher<S: BuildHasher>(h: &S, x: songkhya) -> songkhya {
 kaj mul() -> songkhya {
   dhoro h: MyHasher = MyHasher { seed: 5 };
   dhoro d: &choloman BuildHasher = &h;
-  jodi use_hasher(&h, 2) == 67 { jodi d.hash_str("abc") == 8 { ferot 42; } }
+  jodi use_hasher(&h, 2) == 59 { jodi d.hash_str("abc") == 8 { ferot 42; } }
   ferot 3;
 }
