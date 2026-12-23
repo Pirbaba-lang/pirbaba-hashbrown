@@ -1200,17 +1200,6 @@ bastobayon<K, V> HashMap<K, V> {
     }
     ferot n;
   }
-  kaj extend_iter(&bodlano ami, it: HashMapIter<K, V>) -> songkhya {
-    dhoro bodlano it2: HashMapIter<K, V> = it;
-    dhoro bodlano n: songkhya = 0;
-    dhoro bodlano k: K = rupantor::<K>(0);
-    dhoro bodlano v: V = rupantor::<V>(0);
-    jotokkhon it2.next_pair(&bodlano k, &bodlano v) {
-      dhoro old: bikolpo<V> = ami.insert(k, v);
-      n = n + 1;
-    }
-    ferot n;
-  }
   // Banglish aliases
   // Bangla aliases (core ops)
 }
@@ -1218,11 +1207,6 @@ kaj hashmap_new<K, V>() -> HashMap<K, V> { ferot HashMap { st: hb_table_new(0, H
 kaj hashmap_default<K, V>() -> HashMap<K, V> { ferot HashMap { st: hb_table_new(0, HASHER_FX, 0, 0) }; }
 kaj hashmap_sadharon<K, V>() -> HashMap<K, V> { ferot HashMap { st: hb_table_new(0, HASHER_FX, 0, 0) }; }
 কাজ হ্যাশম্যাপ_সাধারণ<K, V>() -> HashMap<K, V> { ফেরত HashMap { st: hb_table_new(0, HASHER_FX, 0, 0) }; }
-kaj hashmap_from_iter<K, V>(it: HashMapIter<K, V>) -> HashMap<K, V> {
-  dhoro bodlano map: HashMap<K, V> = HashMap { st: hb_table_new(0, HASHER_FX, 0, 0) };
-  dhoro n: songkhya = map.extend_iter(it);
-  ferot map;
-}
 kaj hashmap_with_capacity<K, V>(capacity: songkhya) -> HashMap<K, V> {
   ferot HashMap { st: hb_table_new(0, HASHER_FX, 0, capacity) };
 }
@@ -1623,28 +1607,11 @@ bastobayon<K> HashSet<K> {
     }
     ferot n;
   }
-  kaj extend_iter(&bodlano ami, it: HashSetIter<K>) -> songkhya {
-    dhoro bodlano it2: HashSetIter<K> = it;
-    dhoro bodlano n: songkhya = 0;
-    dhoro bodlano done: songkhya = 0;
-    jotokkhon done == 0 {
-      milao it2.next() {
-        kichu(k) => { jodi ami.insert(k) { n = n + 1; } }
-        nei => { done = 1; }
-      }
-    }
-    ferot n;
-  }
 }
 kaj hashset_new<K>() -> HashSet<K> { ferot HashSet { st: hb_table_new(1, HASHER_FX, 0, 0) }; }
 kaj hashset_default<K>() -> HashSet<K> { ferot HashSet { st: hb_table_new(1, HASHER_FX, 0, 0) }; }
 kaj hashset_sadharon<K>() -> HashSet<K> { ferot HashSet { st: hb_table_new(1, HASHER_FX, 0, 0) }; }
 কাজ হ্যাশসেট_সাধারণ<K>() -> HashSet<K> { ফেরত HashSet { st: hb_table_new(1, HASHER_FX, 0, 0) }; }
-kaj hashset_from_iter<K>(it: HashSetIter<K>) -> HashSet<K> {
-  dhoro bodlano set: HashSet<K> = HashSet { st: hb_table_new(1, HASHER_FX, 0, 0) };
-  dhoro n: songkhya = set.extend_iter(it);
-  ferot set;
-}
 kaj hashset_with_capacity<K>(capacity: songkhya) -> HashSet<K> {
   ferot HashSet { st: hb_table_new(1, HASHER_FX, 0, capacity) };
 }
