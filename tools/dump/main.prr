@@ -475,8 +475,8 @@ kaj int_seq_step2(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: so
       dhoro j: songkhya = chhapao_line("");
     } nahole jodi kind < 55 {
       dhoro bodlano e1: Entry<songkhya, songkhya> = map.entry(key);
-      dhoro bodlano e2: Entry<songkhya, songkhya> = e1.and_modify(|v: songkhya| -> songkhya { ferot v + 1; });
-      dhoro v: songkhya = e2.or_insert(val);
+      dhoro am2: bul = e1.and_modify(|v: songkhya| -> songkhya { ferot v + 1; });
+      dhoro v: songkhya = e1.or_insert(val);
       dhoro ef: songkhya = e1.free();
       dhoro a: songkhya = chhapao("ent ");
       dhoro b: songkhya = print_num(key);

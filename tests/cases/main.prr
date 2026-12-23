@@ -533,11 +533,11 @@ kaj mul() -> songkhya {
   dhoro bodlano e7: Entry<songkhya, songkhya> = s2.entry(6);
   total = total + 1; pass = pass + eq_num("or_insert_default existing", e7.or_insert_default(), 0);
   dhoro bodlano e8: Entry<songkhya, songkhya> = s2.entry(5);
-  dhoro bodlano e8b: Entry<songkhya, songkhya> = e8.and_modify(|v: songkhya| -> songkhya { ferot v + 1; });
-  total = total + 1; pass = pass + eq_num("and_modify+or_insert chain", e8b.or_insert(0), 51);
+  dhoro am8: bul = e8.and_modify(|v: songkhya| -> songkhya { ferot v + 1; });
+  total = total + 1; pass = pass + eq_num("and_modify+or_insert chain", e8.or_insert(0), 51);
   dhoro bodlano e9: Entry<songkhya, songkhya> = s2.entry(77);
-  dhoro bodlano e9b: Entry<songkhya, songkhya> = e9.and_modify(|v: songkhya| -> songkhya { ferot v + 1; });
-  total = total + 1; pass = pass + eq_num("and_modify vacant+or_insert", e9b.or_insert(7), 7);
+  dhoro am9: bul = e9.and_modify(|v: songkhya| -> songkhya { ferot v + 1; });
+  total = total + 1; pass = pass + eq_num("and_modify vacant+or_insert", e9.or_insert(7), 7);
   dhoro bodlano ev: songkhya = 0;
   total = total + 1; pass = pass + eq_bool("entry get_mut", e8.get_mut(&bodlano ev), sotto);
   total = total + 1; pass = pass + eq_num("entry get_mut val", ev, 51);
