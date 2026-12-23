@@ -802,7 +802,7 @@ kaj hashmap_entry_state_lean(map: &HashMap<songkhya, songkhya>, key: songkhya, v
   ferot sotto;
 }
 kaj hashmap_iter_next_lean(map: &HashMap<songkhya, songkhya>, cursor: &bodlano songkhya, key_out: &bodlano songkhya, val_out: &bodlano songkhya) -> bul {
-  dhoro idx: songkhya = hb_next_occupied(map.st, cursor);
+  dhoro idx: songkhya = hb_next_occupied(map.st, *cursor);
   jodi idx < 0 { ferot mittha; }
   cursor = idx + 1;
   key_out = hb_w(hb_w(map.st, 1), idx);
@@ -825,7 +825,7 @@ kaj strhashmap_entry_state_lean(map: &StrHashMap, key: &lekha, val_out: &bodlano
 }
 kaj strhashmap_iter_next_lean(map: &StrHashMap, cursor: &bodlano songkhya, key_out: &bodlano nijlekha, val_out: &bodlano songkhya) -> bul {
   dhoro st: songkhya = hb_strmap_st(map);
-  dhoro idx: songkhya = hb_next_occupied(st, cursor);
+  dhoro idx: songkhya = hb_next_occupied(st, *cursor);
   jodi idx < 0 { ferot mittha; }
   cursor = idx + 1;
   dhoro kp: songkhya = hb_w(hb_w(st, 1), idx * 2);
