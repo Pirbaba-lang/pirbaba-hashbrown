@@ -1458,7 +1458,7 @@ bastobayon<K, V> Entry<K, V> {
   kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
   কাজ নাহলে_ঢোকাও(&বদলানো আমি, default_val: V) -> V { ফেরত আমি.or_insert(default_val); }
   কাজ নাহলে_বানিয়ে_ঢোকাও(&বদলানো আমি, f: kaj() -> V) -> V { ফেরত আমি.or_insert_with(f); }
-  কাজ নাহলে_চাবি_বানিয়ে(&বদলানো আমি, f: kaj(K) -> V) -> V { ফেরত আমি.or_insert_with_key(f); }
+  কাজ নাহলে_চাবি_বানিয়ে(&বদলানো আমি, f: kaj(songkhya) -> V) -> V { ফেরত আমি.or_insert_with_key(f); }
   কাজ নাহলে_সাধারণ(&বদলানো আমি) -> V { ফেরত আমি.or_insert_default(); }
   কাজ আর_বদলাও(&বদলানো আমি, f: kaj(V) -> V) -> Entry { ফেরত আমি.and_modify(f); }
   কাজ বদলানো_পাও(&বদলানো আমি, man_out: &bodlano V) -> bul { ফেরত আমি.get_mut(man_out); }
