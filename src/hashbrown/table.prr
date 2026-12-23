@@ -530,10 +530,12 @@ kaj hashtable_get_disjoint_mut2(table: &bodlano HashTable, hash1: songkhya, hash
   dhoro bodlano hb_e14: songkhya = 0;
   dhoro hb_z14: songkhya = hb_code_env_bul2(eq, &bodlano hb_c14, &bodlano hb_e14);
   dhoro mask: songkhya = hb_table_disjoint2(table.st, hash1, hash2, hb_c14, hb_e14, 0, cell);
-  idx1 = hb_w(cell, 0);
-  idx2 = hb_w(cell, 1);
-  jodi idx1 >= 0 { out1 = (hb_w(hb_w(table.st, 1), idx1)); }
-  jodi idx2 >= 0 { out2 = (hb_w(hb_w(table.st, 1), idx2)); }
+  dhoro i1: songkhya = hb_w(cell, 0);
+  dhoro i2: songkhya = hb_w(cell, 1);
+  idx1 = i1;
+  idx2 = i2;
+  jodi i1 >= 0 { out1 = hb_w(hb_w(table.st, 1), i1); }
+  jodi i2 >= 0 { out2 = hb_w(hb_w(table.st, 1), i2); }
   dhoro f: songkhya = mukto(cell);
   ferot mask;
 }
@@ -546,10 +548,12 @@ kaj hashtable_get_disjoint_unchecked_mut2(table: &bodlano HashTable, hash1: song
   dhoro bodlano hb_e15: songkhya = 0;
   dhoro hb_z15: songkhya = hb_code_env_bul2(eq, &bodlano hb_c15, &bodlano hb_e15);
   dhoro mask: songkhya = hb_table_disjoint2(table.st, hash1, hash2, hb_c15, hb_e15, 1, cell);
-  idx1 = hb_w(cell, 0);
-  idx2 = hb_w(cell, 1);
-  jodi idx1 >= 0 { out1 = (hb_w(hb_w(table.st, 1), idx1)); }
-  jodi idx2 >= 0 { out2 = (hb_w(hb_w(table.st, 1), idx2)); }
+  dhoro i1: songkhya = hb_w(cell, 0);
+  dhoro i2: songkhya = hb_w(cell, 1);
+  idx1 = i1;
+  idx2 = i2;
+  jodi i1 >= 0 { out1 = hb_w(hb_w(table.st, 1), i1); }
+  jodi i2 >= 0 { out2 = hb_w(hb_w(table.st, 1), i2); }
   dhoro f: songkhya = mukto(cell);
   ferot mask;
 }
@@ -1135,10 +1139,12 @@ bastobayon StrHashTable {
     dhoro bodlano hb_e29: songkhya = 0;
     dhoro hb_z29: songkhya = hb_code_env_strbul(eq2, &bodlano hb_c29, &bodlano hb_e29);
     dhoro mask: songkhya = hb_table_disjoint2_str(ami.st, hash1, hash2, hb_c28, hb_e28, hb_c29, hb_e29, 0, cell);
-    idx1 = hb_w(cell, 0);
-    idx2 = hb_w(cell, 1);
-    jodi idx1 >= 0 { dhoro n1: songkhya = hb_str_copy_out(ami.st, idx1, out1); }
-    jodi idx2 >= 0 { dhoro n2: songkhya = hb_str_copy_out(ami.st, idx2, out2); }
+    dhoro i1: songkhya = hb_w(cell, 0);
+    dhoro i2: songkhya = hb_w(cell, 1);
+    idx1 = i1;
+    idx2 = i2;
+    jodi i1 >= 0 { dhoro n1: songkhya = hb_str_copy_out(ami.st, i1, out1); }
+    jodi i2 >= 0 { dhoro n2: songkhya = hb_str_copy_out(ami.st, i2, out2); }
     dhoro f: songkhya = mukto(cell);
     ferot mask;
   }
@@ -1154,10 +1160,12 @@ bastobayon StrHashTable {
     dhoro bodlano hb_e31: songkhya = 0;
     dhoro hb_z31: songkhya = hb_code_env_strbul(eq2, &bodlano hb_c31, &bodlano hb_e31);
     dhoro mask: songkhya = hb_table_disjoint2_str(ami.st, hash1, hash2, hb_c30, hb_e30, hb_c31, hb_e31, 1, cell);
-    idx1 = hb_w(cell, 0);
-    idx2 = hb_w(cell, 1);
-    jodi idx1 >= 0 { dhoro n1: songkhya = hb_str_copy_out(ami.st, idx1, out1); }
-    jodi idx2 >= 0 { dhoro n2: songkhya = hb_str_copy_out(ami.st, idx2, out2); }
+    dhoro i1: songkhya = hb_w(cell, 0);
+    dhoro i2: songkhya = hb_w(cell, 1);
+    idx1 = i1;
+    idx2 = i2;
+    jodi i1 >= 0 { dhoro n1: songkhya = hb_str_copy_out(ami.st, i1, out1); }
+    jodi i2 >= 0 { dhoro n2: songkhya = hb_str_copy_out(ami.st, i2, out2); }
     dhoro f: songkhya = mukto(cell);
     ferot mask;
   }
