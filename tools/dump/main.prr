@@ -1451,10 +1451,12 @@ kaj custom_char_seq_step3(letter: &lekha, seed: osongkhya64, ops: songkhya, keys
       dhoro cs: songkhya = int_checksum(&map, &bodlano ksum, &bodlano vsum, &bodlano count);
       dhoro bodlano cit: HashMapIter<akkhor, songkhya> = chars.iter();
       dhoro bodlano csum: songkhya = 0;
-      dhoro bodlano ck: akkhor = 'a';
-      dhoro bodlano cv: songkhya = 0;
-      jotokkhon cit.next_pair(&bodlano ck, &bodlano cv) {
-        csum = csum + akkhor_code(ck);
+      dhoro bodlano cdone: songkhya = 0;
+      jotokkhon cdone == 0 {
+        milao cit.next_key() {
+          kichu(ck) => { csum = csum + akkhor_code(ck); }
+          nei => { cdone = 1; }
+        }
       }
       dhoro cf: songkhya = cit.free();
       dhoro p1: songkhya = chhapao("iter len=");
@@ -1477,10 +1479,12 @@ kaj custom_char_seq_step3(letter: &lekha, seed: osongkhya64, ops: songkhya, keys
   dhoro cs: songkhya = int_checksum(&map, &bodlano ksum, &bodlano vsum, &bodlano count);
   dhoro bodlano cit: HashMapIter<akkhor, songkhya> = chars.iter();
   dhoro bodlano csum: songkhya = 0;
-  dhoro bodlano ck: akkhor = 'a';
-  dhoro bodlano cv: songkhya = 0;
-  jotokkhon cit.next_pair(&bodlano ck, &bodlano cv) {
-    csum = csum + akkhor_code(ck);
+  dhoro bodlano cdone: songkhya = 0;
+  jotokkhon cdone == 0 {
+    milao cit.next_key() {
+      kichu(ck) => { csum = csum + akkhor_code(ck); }
+      nei => { cdone = 1; }
+    }
   }
   dhoro cf: songkhya = cit.free();
   dhoro p1: songkhya = chhapao("end ");

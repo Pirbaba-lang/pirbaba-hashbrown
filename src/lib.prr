@@ -138,7 +138,7 @@ kathamo SetEntry<K> { st: songkhya }
 kathamo OccupiedError<K, V> { st: songkhya }
 kathamo StrSetAlgebra { st: songkhya }
 kathamo StrSetEntry { gopon st: songkhya }
-kathamo StrOccupiedError { gopon st: songkhya }
+kathamo StrOccupiedError { st: songkhya }
 kathamo HashBuilder { gopon st: songkhya }
 gun BuildHasher {
   kaj hash_word(&ami, x: songkhya) -> songkhya;
