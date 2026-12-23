@@ -244,13 +244,13 @@ bastobayon StrHashMap {
   kaj get_disjoint_mut2(&bodlano ami, k1: &lekha, k2: &lekha, out1: &bodlano songkhya, out2: &bodlano songkhya, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya {
     dhoro cell: songkhya = hb_buf(2);
     jodi cell == 0 { ferot 0; }
-    dhoro mask: songkhya = hb_disjoint2_str(ami.st, hb_lekha_ptr(k1), k1.doirgho(), hb_lekha_ptr(k2), k2.doirgho(), 0, cell);
+    dhoro mask: songkhya = hb_disjoint2_str(hb_strmap_st(ami), hb_lekha_ptr(k1), k1.doirgho(), hb_lekha_ptr(k2), k2.doirgho(), 0, cell);
     dhoro i1: songkhya = hb_w(cell, 0);
     dhoro i2: songkhya = hb_w(cell, 1);
     idx1 = i1;
     idx2 = i2;
-    jodi i1 >= 0 { out1 = hb_w(hb_w(ami.st, 2), i1); }
-    jodi i2 >= 0 { out2 = hb_w(hb_w(ami.st, 2), i2); }
+    jodi i1 >= 0 { out1 = hb_w(hb_w(hb_strmap_st(ami), 2), i1); }
+    jodi i2 >= 0 { out2 = hb_w(hb_w(hb_strmap_st(ami), 2), i2); }
     dhoro f: songkhya = mukto(cell);
     ferot mask;
   }
@@ -260,13 +260,13 @@ bastobayon StrHashMap {
   kaj get_disjoint_unchecked_mut2(&bodlano ami, k1: &lekha, k2: &lekha, out1: &bodlano songkhya, out2: &bodlano songkhya, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya {
     dhoro cell: songkhya = hb_buf(2);
     jodi cell == 0 { ferot 0; }
-    dhoro mask: songkhya = hb_disjoint2_str(ami.st, hb_lekha_ptr(k1), k1.doirgho(), hb_lekha_ptr(k2), k2.doirgho(), 1, cell);
+    dhoro mask: songkhya = hb_disjoint2_str(hb_strmap_st(ami), hb_lekha_ptr(k1), k1.doirgho(), hb_lekha_ptr(k2), k2.doirgho(), 1, cell);
     dhoro i1: songkhya = hb_w(cell, 0);
     dhoro i2: songkhya = hb_w(cell, 1);
     idx1 = i1;
     idx2 = i2;
-    jodi i1 >= 0 { out1 = hb_w(hb_w(ami.st, 2), i1); }
-    jodi i2 >= 0 { out2 = hb_w(hb_w(ami.st, 2), i2); }
+    jodi i1 >= 0 { out1 = hb_w(hb_w(hb_strmap_st(ami), 2), i1); }
+    jodi i2 >= 0 { out2 = hb_w(hb_w(hb_strmap_st(ami), 2), i2); }
     dhoro f: songkhya = mukto(cell);
     ferot mask;
   }
@@ -274,19 +274,19 @@ bastobayon StrHashMap {
     ferot ami.get_disjoint_unchecked_mut2(k1, k2, out1, out2, idx1, idx2);
   }
   kaj disjoint_set2(&bodlano ami, idx1: songkhya, v1: songkhya, idx2: songkhya, v2: songkhya) -> songkhya {
-    ferot hb_disjoint_set2(ami.st, idx1, v1, idx2, v2);
+    ferot hb_disjoint_set2(hb_strmap_st(ami), idx1, v1, idx2, v2);
   }
   kaj clone_from(&bodlano ami, src: &StrHashMap) -> bul {
-    ferot hb_clone_from_table(ami.st, src.st);
+    ferot hb_clone_from_table(hb_strmap_st(ami), hb_strmap_st(src));
   }
   kaj from_pairs2(k1: &lekha, v1: songkhya, k2: &lekha, v2: songkhya) -> StrHashMap {
-    dhoro bodlano map: StrHashMap = StrHashMap { st: hb_table_new(2, HASHER_FX, hb_random_seed(), 2) };
+    dhoro bodlano map: StrHashMap = hb_strmap_wrap(hb_table_new(2, HASHER_FX, hb_random_seed(), 2));
     dhoro o1: bikolpo<songkhya> = map.insert(k1, v1);
     dhoro o2: bikolpo<songkhya> = map.insert(k2, v2);
     ferot map;
   }
   kaj from_pairs3(k1: &lekha, v1: songkhya, k2: &lekha, v2: songkhya, k3: &lekha, v3: songkhya) -> StrHashMap {
-    dhoro bodlano map: StrHashMap = StrHashMap { st: hb_table_new(2, HASHER_FX, hb_random_seed(), 3) };
+    dhoro bodlano map: StrHashMap = hb_strmap_wrap(hb_table_new(2, HASHER_FX, hb_random_seed(), 3));
     dhoro o1: bikolpo<songkhya> = map.insert(k1, v1);
     dhoro o2: bikolpo<songkhya> = map.insert(k2, v2);
     dhoro o3: bikolpo<songkhya> = map.insert(k3, v3);
@@ -307,16 +307,16 @@ bastobayon StrHashMap {
 }
 bastobayon StrHashSet {
   kaj clone_from(&bodlano ami, src: &StrHashSet) -> bul {
-    ferot hb_clone_from_table(ami.st, src.st);
+    ferot hb_clone_from_table(hb_strset_st(ami), hb_strset_st(src));
   }
   kaj from_values2(v1: &lekha, v2: &lekha) -> StrHashSet {
-    dhoro bodlano set: StrHashSet = StrHashSet { st: hb_table_new(3, HASHER_FX, hb_random_seed(), 2) };
+    dhoro bodlano set: StrHashSet = hb_strset_wrap(hb_table_new(3, HASHER_FX, hb_random_seed(), 2));
     dhoro o1: bul = set.insert(v1);
     dhoro o2: bul = set.insert(v2);
     ferot set;
   }
   kaj from_values3(v1: &lekha, v2: &lekha, v3: &lekha) -> StrHashSet {
-    dhoro bodlano set: StrHashSet = StrHashSet { st: hb_table_new(3, HASHER_FX, hb_random_seed(), 3) };
+    dhoro bodlano set: StrHashSet = hb_strset_wrap(hb_table_new(3, HASHER_FX, hb_random_seed(), 3));
     dhoro o1: bul = set.insert(v1);
     dhoro o2: bul = set.insert(v2);
     dhoro o3: bul = set.insert(v3);
@@ -331,7 +331,7 @@ bastobayon StrHashSet {
 }
 bastobayon StrHashTable {
   kaj clone_from(&bodlano ami, src: &StrHashTable) -> bul {
-    ferot hb_clone_from_table(ami.st, src.st);
+    ferot hb_clone_from_table(hb_strtable_st(ami), hb_strtable_st(src));
   }
   kaj klon_theke(&bodlano ami, src: &StrHashTable) -> bul { ferot ami.clone_from(src); }
   কাজ ক্লোন_থেকে(&বদলানো আমি, src: &StrHashTable) -> bul { ফেরত আমি.clone_from(src); }

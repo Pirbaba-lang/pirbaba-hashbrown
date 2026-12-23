@@ -3822,3 +3822,9 @@ bastobayon StrOccupiedError {
   কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
 }
 
+// Internal handle accessors for surface.prr (gopon st is
+// defining-file only; HB2-adjacent). Not public API.
+kaj hb_strmap_st(map: &StrHashMap) -> songkhya { ferot map.st; }
+kaj hb_strset_st(set: &StrHashSet) -> songkhya { ferot set.st; }
+kaj hb_strmap_wrap(st: songkhya) -> StrHashMap { ferot StrHashMap { st: st }; }
+kaj hb_strset_wrap(st: songkhya) -> StrHashSet { ferot StrHashSet { st: st }; }

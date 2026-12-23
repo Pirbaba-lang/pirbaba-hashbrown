@@ -1592,3 +1592,6 @@ bastobayon StrTableExtractIf {
     ferot r;
   }
 }
+// Internal handle accessor for surface.prr (gopon st is
+// defining-file only). Not public API.
+kaj hb_strtable_st(table: &StrHashTable) -> songkhya { ferot table.st; }
