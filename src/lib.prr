@@ -1383,8 +1383,8 @@ bastobayon<K, V> Entry<K, V> {
     ferot sotto;
   }
   kaj insert_entry(&bodlano ami, val: V) -> bikolpo<V> {
-    dhoro old: bikolpo<V> = ami.insert(val);
-    ferot old;
+    dhoro purano: bikolpo<V> = ami.insert(val);
+    ferot purano;
   }
   kaj remove_entry(&bodlano ami, key_out: &bodlano K, val_out: &bodlano V) -> bul {
     dhoro st: songkhya = hb_w(ami.st, 0);
