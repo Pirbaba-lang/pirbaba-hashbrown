@@ -77,7 +77,7 @@ surface on all four types where it applies:
   `get_key_value` / `remove_entry` (out-params), `try_insert`
   (`folafol<V, V>`), `insert_entry`.
 - Entry completion: `or_insert_with`, `or_insert_with_key`,
-  `or_insert_default`, `and_modify` (chainable), entry `get_mut`,
+  `or_insert_default`, `modify_entry` (bul; StrEntry chainable), entry `get_mut`,
   `insert_entry`, `remove_entry`, `replace_key`.
 - `drain` / `retain` / `extract_if` (lazy iterators; drain `free()`
   removes the rest, extract_if `free()` keeps unvisited entries).
@@ -87,19 +87,20 @@ surface on all four types where it applies:
 - `shrink_to`, `try_reserve` returning `folafol<bul, TryReserveError>`
   (CapacityOverflow vs AllocError), `allocation_size`.
 - Trait-surface equivalents as named methods: `clone`, `eq`,
-  `debug_format`, `default`, `extend` / `extend_iter`, `from_iter`
-  free functions.
+  `debug_format`, `default_empty`, `extend` (no
+  extend_iter/from_iter, HB8).
 - Set `get` / `replace` / `take` / `get_or_insert(_with)`.
 - Trilingual aliases for every new public item, plus Step 1 alias
   gaps closed (Bangla iteration/reserve/free aliases).
 
-Alias counts (measured in src/lib.prr, Step 2): **242 English / 204
-Banglish / 204 Bangla** impl methods (650 total; Step 1: 108/60/34,
-202 total); public free functions 50 total (Step 1: 26 by the same
-count, excluding `hb_*` internals), 16 of them Bangla (Step 1: 8);
-hasher-kind constants 3 / 3 / 3. English still leads because
-constructors, `buckets`/`hasher_kind`, and iterator `next_*` primaries
-have no Banglish/Bangla twins for every type; overall coverage is
+Alias counts (measured in src/lib.prr, Step 2): **238 English /
+102 Banglish / 101 Bangla** impl methods (441 total; Step 1:
+108/60/34, 202 total); public free functions 38 total (Step 1:
+26 by the same count, excluding `hb_*` internals), 12 of them
+Bangla (Step 1: 8); hasher-kind constants 3 / 3 / 3. Generic
+types are English-only because the 129th generic impl method
+is a bare syntax error on Pirbaba 0.13.1 (HB7); trilingual
+aliases live on the concrete Str* types. Overall coverage is
 partial 1:1:1, not complete.
 
 ## Deviations and semantic differences (read before trusting parity)
@@ -163,7 +164,7 @@ partial 1:1:1, not complete.
    unchanged. Negative `additional` is treated as 0 (upstream takes
    `usize`).
 10. **Trait surface as named methods.** Step 2 implements
-    `clone`/`eq`/`debug_format`/`default`/`extend`/`from_iter`/`at`
+    `clone`/`eq`/`debug_format`/`default_empty`/`extend`/`at`
     equivalents, but Pirbaba std has no `Clone`/`Eq`/`Debug`/`Default`/
     `Index`/`FromIterator`/`Extend`/`IntoIterator` traits to implement,
     and the std `Iterator` trait's `Item = (K, V)` is blocked by the
@@ -222,7 +223,7 @@ partial 1:1:1, not complete.
  || HashMap | `entry` → `Entry` (occupied/vacant) | PARTIAL | Step 2: full everyday entry completion on one unified Entry type; no Occupied/Vacant enum split. 
  || HashMap | `Entry::or_insert` | DONE | |
 | HashMap | `Entry::or_insert_with` / `or_insert_with_key` / `or_insert_default` / `or_insert_entry` | PARTIAL | Step 2: first three done; `or_insert_entry` is `Entry::insert_entry` returning the old value, not an occupied entry. |
- || HashMap | `Entry::and_modify` / `and_replace_entry_with` | PARTIAL | Step 2: `and_modify(kaj(V) -> V)` done, chainable; `and_replace_entry_with` missing. 
+ || HashMap | `Entry::and_modify` / `and_replace_entry_with` | PARTIAL | Step 2: `modify_entry(kaj(songkhya) -> songkhya) -> bul` done (Entry return with closure param is a syntax error, HB8); StrEntry chainable; `and_replace_entry_with` missing. 
  || HashMap | `Entry::key` / `into_map`; `OccupiedEntry` full set (`get`, `get_mut`, `into_mut`, `into_entry`, `insert`, `remove`, `remove_entry`, `replace_key`, `replace_key_unchecked`, `replace_entry_with`, `into_map`, `key`) | PARTIAL | Step 2: key/get/get_mut/insert/remove/remove_entry/replace_key on the unified Entry; no separate OccupiedEntry type, no into_mut/into_entry/into_map/replace_entry_with. 
  || HashMap | `VacantEntry::insert` / `insert_entry` / `into_key` / `key` / `into_map` | PARTIAL | Step 2: insert/insert_entry/key on the unified Entry; no into_key/into_map. 
  || HashMap | `entry_ref` → `EntryRef` / `VacantEntryRef` (+ their methods) | MISSING | Borrowed-key entry. Step 3+. |
@@ -252,8 +253,8 @@ partial 1:1:1, not complete.
  || HashMap | `Default` | DONE | Step 2: assoc default_empty() + free hashmap_default forms; no Default trait in Pirbaba std. 
  || HashMap | `Index<&Q>` (`map[&key]`, panicking) | PARTIAL | Step 2: at(key) -> bikolpo<V>; no Index trait/operator overloading in Pirbaba, no panic form. 
  || HashMap | `From<[(K, V); N]>` | MISSING | Step 2/3. |
-| HashMap | `FromIterator<(K, V)>` | PARTIAL | Step 2: hashmap_from_iter over HashMapIter; no FromIterator trait. |
- || HashMap | `Extend<(K, V)>` / `Extend<(&K, &V)>` / `Extend<&(K, V)>` | PARTIAL | Step 2: extend(other map) + extend_iter(iterator). 
+| HashMap | `FromIterator<(K, V)>` | PARTIAL | Step 2: no from_iter (iterator by-value param type mismatch, HB8); clone+extend cover it. |
+ || HashMap | `Extend<(K, V)>` / `Extend<(&K, &V)>` / `Extend<&(K, V)>` | PARTIAL | Step 2: extend(other map) only (HB8). 
  || HashMap | `IntoIterator` for `&HashMap` / `&mut HashMap` / `HashMap` | PARTIAL | Step 2: iter/iter_mut/into_iter named methods; no for-loop protocol. 
  |
 ### `HashSet` (`set.rs`, re-exported as `hashbrown::HashSet` and `hash_set::*`)
@@ -301,8 +302,8 @@ partial 1:1:1, not complete.
  || HashSet | `Debug` | PARTIAL | Step 2: debug_format into nijlekha, bucket order. 
  || HashSet | `Default` | DONE | Step 2: assoc default_empty() + free hashset_default forms. 
  || HashSet | `From<HashMap<T, (), S, A>>` | MISSING | Step 3+. |
-| HashSet | `From<[T; N]>` / `FromIterator<T>` | PARTIAL | Step 2: hashset_from_iter over HashSetIter; array form missing. |
- || HashSet | `Extend<T>` / `Extend<&T>` | PARTIAL | Step 2: extend(other set) + extend_iter(iterator). 
+| HashSet | `From<[T; N]>` / `FromIterator<T>` | PARTIAL | Step 2: no from_iter (HB8); array form missing. |
+ || HashSet | `Extend<T>` / `Extend<&T>` | PARTIAL | Step 2: extend(other set) only (HB8). 
  || HashSet | `BitOrAssign` / `BitAndAssign` / `BitXorAssign` / `SubAssign` (`\|=`, `&=`, `^=`, `-=`) | MISSING | In-place set algebra. Step 3. |
 | HashSet | `IntoIterator` for `&HashSet` / `HashSet` | PARTIAL | Step 2: iter/into_iter named methods; no for-loop protocol. |
  |

@@ -18,7 +18,7 @@ growth + rehash, tombstone deletion with same-size cleanup
 rehash, 7/8 load factor, `reserve`/`with_capacity`.
 `HashMap<K, V>` / `HashSet<K>` generic over scalar
 (word-sized) K/V, `StrHashMap` / `StrHashSet` for string
-keys, entry API with completion (or_insert_with/and_modify/
+keys, entry API with completion (or_insert_with/modify_entry/
 or_insert_default), drain/retain/extract_if, clone/eq/debug_format,
 try_reserve with TryReserveError, iteration (order
 unspecified), FxHash-style default hasher with kind+seed
@@ -32,11 +32,13 @@ for the API reference.
 Step 1 verdict (CI run 51142181458, commit 5c9fbcc):
 cases 112/112, run_tests 10/10, differential 18,011/18,011
 exact (5 sequences, 18,000 ops), parity 25/21/108 of 154.
-Step 2 verdict: pending CI on the Step 2 commit (this
-paragraph is updated with the run id once green — never
-claimed before). Step 2 targets: cases 299, run_tests 11,
-differential 8 sequences / 27,000 ops, parity 42 DONE /
-48 PARTIAL / 64 MISSING of 154. Problems HB1-HB6 in
+Step 2 verdict (CI run 51236259148, commit 6acb483, all
+three jobs green on Pirbaba 0.13.1): cases **299/299**,
+run_tests **11/11**, differential **27,017/27,017 lines
+exact, mismatched 0, allowlisted 0** (8 sequences,
+27,000 ops), clean-HOME consumer proof exact. Library
+2,645 lines; parity 42 DONE / 48 PARTIAL / 64 MISSING
+of 154. Problems HB1-HB8 in
 docs/PIRBABA_PROBLEMS.md.
 
 Verification is CI-only (GitHub Actions): in-binary counted
@@ -89,13 +91,14 @@ itself imports only `alloc` + `string`.
 ## Trilingual API (1:1:1 law, measured)
 
 Type names stay English (clap CL1). Method counts in
-`src/lib.prr`, Step 2: **242 English, 204 Banglish, 204
-Bangla** impl methods (650 total; Step 1: 108/60/34), plus
-50 public free functions (16 Bangla) and hasher-kind
-constants 3/3/3. Every Step 2 public method has Banglish +
-Bangla aliases and Step 1 alias gaps were closed where
-cheap; English still leads on constructors/iterator
-primaries — partial 1:1:1, counted honestly.
+`src/lib.prr`, Step 2: **238 English, 102 Banglish, 101
+Bangla** impl methods (441 total; Step 1: 108/60/34),
+plus 38 public free functions (12 Bangla) and hasher-kind
+constants 3/3/3. Generic types are English-only: the
+129th generic impl method is a bare syntax error on
+0.13.1 (HB7), so trilingual aliases live on the concrete
+Str* types and free functions — partial 1:1:1, counted
+honestly.
 
 ```pirbaba
 dhoro o1: bikolpo<songkhya> = map.dhokao(1, 10);   // Banglish

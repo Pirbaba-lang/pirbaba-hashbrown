@@ -23,16 +23,23 @@
   (deep), eq (content), debug_format, default, extend /
   extend_iter, from_iter free functions; iterator exact
   len/size_hint/is_empty.
-- Trilingual aliases for every new public item + Step 1
-  gaps closed: 242 English / 204 Banglish / 204 Bangla
-  impl methods (was 108/60/34), 50 public free functions.
+- Trilingual aliases on concrete Str* types; generic
+  types English-only (129th generic impl method is a
+  syntax error, HB7): 238 English / 102 Banglish / 101
+  Bangla impl methods (was 108/60/34), 38 free functions.
 - Cases 112 → 299, run_tests 10 → 11, differential
   5 sequences/18,000 ops → 8 sequences/27,000 ops
   (allowlist 0), parity 25/21/108 → 42/48/64 of 154.
 - Problems HB4 (generic tuple), HB5 (no &mut into
-  buffer), HB6 (inline &lekha closure) logged.
+  buffer), HB6 (inline &lekha closure), HB7 (generic
+  method cap), HB8 (iterator by-value param) logged.
+- No extend_iter/from_iter (HB8); modify_entry returns
+  bul on generic Entry (StrEntry chainable); maker and
+  predicate closures are word-typed.
 - No registry publish/signing in Step 2 (later gate).
-- Verdict: pending CI (updated once green).
+- Verdict: CI run 51236259148 green (commit 6acb483,
+  Pirbaba 0.13.1): cases 299/299, run_tests 11/11,
+  differential 27,017/27,017 exact, allowlisted 0.
 
 ## 0.1.0 — Step 1: core table, maps, sets, entry, differential (2026-12-23)
 

@@ -127,18 +127,19 @@ Shapes forced by HB4 (no generic `(K, V)` tuple) and HB5
 (no `&mut V` into the table) are marked.
 
 - `get_mut(key, &bodlano V) -> bul` — copy-out (HB5);
-  `update(key, kaj(V) -> V) -> bul` mutates in place.
+  `update(key, kaj(songkhya) -> songkhya) -> bul` mutates in place.
 - `at(key) -> bikolpo<V>` — Index equivalent, no panic form.
 - `get_key_value(key, &bodlano K, &bodlano V) -> bul`,
   `remove_entry(key, &bodlano K, &bodlano V) -> bul` (HB4).
 - `try_insert(key, val) -> folafol<V, V>` — `thik(inserted)`
   or `bhul(existing)`; no OccupiedError type.
 - `insert_entry(key, val) -> Entry` (after insert/replace).
-- Entry completion: `or_insert_with(kaj() -> V)`,
-  `or_insert_with_key(kaj(K) -> V)`, `or_insert_default()` (word
-  0), `and_modify(kaj(V) -> V) -> Entry` (chainable; the
-  returned handle aliases the same entry — free one),
-  entry `get_mut(&bodlano V)`, `insert_entry(val) ->
+- Entry completion: `or_insert_with(kaj(songkhya) -> V)`
+  (maker gets a dummy 0, HB8), `or_insert_with_key`
+  (key word), `or_insert_default()` (word 0),
+  `modify_entry(kaj(songkhya) -> songkhya) -> bul`
+  (StrEntry returns the chainable handle), entry
+  `get_value_mut(&bodlano V)`, `insert_entry(val) ->
   bikolpo<V>`, `remove_entry(out, out)`, `replace_key(new)
   -> bikolpo<K>`.
 - `drain() -> Drain` — lazy; `next_pair(&bodlano K,
@@ -146,9 +147,9 @@ Shapes forced by HB4 (no generic `(K, V)` tuple) and HB5
   every remaining entry and returns the count removed
   (upstream Drain drop). Forgetting both exhaust and
   free leaks the drain state and leaves entries in place.
-- `retain(kaj(K, V) -> bul) -> songkhya` — removed count;
+- `retain(kaj(songkhya, songkhya) -> bul) -> songkhya` — removed count;
   predicate receives copies, cannot mutate values (HB5).
-- `extract_if(kaj(K, V) -> bul) -> ExtractIf` — lazy
+- `extract_if(kaj(songkhya, songkhya) -> bul) -> ExtractIf` — lazy
   `next_pair`; `free()` releases state only, unvisited
   entries stay (upstream drop).
 - `values_mut()` / `iter_mut()` — iterator with
@@ -175,10 +176,9 @@ Shapes forced by HB4 (no generic `(K, V)` tuple) and HB5
   appends `{k: v, ...}` / `{k, ...}` in bucket order
   (bool prints as word, string keys quoted raw).
 - `default_empty()` associated + `hashmap_default()`-style free
-  forms; `extend(other) -> songkhya` and
-  `extend_iter(&bodlano Iter) -> songkhya` (count
-  inserted/processed); `hashmap_from_iter(&bodlano Iter)`
-  free constructors (same pattern for set/Str types).
+  forms; `extend(other) -> songkhya` (count inserted).
+  No extend_iter/from_iter (iterator by-value parameter
+  type mismatch, HB8); use clone + extend.
 - HashSet: `get(val) -> bikolpo<K>`, `replace(val) ->
   bikolpo<K>` old, `take(val) -> bikolpo<K>`,
   `get_or_insert(val) -> K`, `get_or_insert_with(kaj() ->

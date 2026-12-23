@@ -199,3 +199,60 @@ cap (lib is far below).
   in API.md.
 - Agents: 3 triage (coercion at argument position, or a
   diagnostic hint).
+
+## HB7 — 129th generic impl method: bare syntax error (generic-method cap)
+
+- Repro (Pirbaba 0.13.1, Step 2 CI runs 51219651952 …
+  51227351480): a library with >128 methods across
+  generic impl blocks (`bastobayon<K, V> HashMap<K, V>`
+  etc.) fails with `EN: syntax error` at the closing
+  brace of the 129th generic impl method, whichever
+  method that happens to be. Moving/deleting methods
+  moves the error to the new 129th method; concrete
+  impl methods do not count. Step 1 had 101 generic
+  methods and compiled; Step 2 first cut had 221.
+- Expected: either no such cap, or a diagnostic naming
+  the limit (like the documented fn caps).
+- Actual: bare syntax error at a valid method's `}`.
+- Severity: high for trilingual generic libraries
+  (aliases on generic types are exactly what blows the
+  cap: EN+Banglish+Bangla on HashMap/HashSet/Entry/
+  iterators).
+- Workaround: generic types are English-only in
+  Step 2 (120 generic methods); Str* concrete types
+  keep full trilingual aliases. Alias counts dropped
+  from the first-cut 242/204/204 to 238 EN / 102
+  Banglish / 101 Bangla.
+- Agents: 3 triage (raise cap and/or name it).
+
+## HB8 — Iterator handle by-value parameter: type mismatch; method call on &bodlano param fails
+
+- Repro (Pirbaba 0.13.1, Step 2 CI 51227574681,
+  51236013118): `kaj extend_iter(&bodlano ami, it:
+  StrHashMapIter)` then calling it, or
+  `hashmap_from_iter::<K, V>(ext_it)`, gives
+  `EN: type mismatch` (expanded-code location
+  `lib.prr:61:53xx` in most builds). The earlier
+  `it: &bodlano StrHashMapIter` shape fails inside
+  with trait/impl/method error on `it.next_pair(...)`,
+  and copying the handle out of the reference
+  (`dhoro it2: StrHashMapIter = it;`) is a type
+  mismatch. Related shape limits hit in the same step:
+  maker closures `kaj() -> V` and generic closure
+  params `kaj(K) -> V` in method position desync the
+  parser / type-checker, so Step 2 closures are
+  word-typed (`kaj(songkhya) -> songkhya`, maker
+  receives a dummy 0, or_insert_with_key receives the
+  key word), and `Entry::and_modify` returning
+  `Entry<K, V>` is a syntax error, so it is
+  `modify_entry(...) -> bul` (StrEntry keeps the
+  chainable handle return).
+- Expected: handle structs pass by value like other
+  word-sized types; method calls on `&bodlano` struct
+  parameters work.
+- Actual: type mismatch / method error as above.
+- Severity: medium (extend_iter/FromIterator shape
+  inexpressible; extend(other) remains).
+- Workaround: no extend_iter/from_iter in Step 2;
+  `extend(other)` + `clone()` cover the cases.
+- Agents: 3 triage.
