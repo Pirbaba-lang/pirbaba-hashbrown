@@ -2173,8 +2173,8 @@ kaj raw_seq_step6(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: so
       dhoro bodlano occ: songkhya = 0;
       dhoro bodlano result: songkhya = 0 - 1;
       milao re.split() {
-        thik(o) => { occ = 1; result = o.insert(val); dhoro of: songkhya = o.free(); }
-        bhul(v) => { result = v.insert(key, val); dhoro vf: songkhya = v.free(); }
+        thik(o0) => { dhoro bodlano o: RawOccupiedEntryMut = o0; occ = 1; result = o.insert(val); dhoro of: songkhya = o.free(); }
+        bhul(v0) => { dhoro bodlano v: RawVacantEntryMut = v0; result = v.insert(key, val); dhoro vf: songkhya = v.free(); }
       }
       dhoro a: songkhya = chhapao("raw_split ");
       dhoro b: songkhya = print_num(key);
@@ -2327,8 +2327,8 @@ kaj str_raw_seq_step6(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace
       dhoro bodlano occ: songkhya = 0;
       dhoro bodlano result: songkhya = 0 - 1;
       milao re.split() {
-        thik(o) => { occ = 1; result = o.insert(val); dhoro of: songkhya = o.free(); }
-        bhul(v) => { result = v.insert(key, val); dhoro vf: songkhya = v.free(); }
+        thik(o0) => { dhoro bodlano o: StrRawOccupiedEntryMut = o0; occ = 1; result = o.insert(val); dhoro of: songkhya = o.free(); }
+        bhul(v0) => { dhoro bodlano v: StrRawVacantEntryMut = v0; result = v.insert(key, val); dhoro vf: songkhya = v.free(); }
       }
       dhoro a: songkhya = chhapao("str_raw_split ");
       dhoro b: songkhya = nijlekha_chhapao(&key_str);

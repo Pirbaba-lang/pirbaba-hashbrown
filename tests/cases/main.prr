@@ -821,7 +821,8 @@ kaj step6_cases(pass_out: &bodlano songkhya, total_out: &bodlano songkhya) -> so
   dhoro bodlano lim2: HbAllocator = HbAllocator::counting(0);
   dhoro bodlano lm2: HashMap<songkhya, songkhya> = hashmap_with_hasher_in(HASHER_FX, 5, &lim2);
   dhoro lo1: bikolpo<songkhya> = lm2.insert(1, 10);
-  dhoro lset: songkhya = lim2.set_limit(lim2.live_bytes());
+  dhoro live_now: songkhya = lim2.live_bytes();
+  dhoro lset: songkhya = lim2.set_limit(live_now);
   dhoro bodlano alloc_err: songkhya = 0;
   milao lm2.try_reserve(1000) {
     thik(v) => { alloc_err = 0; }
@@ -893,7 +894,8 @@ kaj step6_cases(pass_out: &bodlano songkhya, total_out: &bodlano songkhya) -> so
   dhoro bodlano re6: RawEntryMut = rb6.from_key(7);
   dhoro bodlano split_occ: songkhya = 0;
   milao re6.split() {
-    thik(occ) => {
+    thik(occ0) => {
+      dhoro bodlano occ: RawOccupiedEntryMut = occ0;
       split_occ = 1;
       total = total + 1; pass = pass + eq_num("raw occupied key", occ.key(), 7);
       total = total + 1; pass = pass + eq_num("raw occupied insert old", occ.insert(700), 78);
@@ -904,14 +906,15 @@ kaj step6_cases(pass_out: &bodlano songkhya, total_out: &bodlano songkhya) -> so
       total = total + 1; pass = pass + eq_num("raw occupied get_key_value", ov_out, 700);
       dhoro occf: songkhya = occ.free();
     }
-    bhul(vac) => { dhoro vacf: songkhya = vac.free(); }
+    bhul(vac0) => { dhoro bodlano vac: RawVacantEntryMut = vac0; dhoro vacf: songkhya = vac.free(); }
   }
   total = total + 1; pass = pass + eq_num("raw split occupied", split_occ, 1);
   dhoro bodlano rb7: RawEntryBuilderMut = hashmap_raw_entry_mut(&bodlano rm);
   dhoro bodlano re7: RawEntryMut = rb7.from_key(9);
   milao re7.split() {
-    thik(occ) => { dhoro occf: songkhya = occ.free(); }
-    bhul(vac) => {
+    thik(occ0) => { dhoro bodlano occ: RawOccupiedEntryMut = occ0; dhoro occf: songkhya = occ.free(); }
+    bhul(vac0) => {
+      dhoro bodlano vac: RawVacantEntryMut = vac0;
       total = total + 1; pass = pass + eq_num("raw vacant insert", vac.insert(9, 90), 90);
       dhoro vacf: songkhya = vac.free();
     }
@@ -919,8 +922,9 @@ kaj step6_cases(pass_out: &bodlano songkhya, total_out: &bodlano songkhya) -> so
   dhoro bodlano rb8: RawEntryBuilderMut = hashmap_raw_entry_mut(&bodlano rm);
   dhoro bodlano re8: RawEntryMut = rb8.from_key(10);
   milao re8.split() {
-    thik(occ) => { dhoro occf: songkhya = occ.free(); }
-    bhul(vac) => {
+    thik(occ0) => { dhoro bodlano occ: RawOccupiedEntryMut = occ0; dhoro occf: songkhya = occ.free(); }
+    bhul(vac0) => {
+      dhoro bodlano vac: RawVacantEntryMut = vac0;
       total = total + 1; pass = pass + eq_num("raw vacant nocheck insert", vac.insert_hashed_nocheck(hashbrown_hash_i64(42, 10), 10, 100), 100);
       dhoro vacf: songkhya = vac.free();
     }
@@ -928,8 +932,9 @@ kaj step6_cases(pass_out: &bodlano songkhya, total_out: &bodlano songkhya) -> so
   dhoro bodlano rb9: RawEntryBuilderMut = hashmap_raw_entry_mut(&bodlano rm);
   dhoro bodlano re9: RawEntryMut = rb9.from_key(11);
   milao re9.split() {
-    thik(occ) => { dhoro occf: songkhya = occ.free(); }
-    bhul(vac) => {
+    thik(occ0) => { dhoro bodlano occ: RawOccupiedEntryMut = occ0; dhoro occf: songkhya = occ.free(); }
+    bhul(vac0) => {
+      dhoro bodlano vac: RawVacantEntryMut = vac0;
       total = total + 1; pass = pass + eq_num("raw vacant insert_with_hasher", vac.insert_with_hasher(hashbrown_hash_i64(42, 11), 11, 110, |k: songkhya| -> songkhya { ferot hashbrown_hash_i64(42, k); }), 110);
       dhoro vacf: songkhya = vac.free();
     }
