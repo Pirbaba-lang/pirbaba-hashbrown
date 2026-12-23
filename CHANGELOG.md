@@ -43,15 +43,16 @@
   Parity 42/58/54 -> 42/76/36 of 154 (17 HashTable rows +
   engine raw-bucket row MISSING -> PARTIAL; allocator row
   stays MISSING).
-- Cases 426 -> 559 counted in source (executed count in
-  CI verdict), run_tests 12 -> 13, differential
+- Cases 426/426 -> 553/553 executed, run_tests 12 -> 13, differential
   11 sequences/34,000 ops -> 14 sequences/43,000 ops
   (L word HashTable, M string HashTable, N collision-hash
   growth; identical caller hash both sides, bucket
   indices not compared, iter_hash exact subset).
 - No registry publish/signing in Step 4 (later gate).
-- Verdict: pending CI (updated with run id + counts when
-  CI reports; unverified until then).
+- Verdict: CI run 51276028372 green (3 jobs) on commit
+  c0a02e3, Pirbaba 0.13.1 (still latest release; no
+  re-pin, no HB workaround dropped). Differential
+  43,029/43,029 lines exact, mismatched 0, allowlisted 0.
 
 ## 0.3.0 — Step 3: generality / set algebra (2026-12-23)
 

@@ -57,9 +57,15 @@ exact, mismatched 0, allowlisted 0** (11 sequences,
 34,000 ops), clean-HOME consumer proof exact. Library
 3,730 lines; parity 42 DONE / 58 PARTIAL / 54 MISSING
 of 154. Problems HB9-HB12 in docs/PIRBABA_PROBLEMS.md.
-Step 4 verdict: pending CI on the Step 4 commit (this
-section is updated with run id + counts when CI reports;
-until then Step 4 is unverified).
+Step 4 verdict (CI run 51276028372, commit c0a02e3, all
+three jobs green on Pirbaba 0.13.1): cases **553/553**,
+run_tests **13/13**, differential **43,029/43,029 lines
+exact, mismatched 0, allowlisted 0** (14 sequences,
+43,000 ops), clean-HOME consumer proof exact. Library
+5,879 lines across spliced modules; parity 42 DONE /
+76 PARTIAL / 36 MISSING of 154. Problem HB13
+(generic-definition cap 256/package; HashTable element
+word-typed) in docs/PIRBABA_PROBLEMS.md.
 Verification is CI-only (GitHub Actions): in-binary counted
 cases, demo + consumer exact-output checks, a clean-HOME
 consumer proof, and a differential job against real
