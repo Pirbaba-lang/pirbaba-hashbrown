@@ -25,6 +25,15 @@ kaj print_num(n: songkhya) -> songkhya {
   }
   ferot nijlekha_chhapao(&out);
 }
+kaj consumer_str_hash(s: &lekha) -> songkhya {
+  dhoro bodlano h: songkhya = 5381;
+  dhoro bodlano i: songkhya = 0;
+  jotokkhon i < s.doirgho() {
+    onirapod { h = h * 33 + poro8(lekha_thikana(s), i); }
+    i = i + 1;
+  }
+  ferot h;
+}
 kaj bump(map: &bodlano StrHashMap, word: &lekha) -> songkhya {
   // Step 2 entry chain: and_modify + or_insert
   dhoro bodlano e: StrEntry = map.entry(word);
@@ -65,7 +74,16 @@ kaj mul() -> songkhya {
   dhoro bodlano uni: SetAlgebra<songkhya> = hashset_union::<songkhya>(&seen, &other);
   dhoro q10: songkhya = chhapao(" union=");
   dhoro q11: songkhya = print_num(hashset_algebra_len::<songkhya>(&uni));
+  // Step 4 caller-hash StrHashTable through the consumer surface
+  dhoro bodlano table: StrHashTable = StrHashTable::new();
+  dhoro bodlano to1: StrTableOccupiedEntry = table.insert_unique(consumer_str_hash("pirbaba"), "pirbaba", consumer_str_hash);
+  dhoro to1f: songkhya = to1.free();
+  dhoro bodlano to2: StrTableOccupiedEntry = table.insert_unique(consumer_str_hash("hashbrown"), "hashbrown", consumer_str_hash);
+  dhoro to2f: songkhya = to2.free();
+  dhoro q12: songkhya = chhapao(" table=");
+  dhoro q13: songkhya = print_num(table.len());
   dhoro q7: songkhya = chhapao_line("");
+  dhoro tablef: songkhya = table.free();
   dhoro unif: songkhya = uni.free();
   dhoro otherf: songkhya = other.free();
   dhoro cf: songkhya = counts_clone.free();

@@ -1,4 +1,4 @@
-# pirbaba-hashbrown API (Step 3, package 0.3.0)
+# pirbaba-hashbrown API (Step 4, package 0.4.0)
 
 Requires Pirbaba >= 0.13.1. Import lean:
 `byabohar alloc; byabohar io; byabohar string; byabohar hashbrown;`
@@ -335,3 +335,186 @@ rejects as `&bodlano x` + `&x` in one call:
 `hashset_union_assign(&bodlano a, &hashset_alias(&a))`
 shape via a bound alias variable. `free()` once total
 across both handles.
+
+## Step 4 HashTable (caller-hash API)
+
+`HashTable<T>` (generic scalar/`akkhor` element) and
+`StrHashTable` (owned-string element) mirror upstream
+`table.rs`: the caller supplies the full 64-bit hash (as a
+`songkhya` bit pattern) and equality closures. The full
+hash is stored per bucket. Generic surface is free
+functions (HB7: 126/128 generic impl methods already
+used; none dropped) — every English free function has a
+Banglish and a Bangla alias (`hashtable_notun`,
+`হ্যাশটেবিল_নতুন`, …). `StrHashTable` is concrete: every
+method has Banglish + Bangla aliases (`khujo`, `খুঁজো`, …).
+
+### Safety contract (same as upstream, no UB)
+
+The caller must supply consistent hash/eq/hasher: equal
+elements must be probed with the same hash, `insert_unique`
+callers guarantee uniqueness, and growth hashers
+(`entry`/`insert_unique`/`reserve`/`try_reserve`/
+`shrink_to_fit`/`shrink_to`) must return the hash each
+element was inserted with. Violating the contract cannot
+corrupt memory in Pirbaba — every access, including the
+`*_unchecked` forms, stays bounds/occupancy checked. The
+observable effect is lookup misses / unreachable entries
+(wrong-hash `find` is a deterministic miss when the wrong
+hash probes a different group/tag), never undefined
+behaviour. Changing an element's identity through
+`update`/`set_bucket`/iterator `set` without rehashing
+breaks the contract the same way upstream `find_mut`
+warns about. Bucket indices are valid only until the
+table is resized or entries are added/removed.
+
+### HashTable<T> free functions (English names)
+
+Element closures are word-typed: eq `kaj(songkhya) -> bul`
+(receives the element word), hasher
+`kaj(songkhya) -> songkhya`, predicate
+`kaj(songkhya) -> bul`. Inline closure literals and
+capturing closures work; named functions too.
+
+- `hashtable_new()` / `hashtable_with_capacity(cap)` /
+  `hashtable_default()` / `hashtable_clone(&t)` /
+  `hashtable_alias(&t)` / `hashtable_free(&bodlano t)`
+- `hashtable_len/is_empty/capacity/num_buckets/
+  allocation_size(&t)`, `hashtable_clear(&bodlano t)`
+- `hashtable_find(&t, hash, eq) -> bikolpo<T>`
+- `hashtable_find_mut(&bodlano t, hash, eq, &bodlano out)
+  -> bul` copy-out; `hashtable_update(&bodlano t, hash,
+  eq, f) -> bul` in-place transform (HB5 shape)
+- `hashtable_find_bucket_index(&t, hash, eq) ->
+  bikolpo<songkhya>`
+- `hashtable_entry(&bodlano t, hash, eq, hasher) ->
+  TableEntry<T>` (reserves room for one more first,
+  upstream behaviour)
+- `hashtable_find_entry(&bodlano t, hash, eq) ->
+  folafol<TableOccupiedEntry<T>, TableAbsentEntry<T>>`
+- `hashtable_get_bucket_entry(&bodlano t, index) ->
+  folafol<...>`; `hashtable_get_bucket_entry_unchecked`
+  checked-safe (absent-state entry on invalid index)
+- `hashtable_get_bucket(&t, index) -> bikolpo<T>`;
+  `hashtable_get_bucket_unchecked(&t, index) -> T`
+  (zero on invalid index, checked-safe);
+  `hashtable_get_bucket_mut` / `..._unchecked_mut`
+  copy-out; `hashtable_set_bucket(&bodlano t, index,
+  val) -> bul` write-back
+- `hashtable_insert_unique(&bodlano t, hash, val,
+  hasher) -> TableOccupiedEntry<T>` — no duplicate check;
+  duplicates are stored if the caller inserts them
+  (upstream contract). Absent-state entry on alloc
+  failure.
+- `hashtable_reserve(&bodlano t, additional, hasher) ->
+  bul`; `hashtable_try_reserve(...) ->
+  folafol<bul, TryReserveError>`;
+  `hashtable_shrink_to_fit(&bodlano t, hasher)`;
+  `hashtable_shrink_to(&bodlano t, min_capacity, hasher)`
+  — rehash recomputes hashes through the hasher closure
+  and re-stores them.
+- `hashtable_iter(&t)` / `hashtable_iter_mut(&bodlano t)`
+  / `hashtable_unsafe_iter(&bodlano t)` (copies, no raw
+  pointers) / `hashtable_into_iter(&bodlano t)` (consumes)
+  -> `HashTableIter<T>`; `hashtable_iter_buckets(&t) ->
+  HashTableBuckets<T>`
+- `hashtable_iter_hash(&t, hash)` /
+  `hashtable_iter_hash_mut(&bodlano t, hash)` ->
+  `HashTableHashIter<T>`; `hashtable_iter_hash_buckets`
+  -> `HashTableHashBuckets<T>`; `hashtable_hash_iter_count
+  (&t, hash)`. Iteration is **exact** stored-full-hash
+  matching — stronger than upstream `iter_hash`, which
+  yields may-match h2 candidates the caller must validate.
+- `hashtable_retain(&bodlano t, f) -> removed count`;
+  `hashtable_drain(&bodlano t) -> TableDrain<T>` (free()
+  removes the rest); `hashtable_extract_if(&bodlano t, f)
+  -> TableExtractIf<T>`
+- `hashtable_get_disjoint_mut2` / `hashtable_get_many_mut2`
+  / `hashtable_get_disjoint_unchecked_mut2` /
+  `hashtable_get_many_unchecked_mut2` — arity-2
+  equivalents of the upstream const-generic family
+  (HB4/HB5): `(hash1, hash2, eq: kaj(which, element) ->
+  bul, &bodlano out1, &bodlano out2, &bodlano idx1,
+  &bodlano idx2) -> found mask`, `-1` on overlap for the
+  disjoint/many forms (upstream panics); unchecked forms
+  allow overlap and stay memory-safe. Write back with
+  `hashtable_set_bucket`.
+- `hashtable_eq(&a, &b) -> bul` multiset equality
+  (element + stored hash, duplicates counted; upstream
+  HashTable has no Eq — Pirbaba addition);
+  `hashtable_debug_format(&t, &bodlano out)` set-style
+  `{el, ...}` bucket order.
+- No allocator API: `new_in` / `with_capacity_in` /
+  `allocator()` are not implemented (no Pirbaba
+  allocator surface), not faked.
+
+Entry handles (`TableEntry<T>` unified +
+`TableOccupiedEntry<T>` / `TableVacantEntry<T>` /
+`TableAbsentEntry<T>` split): `table_entry_is_occupied/
+is_vacant/is_absent/get/insert/or_insert/or_insert_with/
+and_modify/remove/bucket_index/into_table/free`,
+`table_occupied_get/get_mut/into_mut` (copy-out) /
+`set` / `remove(&bodlano out) -> TableVacantEntry`
+(HB4 out-param shape) / `bucket_index` / `into_table` /
+`replace_entry_with(f: kaj(element) -> bikolpo<T>) ->
+TableEntry` / `free`, `table_vacant_insert/into_table/
+free`, `table_absent_into_table/free`. `into_table`
+returns an alias handle to the same table (free once).
+An entry's bucket slot is valid only while the table is
+not resized and no entries are added/removed through
+other handles.
+
+Iterators: `hashtable_iter_next/bucket/set/remaining/
+clone/free`, `hashtable_buckets_next/remaining/clone/
+free`, `hashtable_hash_iter_next/bucket/set/clone/free`,
+`hashtable_hash_buckets_next/clone/free`,
+`table_drain_next/remaining/free`,
+`table_extract_if_next/free`, `hashtable_iter_as_iter`
+(IterMut/UnsafeIter/IntoIter/Drain `iter()` equivalent:
+fresh shared iterator). `set` writes back the last
+yielded bucket.
+
+### StrHashTable methods (English names)
+
+Same surface as methods; eq/hasher/predicate closures
+take `&lekha` (named functions or let-bound annotated
+closures — inline `&lekha` closure literals do not
+coerce, HB6). Element copy-out through
+`&bodlano nijlekha` out-params (appended; clear first).
+
+`new/with_capacity/default/clone/alias/free/len/is_empty/
+capacity/num_buckets/allocation_size/clear`,
+`find(hash, eq, out) -> bul`, `find_mut`, `update(hash,
+eq, val)`, `find_bucket_index`, `entry(hash, eq, hasher)
+-> StrTableEntry`, `find_entry`, `get_bucket_entry`,
+`get_bucket_entry_unchecked`, `get_bucket(index, out)`,
+`get_bucket_unchecked`, `get_bucket_mut`,
+`get_bucket_unchecked_mut`, `set_bucket(index, val)`,
+`insert_unique(hash, val, hasher)`, `reserve`,
+`try_reserve`, `shrink_to_fit`, `shrink_to`, `iter`,
+`iter_mut`, `unsafe_iter`, `into_iter`, `iter_buckets`,
+`iter_hash`, `iter_hash_mut`, `iter_hash_buckets`,
+`iter_hash_count`, `retain`, `drain`, `extract_if`,
+`get_disjoint_mut2/get_many_mut2/
+get_disjoint_unchecked_mut2/get_many_unchecked_mut2`
+(two eq closures, one per slot), `eq`, `debug_format`.
+Free constructors `str_hashtable_new/with_capacity/
+default` (+ aliases) also exist.
+
+`StrTableEntry`: `is_occupied/is_vacant/is_absent/get/
+insert/or_insert/or_insert_with/and_modify/remove/
+bucket_index/into_table/free` — `and_modify(val)`
+applies a replacement value only when occupied (a
+closure returning a string is not expressible through
+the fat-call ABI). `StrTableOccupiedEntry`: `get/get_mut/
+into_mut/set/remove(out) -> StrTableVacantEntry/
+bucket_index/into_table/replace_entry_with(replacement,
+f: kaj(&lekha) -> bul)` (sotto = replace, mittha =
+remove) `/free`. `StrTableVacantEntry`: `insert/
+into_table/free`. `StrTableAbsentEntry`: `into_table/
+free`. Iterators `StrHashTableIter` (`next(out)/bucket/
+set/remaining/len/size_hint/is_empty/clone/iter/free`),
+`StrHashTableBuckets`, `StrHashTableHashIter`,
+`StrHashTableHashBuckets`, `StrTableDrain`
+(`next(out)/remaining/len/is_empty/iter/free`),
+`StrTableExtractIf` (`next(out)/free`).

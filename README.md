@@ -10,8 +10,9 @@ compiler/std problem hit is logged in
 [docs/PIRBABA_PROBLEMS.md](docs/PIRBABA_PROBLEMS.md) and
 forwarded to the Pirbaba creator chat.
 
-**Status: Step 3 (package 0.3.0, requires Pirbaba >= 0.13.1)
-— core + everyday surface + generality/set algebra.** Own open-addressing table with SwissTable-
+**Status: Step 4 (package 0.4.0, requires Pirbaba >= 0.13.1)
+— core + everyday surface + generality/set algebra +
+caller-hash HashTable.** Own open-addressing table with SwissTable-
 spirit control bytes (7-bit h2 tag, EMPTY/DELETED), 16-wide
 group probing (scalar scan; SIMD probing is a later step),
 growth + rehash, tombstone deletion with same-size cleanup
@@ -26,8 +27,12 @@ drain/retain/extract_if, clone/eq/debug_format,
 try_reserve with TryReserveError, iteration (order
 unspecified), FxHash-style default hasher with random
 per-instance seeding (getrandom), `HashBuilder` custom
-hasher closures + `gun BuildHasher` trait shape. This is
-not full hashbrown parity: no `HashTable`, raw entry,
+hasher closures + `gun BuildHasher` trait shape,
+`HashTable<T>` / `StrHashTable` caller-hash API (find/
+entry/insert_unique/bucket access/iter_hash/retain/drain/
+extract_if/disjoint-mut arity-2, split entry handles,
+exact stored-hash iteration). This is
+not full hashbrown parity: no raw entry,
 rayon, serde, allocator API, or SIMD yet —
 see [docs/PARITY.md](docs/PARITY.md) for the honest
 have/partial/missing matrix and [docs/API.md](docs/API.md)
@@ -52,16 +57,21 @@ exact, mismatched 0, allowlisted 0** (11 sequences,
 34,000 ops), clean-HOME consumer proof exact. Library
 3,730 lines; parity 42 DONE / 58 PARTIAL / 54 MISSING
 of 154. Problems HB9-HB12 in docs/PIRBABA_PROBLEMS.md.
+Step 4 verdict: pending CI on the Step 4 commit (this
+section is updated with run id + counts when CI reports;
+until then Step 4 is unverified).
 Verification is CI-only (GitHub Actions): in-binary counted
 cases, demo + consumer exact-output checks, a clean-HOME
 consumer proof, and a differential job against real
-hashbrown 0.17.2 — 11 seeded operation sequences, 34,000 ops
-(Steps 1-2 core/everyday plus set algebra, assign ops,
-predicates, set entry, entry_ref, OccupiedError, custom
-hasher, char keys), transcripts compared byte-for-byte,
+hashbrown 0.17.2 — 14 seeded operation sequences, 43,000 ops
+(Steps 1-3 plus caller-hash HashTable word/string/collision
+sequences with an identical deterministic caller hash on
+both sides), transcripts compared byte-for-byte,
 allowlist 0. Iteration
-order and hash values are never compared (both differ by
-design).
+order, hash values, and bucket indices are never compared
+(all differ by design / layout not proven identical);
+iter_hash compares the exact-hash subset (oracle filters
+upstream may-match candidates by recomputed hash).
 
 ## Usage
 
@@ -103,16 +113,19 @@ itself imports only `alloc` + `string`.
 ## Trilingual API (1:1:1 law, measured)
 
 Type names stay English (clap CL1). Method counts in
-`src/lib.prr`, Step 3: **299 English, 140 Banglish, 139
-Bangla** impl methods (578 total; Step 2: 238/102/101),
-plus 114 public free functions (32 Bangla; Step 2: 38/12)
-and hasher-kind constants 4/4/4. Generic types are
+`src/lib.prr`, Step 4: **405 English, 246 Banglish, 245
+Bangla** impl methods (896 total; Step 3: 299/140/139),
+plus 417 public free functions (133 Bangla; Step 3:
+114/32) and hasher-kind constants 4/4/4. Generic types are
 English-only: the 129th generic impl method is a bare
-syntax error on 0.13.1 (HB7; Step 3 uses 126/128), so
+syntax error on 0.13.1 (HB7; Step 4 still uses 126/128,
+none dropped), so
 trilingual aliases live on the concrete Str* types and
 free functions — partial 1:1:1, counted honestly.
-Generic set algebra/entry are free functions for the
-same reason.
+Generic set algebra/entry and the whole generic
+HashTable surface are free functions for the same reason;
+every Step 4 English free function and Str* method has
+Banglish + Bangla aliases.
 
 ```pirbaba
 dhoro o1: bikolpo<songkhya> = words.dhokao("a", 1);  // Banglish (Str*)
@@ -154,6 +167,11 @@ dhoro bodlano uni2: SetAlgebra<songkhya> = হ্যাশসেট_মিলন
 - Single-threaded use; mutating a map while iterating it
   or while holding an `Entry` is unsupported (upstream
   forbids both by borrow).
+- HashTable caller contract: consistent hash/eq/hasher
+  required (upstream contract); violations cause lookup
+  misses, never UB — unchecked forms stay checked-safe.
+  Full caller hash stored per bucket, so `iter_hash` is
+  exact (upstream is may-match). See docs/API.md.
 
 ## License
 

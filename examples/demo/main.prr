@@ -28,6 +28,25 @@ kaj print_bool(b: bul) -> songkhya {
   jodi b { ferot chhapao("1"); }
   ferot chhapao("0");
 }
+kaj demo_key_hash(key: songkhya) -> songkhya {
+  ferot (key * 2654435761) ^ (key * 97);
+}
+kaj demo_word_hasher(el: songkhya) -> songkhya {
+  ferot demo_key_hash(el / 10000);
+}
+kaj demo_str_hash(s: &lekha) -> songkhya {
+  dhoro bodlano h: songkhya = 5381;
+  dhoro bodlano i: songkhya = 0;
+  jotokkhon i < s.doirgho() {
+    onirapod { h = h * 33 + poro8(lekha_thikana(s), i); }
+    i = i + 1;
+  }
+  ferot h;
+}
+kaj demo_eq_poney(s: &lekha) -> bul {
+  jodi s == "poney" { ferot sotto; }
+  ferot mittha;
+}
 kaj mul() -> songkhya {
   dhoro bodlano map: HashMap<songkhya, songkhya> = hashmap_new::<songkhya, songkhya>();
   dhoro o1: bikolpo<songkhya> = map.insert(1, 10);
@@ -191,6 +210,36 @@ kaj mul() -> songkhya {
   dhoro x9: songkhya = chhapao(" seed_nz=");
   dhoro x10: songkhya = print_bool(hashbrown_random_seed() != 0);
   dhoro x11: songkhya = chhapao_line("");
+  // Step 4: caller-hash HashTable + StrHashTable
+  dhoro bodlano ht: HashTable<songkhya> = hashtable_new::<songkhya>();
+  dhoro bodlano hto1: TableOccupiedEntry<songkhya> = hashtable_insert_unique::<songkhya>(&bodlano ht, demo_key_hash(1), 10001, demo_word_hasher);
+  dhoro hto1f: songkhya = table_occupied_free::<songkhya>(&bodlano hto1);
+  dhoro bodlano hto2: TableOccupiedEntry<songkhya> = hashtable_insert_unique::<songkhya>(&bodlano ht, demo_key_hash(2), 20002, demo_word_hasher);
+  dhoro hto2f: songkhya = table_occupied_free::<songkhya>(&bodlano hto2);
+  dhoro bodlano hto3: TableOccupiedEntry<songkhya> = hashtable_insert_unique::<songkhya>(&bodlano ht, demo_key_hash(2), 20022, demo_word_hasher);
+  dhoro hto3f: songkhya = table_occupied_free::<songkhya>(&bodlano hto3);
+  dhoro bodlano ht_found: songkhya = 0 - 1;
+  milao hashtable_find::<songkhya>(&ht, demo_key_hash(2), |el: songkhya| -> bul { jodi el / 10000 == 2 { ferot sotto; } ferot mittha; }) {
+    kichu(v) => { ht_found = v / 10000; }
+    nei => { ht_found = 0 - 2; }
+  }
+  dhoro bodlano stt: StrHashTable = StrHashTable::new();
+  dhoro bodlano stto: StrTableOccupiedEntry = stt.insert_unique(demo_str_hash("poney"), "poney", demo_str_hash);
+  dhoro sttof: songkhya = stto.free();
+  dhoro bodlano stt_out: nijlekha = nijlekha_notun();
+  dhoro stta: songkhya = nijlekha_shuru(&bodlano stt_out);
+  dhoro stt_found: bul = stt.find(demo_str_hash("poney"), demo_eq_poney, &bodlano stt_out);
+  dhoro y1: songkhya = chhapao("step4 table_len=");
+  dhoro y2: songkhya = print_num(hashtable_len::<songkhya>(&ht));
+  dhoro y3: songkhya = chhapao(" find_key=");
+  dhoro y4: songkhya = print_num(ht_found);
+  dhoro y5: songkhya = chhapao(" ihash=");
+  dhoro y6: songkhya = print_num(hashtable_hash_iter_count::<songkhya>(&ht, demo_key_hash(2)));
+  dhoro y7: songkhya = chhapao(" str=");
+  dhoro y8: songkhya = nijlekha_chhapao(&stt_out);
+  dhoro y9: songkhya = chhapao_line("");
+  dhoro htf: songkhya = hashtable_free::<songkhya>(&bodlano ht);
+  dhoro sttf: songkhya = stt.free();
   dhoro unif: songkhya = uni.free();
   dhoro subf: songkhya = sub.free();
   dhoro saf: songkhya = sa.free();

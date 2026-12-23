@@ -997,6 +997,262 @@ fn run_custom_char_step3<W: Write>(
     )
 }
 
+/// Step 4 caller-hash sequences L/N: HashTable<i64> with an
+/// identical deterministic caller hash on both sides.
+/// Observable results only; bucket indices are NOT compared
+/// (layout is not proven identical). iter_hash candidates
+/// are filtered by recomputing the caller hash, matching
+/// Pirbaba's exact stored-hash iteration.
+fn caller_hash_word(el: &i64) -> u64 {
+    let mut h = (*el as u64).wrapping_mul(2_654_435_761);
+    h ^= h >> 29;
+    h
+}
+
+fn caller_hash_collide(el: &i64) -> u64 {
+    ((((el % 8) + 8) % 8) as u64) << 57 | 74_565
+}
+
+fn caller_hash_str(s: &String) -> u64 {
+    let mut h: u64 = 5381;
+    for b in s.bytes() {
+        h = h.wrapping_mul(33).wrapping_add(b as u64);
+    }
+    h
+}
+
+fn run_table_step4<W: Write>(
+    out: &mut W,
+    letter: char,
+    seed: u64,
+    ops: u64,
+    keyspace: u64,
+    collide: bool,
+) -> io::Result<()> {
+    use hashbrown::hash_table::Entry;
+    writeln!(out, "seq {letter} ops={ops} keyspace={keyspace}")?;
+    let mut rng = Rng::new(seed);
+    let mut table: hashbrown::HashTable<i64> = hashbrown::HashTable::new();
+    let hasher: fn(&i64) -> u64 = if collide {
+        caller_hash_collide
+    } else {
+        caller_hash_word
+    };
+    for _ in 0..ops {
+        let d = draw(&mut rng);
+        let key = int_key(&d, keyspace);
+        let hash = hasher(&key);
+        match d.kind {
+            0..=29 => {
+                let occ = match table.entry(hash, |x| *x == key, hasher) {
+                    Entry::Occupied(_) => true,
+                    Entry::Vacant(v) => {
+                        v.insert(key);
+                        false
+                    }
+                };
+                writeln!(out, "entry {key} occ={} len={}", bit(occ), table.len())?;
+            }
+            30..=44 => {
+                let dup = table.find(hash, |x| *x == key).is_some();
+                table.insert_unique(hash, key, hasher);
+                writeln!(out, "insu {key} dup={} len={}", bit(dup), table.len())?;
+            }
+            45..=59 => {
+                writeln!(
+                    out,
+                    "find {key} -> {}",
+                    opt(table.find(hash, |x| *x == key).copied())
+                )?;
+            }
+            60..=74 => {
+                let removed = match table.find_entry(hash, |x| *x == key) {
+                    Ok(o) => {
+                        o.remove();
+                        true
+                    }
+                    Err(_) => false,
+                };
+                writeln!(
+                    out,
+                    "fentry {key} removed={} len={}",
+                    bit(removed),
+                    table.len()
+                )?;
+            }
+            75..=79 => {
+                let exact: Vec<i64> = table
+                    .iter_hash(hash)
+                    .filter(|x| hasher(x) == hash)
+                    .copied()
+                    .collect();
+                let sum: i64 = exact.iter().sum();
+                writeln!(out, "ihash {key} n={} sum={sum}", exact.len())?;
+            }
+            80..=84 => {
+                let before = table.len();
+                table.retain(|x| *x % 3 != 0);
+                writeln!(
+                    out,
+                    "retain removed={} len={}",
+                    before - table.len(),
+                    table.len()
+                )?;
+            }
+            85..=89 => {
+                let extracted: Vec<i64> = table.extract_if(|x| *x % 5 == 0).collect();
+                let sum: i64 = extracted.iter().sum();
+                writeln!(
+                    out,
+                    "extract n={} sum={sum} len={}",
+                    extracted.len(),
+                    table.len()
+                )?;
+            }
+            90..=94 => {
+                if d.val % 2 == 0 {
+                    table.reserve(50, hasher);
+                } else {
+                    table.shrink_to_fit(hasher);
+                }
+                let sum: i64 = table.iter().sum();
+                writeln!(out, "grow len={} sum={sum}", table.len())?;
+            }
+            _ => {
+                if d.val % 7 == 0 {
+                    let drained: Vec<i64> = table.drain().collect();
+                    let sum: i64 = drained.iter().sum();
+                    writeln!(
+                        out,
+                        "drain n={} sum={sum} len={}",
+                        drained.len(),
+                        table.len()
+                    )?;
+                } else {
+                    let sum: i64 = table.iter().sum();
+                    writeln!(out, "iter n={} sum={sum}", table.len())?;
+                }
+            }
+        }
+    }
+    let sum: i64 = table.iter().sum();
+    writeln!(out, "end {letter} len={} sum={sum}", table.len())
+}
+
+/// Step 4 sequence M: HashTable<String> caller-hash surface.
+fn run_string_table_step4<W: Write>(
+    out: &mut W,
+    letter: char,
+    seed: u64,
+    ops: u64,
+    keyspace: u64,
+) -> io::Result<()> {
+    use hashbrown::hash_table::Entry;
+    writeln!(out, "seq {letter} ops={ops} keyspace={keyspace}")?;
+    let mut rng = Rng::new(seed);
+    let mut table: hashbrown::HashTable<String> = hashbrown::HashTable::new();
+    let key_sum = |s: &String| -> i64 { s.len() as i64 + s.bytes().map(|b| b as i64).sum::<i64>() };
+    for _ in 0..ops {
+        let d = draw(&mut rng);
+        let key = format!("k{}", d.r2 % keyspace);
+        let hash = caller_hash_str(&key);
+        match d.kind {
+            0..=29 => {
+                let occ = match table.entry(hash, |x| *x == key, caller_hash_str) {
+                    Entry::Occupied(_) => true,
+                    Entry::Vacant(v) => {
+                        v.insert(key.clone());
+                        false
+                    }
+                };
+                writeln!(out, "entry {key} occ={} len={}", bit(occ), table.len())?;
+            }
+            30..=44 => {
+                let dup = table.find(hash, |x| *x == key).is_some();
+                table.insert_unique(hash, key.clone(), caller_hash_str);
+                writeln!(out, "insu {key} dup={} len={}", bit(dup), table.len())?;
+            }
+            45..=59 => {
+                let found = table.find(hash, |x| *x == key);
+                match found {
+                    Some(v) => writeln!(out, "find {key} -> {v}")?,
+                    None => writeln!(out, "find {key} -> -")?,
+                }
+            }
+            60..=74 => {
+                let removed = match table.find_entry(hash, |x| *x == key) {
+                    Ok(o) => {
+                        o.remove();
+                        true
+                    }
+                    Err(_) => false,
+                };
+                writeln!(
+                    out,
+                    "fentry {key} removed={} len={}",
+                    bit(removed),
+                    table.len()
+                )?;
+            }
+            75..=79 => {
+                let exact: Vec<&String> = table
+                    .iter_hash(hash)
+                    .filter(|x| caller_hash_str(x) == hash)
+                    .collect();
+                let sum: i64 = exact.iter().map(|s| key_sum(s)).sum();
+                writeln!(out, "ihash {key} n={} sum={sum}", exact.len())?;
+            }
+            80..=84 => {
+                let before = table.len();
+                table.retain(|x| x.len() % 2 == 0);
+                writeln!(
+                    out,
+                    "retain removed={} len={}",
+                    before - table.len(),
+                    table.len()
+                )?;
+            }
+            85..=89 => {
+                let extracted: Vec<String> =
+                    table.extract_if(|x| x.len() % 2 == 1).collect();
+                let sum: i64 = extracted.iter().map(|s| key_sum(s)).sum();
+                writeln!(
+                    out,
+                    "extract n={} sum={sum} len={}",
+                    extracted.len(),
+                    table.len()
+                )?;
+            }
+            90..=94 => {
+                if d.val % 2 == 0 {
+                    table.reserve(50, caller_hash_str);
+                } else {
+                    table.shrink_to_fit(caller_hash_str);
+                }
+                let sum: i64 = table.iter().map(|s| key_sum(s)).sum();
+                writeln!(out, "grow len={} sum={sum}", table.len())?;
+            }
+            _ => {
+                if d.val % 7 == 0 {
+                    let drained: Vec<String> = table.drain().collect();
+                    let sum: i64 = drained.iter().map(|s| key_sum(s)).sum();
+                    writeln!(
+                        out,
+                        "drain n={} sum={sum} len={}",
+                        drained.len(),
+                        table.len()
+                    )?;
+                } else {
+                    let sum: i64 = table.iter().map(|s| key_sum(s)).sum();
+                    writeln!(out, "iter n={} sum={sum}", table.len())?;
+                }
+            }
+        }
+    }
+    let sum: i64 = table.iter().map(|s| key_sum(s)).sum();
+    writeln!(out, "end {letter} len={} sum={sum}", table.len())
+}
+
 fn main() -> io::Result<()> {
     let stdout = io::stdout();
     let lock = stdout.lock();
@@ -1021,6 +1277,10 @@ fn main() -> io::Result<()> {
     run_string_set_algebra_step3(&mut out, 'J', 0xD1B5_4A32_D192_ED05, 2000, 32)?;
     run_custom_char_step3(&mut out, 'K', 0x2545_F491_4F6C_DD1E, 2000, 64)?;
 
-    writeln!(out, "TOTAL seqs=11 ops=34000")?;
+    run_table_step4(&mut out, 'L', 0x9E37_79B9_7F4A_7C18, 4000, 64, false)?;
+    run_string_table_step4(&mut out, 'M', 0xD1B5_4A32_D192_ED06, 3000, 32)?;
+    run_table_step4(&mut out, 'N', 0x2545_F491_4F6C_DD1F, 2000, 128, true)?;
+
+    writeln!(out, "TOTAL seqs=14 ops=43000")?;
     out.flush()
 }

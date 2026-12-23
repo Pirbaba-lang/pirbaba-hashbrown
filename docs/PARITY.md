@@ -1,6 +1,6 @@
 # pirbaba-hashbrown — parity with rust-lang/hashbrown
 
-Step 3 parity inventory (same 154-row denominator as Steps 1-2). This document is the honest ledger: what the
+Step 4 parity inventory (same 154-row denominator as Steps 1-2). This document is the honest ledger: what the
 Pirbaba reimplementation covers, what it only partly covers, and what it
 does not cover at all. It is not a claim of drop-in compatibility.
 
@@ -47,35 +47,74 @@ does not cover at all. It is not a claim of drop-in compatibility.
 - **MISSING** — not implemented. The Notes column suggests the step that
   should add it.
 
-## Summary (Step 3)
+## Summary (Step 4)
 
 Of the **154 inventoried rows** in the tables below (same denominator
-as Steps 1-2; no rows added, removed, or split):
+as Steps 1-3; no rows added, removed, or split):
 
-- **DONE: 42 / 154 (27%)** (Step 2: 42; Step 1: 25)
-- **PARTIAL: 58 / 154 (38%)** (Step 2: 48; Step 1: 21)
-- **MISSING: 54 / 154 (35%)** (Step 2: 64; Step 1: 108)
+- **DONE: 42 / 154 (27%)** (Step 3: 42; Step 2: 42; Step 1: 25)
+- **PARTIAL: 76 / 154 (49%)** (Step 3: 58; Step 2: 48; Step 1: 21)
+- **MISSING: 36 / 154 (23%)** (Step 3: 54; Step 2: 64; Step 1: 108)
 
-DONE + PARTIAL together: 100 / 154 (65%) (Step 2: 90 / 154, 58%).
+DONE + PARTIAL together: 118 / 154 (77%) (Step 3: 100 / 154, 65%).
 
-Step 3 flipped 10 rows MISSING → PARTIAL (set algebra x4,
-predicates x2, assign operators, set entry, entry_ref, random
-seeding) and no rows to DONE: every new surface differs in shape
-from upstream (free functions instead of generic methods, HB7;
-one unified algebra/entry handle instead of per-op types;
-HashBuilder object instead of an `S` type parameter, HB10), so
-PARTIAL is the honest grade even where semantics are exact and
-differential-proven.
+Step 4 flipped 18 rows MISSING → PARTIAL (17 HashTable rows +
+the engine raw-bucket-access row) and no rows to DONE: the
+caller-hash surface is differential-proven against real
+hashbrown HashTable, but every shape differs from upstream
+(generic free functions instead of methods, HB7; copy-out +
+set_bucket instead of `&mut T`, HB5; out-params instead of
+tuples, HB4; arity-2 disjoint forms instead of const-generic
+N; checked-safe unchecked forms instead of unsafe; exact
+stored-hash iter_hash instead of upstream may-match), so
+PARTIAL is the honest grade. The allocator row
+(`new_in`/`with_capacity_in`/`allocator()`) stays MISSING.
 
 Read the summary as coverage of the inventoried rows only. Most missing
-rows are whole upstream subsystems (`HashTable`, raw entry, rayon, serde,
+rows are whole upstream subsystems (raw entry, rayon, serde,
 allocator API) not yet attempted. Many PARTIAL rows are
 Step 2 everyday-surface items whose semantics match but whose shape is
 forced by the language (out-params instead of `(K, V)` tuples, HB4;
 copy-out/`update` instead of `&mut V`, HB5; named methods instead of
 trait impls).
 
-## What Step 3 is
+## What Step 4 is
+
+Steps 1-3 (below) plus the caller-hash `HashTable` API
+(upstream `table.rs`, 60 pub fns inventoried: 41 HashTable +
+5 Entry + 7 OccupiedEntry + 2 VacantEntry + 1 AbsentEntry +
+4 iterator `iter()`):
+
+- `HashTable<T>` generic scalar/char element + `StrHashTable`
+  owned-string element on the same table core (kinds 4/5;
+  full caller hash stored per bucket). Generic surface is
+  free functions (HB7: generic impl methods stay 126/128,
+  none dropped) with trilingual free-function aliases;
+  StrHashTable methods carry full trilingual aliases.
+- find/find_mut(copy-out+update)/find_entry/entry(hash, eq,
+  hasher-for-growth)/insert_unique/get_bucket family/
+  find_bucket_index/iter/iter_mut/unsafe_iter(copy-out)/
+  iter_buckets/iter_hash family (exact stored-hash, stronger
+  than upstream may-match)/retain/drain/extract_if/
+  reserve/try_reserve/shrink family/clear/len/capacity/
+  num_buckets/allocation_size/clone/eq(multiset, addition —
+  upstream has no Eq)/debug/default/into_iter, split
+  Entry/Occupied/Vacant/Absent handles with
+  or_insert/or_insert_with/and_modify/remove/bucket_index/
+  replace_entry_with/into_table, arity-2
+  get_disjoint_mut/get_many_mut + checked-safe unchecked
+  forms. Allocator API not covered.
+- Safety contract documented in docs/API.md: caller must
+  supply consistent hash/eq/hasher (upstream contract);
+  violations cause lookup misses, never UB — every access
+  stays bounds/occupancy checked, unchecked forms included.
+- Alias counts (measured, Step 4): **405 English / 246
+  Banglish / 245 Bangla** impl methods (896 total; Step 3:
+  299/140/139, 578); public free functions 417 (Step 3:
+  114), 133 Bangla (Step 3: 32); hasher-kind constants
+  4/4/4. Generic impl methods unchanged 126/128.
+
+## What Step 3 was
 
 Steps 1-2 (below) plus generality / set algebra:
 
@@ -202,7 +241,7 @@ Steps 1-2 (below) plus generality / set algebra:
 | Engine | Mirrored/trailing control bytes for unaligned group loads | MISSING | Only needed once SIMD group loads land. Step: with SIMD. |
 | Engine | Growth + rehash at 7/8 load factor | DONE | `reserve`/`with_capacity` size through the same path. |
 | Engine | Tombstone deletion + same-size rehash cleanup | DONE | Cleanup rehash when tombstones dominate; exact upstream trigger thresholds not claimed. |
-| Engine | `RawTable` / `RawIter` / raw bucket access (`raw.rs`, internal) | MISSING | Internal upstream; no public raw-table surface in Step 1. Step: with `HashTable`. |
+| Engine | `RawTable` / `RawIter` / raw bucket access (`raw.rs`, internal) | PARTIAL | Step 4: public bucket access via HashTable (get_bucket/find_bucket_index/iter_buckets); internal RawTable/RawIter types themselves not exposed. |
 | Engine | SIMD group impls: SSE2, NEON, LSX, generic word-parallel (`control/group/`) | MISSING | Needs Pirbaba SIMD/FFI story first. Later step. |
 | Engine | `BitMask` match iteration (`control/bitmask.rs`) | MISSING | Part of the SIMD group machinery. Later step. |
 | Engine | Allocation layout, `allocation_size` accounting | PARTIAL | Step 2: `allocation_size()` reports header+ctrl+keys+vals+owned key bytes; layout differs from upstream. |
@@ -318,29 +357,33 @@ Steps 1-2 (below) plus generality / set algebra:
  |
 ### `HashTable` (`table.rs`, re-exported as `hashbrown::HashTable` and `hash_table::*`)
 
-The whole low-level table API — caller supplies hashes and equality —
-is out of Step 1. Every row is missing; grouping is by function family.
+The whole low-level table API — caller supplies hashes and equality.
+Step 4 covers it as `HashTable<T>` free functions + `StrHashTable`
+methods (HB7); grouping is by function family. Upstream table.rs
+has 60 pub fns (41 HashTable, 5 Entry, 7 OccupiedEntry,
+2 VacantEntry, 1 AbsentEntry, 4 iterator `iter()`); every one is
+named in a row below.
 
 | Area | Upstream item | Status | Notes / step |
 | --- | --- | --- | --- |
-| HashTable | `HashTable<T, A = Global>` type; `new` / `with_capacity` | MISSING | Step 4. |
-| HashTable | `new_in` / `with_capacity_in` / `allocator()` | MISSING | Allocator surface. Later step. |
-| HashTable | `find` / `find_mut` (hash + eq closure) | MISSING | Step 4. |
-| HashTable | `find_entry` → `Entry` | MISSING | Step 4. |
-| HashTable | `entry` (hash, eq, hasher closures) → `Entry` / `OccupiedEntry` / `VacantEntry` / `AbsentEntry` (+ methods incl. `or_insert`, `and_modify`, `into_table`, `bucket_index`, `replace_entry_with`) | MISSING | Step 4. |
-| HashTable | `get_bucket_entry` / `get_bucket_entry_unchecked` (unsafe) | MISSING | Step 4+. |
-| HashTable | `get_bucket` / `get_bucket_mut` (+ unchecked unsafe forms) | MISSING | Step 4+. |
-| HashTable | `find_bucket_index` | MISSING | Step 4. |
-| HashTable | `insert_unique` (hash + hasher closure) | MISSING | Step 4. |
-| HashTable | `clear` / `shrink_to_fit(hasher)` / `shrink_to(hasher)` | MISSING | Step 4. |
-| HashTable | `reserve(additional, hasher)` / `try_reserve(additional, hasher)` | MISSING | Step 4. |
-| HashTable | `num_buckets` / `capacity` / `len` / `is_empty` | MISSING | Step 4. |
-| HashTable | `iter` → `Iter` / `iter_mut` → `IterMut` / `unsafe_iter` → `UnsafeIter` / `iter_buckets` → `IterBuckets` | MISSING | Step 4. |
-| HashTable | `iter_hash` → `IterHash` / `iter_hash_mut` → `IterHashMut` / `iter_hash_buckets` → `IterHashBuckets` | MISSING | Same-hash bucket iteration. Step 4+. |
-| HashTable | `retain` / `drain` → `Drain` / `extract_if` → `ExtractIf` | MISSING | Step 4. |
-| HashTable | `get_disjoint_mut` / `get_many_mut` (+ unchecked unsafe forms) | MISSING | Step 4+. |
-| HashTable | `allocation_size` | MISSING | Step 4+. |
-| HashTable | `Clone` / `Debug` / `Default` / `IntoIterator` (`&`, `&mut`, owned) + iterator trait guarantees | MISSING | Step 4+. |
+| HashTable | `HashTable<T, A = Global>` type; `new` / `with_capacity` | PARTIAL | Step 4: `hashtable_new`/`hashtable_with_capacity` free functions + `StrHashTable::new/with_capacity`; no allocator parameter. |
+| HashTable | `new_in` / `with_capacity_in` / `allocator()` | MISSING | No Pirbaba allocator surface; not faked. Later step. |
+| HashTable | `find` / `find_mut` (hash + eq closure) | PARTIAL | Step 4: `hashtable_find`/`hashtable_find_mut` copy-out + `hashtable_update`/`set_bucket` write-back (HB5); Str find/find_mut/update out-param. Eq closure word-typed (generic) / `&lekha` (Str). |
+| HashTable | `find_entry` → `Entry` | PARTIAL | Step 4: `folafol<TableOccupiedEntry, TableAbsentEntry>` (upstream `Result<OccupiedEntry, AbsentEntry>` shape kept). |
+| HashTable | `entry` (hash, eq, hasher closures) → `Entry` / `OccupiedEntry` / `VacantEntry` / `AbsentEntry` (+ `insert`/`or_insert`/`or_insert_with`/`and_modify`/`into_table`; Occupied `remove`/`get`/`get_mut`/`into_mut`/`bucket_index`/`replace_entry_with`; Vacant `insert`/`into_table`; Absent `into_table`) | PARTIAL | Step 4: unified TableEntry + split occupied/vacant/absent handles, free functions (HB7) / Str methods; `remove` out-param instead of `(T, VacantEntry)` tuple (HB4); Str and_modify/replace_entry_with take replacement value (closure-returning-string inexpressible). |
+| HashTable | `get_bucket_entry` / `get_bucket_entry_unchecked` (unsafe) | PARTIAL | Step 4: checked form `folafol<Occupied, Absent>`; unchecked form stays bounds/occupancy checked (absent-state entry on invalid index) — no UB surface. |
+| HashTable | `get_bucket` / `get_bucket_mut` (+ `get_bucket_unchecked` / `get_bucket_unchecked_mut` unsafe forms) | PARTIAL | Step 4: copy-out + `set_bucket` write-back (HB5); unchecked forms checked-safe (zero/mittha on invalid index). |
+| HashTable | `find_bucket_index` | PARTIAL | Step 4: `bikolpo<songkhya>`; index valid only until resize/insert/remove (upstream caveat). Bucket indices never compared differentially (layout not proven identical). |
+| HashTable | `insert_unique` (hash, value, hasher closure) | PARTIAL | Step 4: no duplicate check (upstream contract; duplicates stored, differential-proven); returns occupied-entry handle, absent-state on alloc failure instead of panic. |
+| HashTable | `clear` / `shrink_to_fit(hasher)` / `shrink_to(min_capacity, hasher)` | PARTIAL | Step 4: growth hasher recomputes + re-stores caller hashes on rehash; exact capacity values may differ from upstream. |
+| HashTable | `reserve(additional, hasher)` / `try_reserve(additional, hasher)` | PARTIAL | Step 4: reserve returns `bul` (upstream panics on failure); try_reserve reuses TryReserveError. |
+| HashTable | `num_buckets` / `capacity` / `len` / `is_empty` | PARTIAL | Step 4: free functions / Str methods; capacity = buckets*7/8 - tombstones, may differ from upstream. |
+| HashTable | `iter` → `Iter` / `iter_mut` → `IterMut` / `unsafe_iter` → `UnsafeIter` / `iter_buckets` → `IterBuckets` (+ `IterMut::iter`/`UnsafeIter::iter`/`IntoIter::iter`/`Drain::iter`) | PARTIAL | Step 4: copy-out iterators + bucket/set write-back; unsafe_iter yields copies, no NonNull pointers. |
+| HashTable | `iter_hash` → `IterHash` / `iter_hash_mut` → `IterHashMut` / `iter_hash_buckets` → `IterHashBuckets` | PARTIAL | Step 4: exact stored-full-hash iteration (stronger than upstream may-match h2 candidates the caller must validate); differential filters oracle candidates by recomputed hash. |
+| HashTable | `retain` / `drain` → `Drain` / `extract_if` → `ExtractIf` | PARTIAL | Step 4: retain returns removed count (upstream `()`); drain free() removes rest; extract_if predicate word/`&lekha` typed. |
+| HashTable | `get_disjoint_mut` / `get_many_mut` (deprecated) / `get_disjoint_unchecked_mut` / `get_many_unchecked_mut` (deprecated) | PARTIAL | Step 4: arity-2 equivalents only (upstream const-generic N, HB4/HB5): copy-out + bucket indices + found mask; overlap returns -1 (upstream panics), unchecked forms checked-safe. |
+| HashTable | `allocation_size` | PARTIAL | Step 4: header+ctrl+keys+vals+owned element bytes; layout differs from upstream. |
+| HashTable | `Clone` (+`clone_from`) / `Debug` / `Default` / `IntoIterator` (`&`, `&mut`, owned) + iterator guarantees (ExactSize/Fused/Clone/Default/Debug per iterator type) | PARTIAL | Step 4: named clone/debug_format/default/into_iter equivalents (no trait impls, no clone_from, no for-loop protocol); iterator remaining/clone where upstream has them; eq is a Pirbaba addition (upstream HashTable has no Eq). |
 
 ### Raw entry API (`raw_entry.rs`, feature `raw-entry`, on by default; deprecated upstream)
 
@@ -410,12 +453,10 @@ is out of Step 1. Every row is missing; grouping is by function family.
   hasher-selection/seed hook.
 - Trilingual English/Banglish/Bangla aliases (counts in the summary).
 
-## Step 3 does NOT cover
+## Step 4 does NOT cover
 
 Everything marked MISSING or PARTIAL above, in plain terms:
 
-- **No `HashTable`** — the entire caller-supplies-hash-and-eq low-level
-  API (`find`, `entry`, bucket access, `iter_hash`, …).
 - **No raw entry API** (`raw_entry`/`raw_entry_mut` and friends) and
   **no rustc-internal entry API** (`rustc_entry`, `rustc_try_insert`).
 - **No rayon** parallel iterators and **no serde** impls.
@@ -427,10 +468,12 @@ Everything marked MISSING or PARTIAL above, in plain terms:
   **no f64 keys/values** (HB9 silent truncation, unsupported).
 - **No SIMD** group probing (SSE2/NEON/LSX) and no word-parallel generic
   group; scalar scan only. No performance parity claim.
-- **No `get_many`/`get_disjoint_mut`** family (HB4/HB5), no
+- **No map `get_many`/`get_disjoint_mut`** family (HB4/HB5; the
+  HashTable arity-2 equivalents shipped in Step 4), no
   `get_key_value_mut`, no `and_replace_entry_with`, no separate
-  `OccupiedEntry`/`VacantEntry`/`EntryRef` types (unified handles),
-  no `bucket_index`/`find_bucket_index`.
+  map `OccupiedEntry`/`VacantEntry`/`EntryRef` types (unified
+  handles; HashTable split handles shipped), no map
+  `bucket_index`/`find_bucket_index`.
 - **No trait impls** for Clone/Eq/Debug/Default/Index/Extend
   (named-method equivalents only, deviation 10), no
   `From<[(K, V); N]>` array construction, no panicking `Index`,
@@ -452,11 +495,9 @@ is a gate: counted tests plus a differential check against real
 hashbrown for the newly covered rows, and this file updated in the same
 change.
 
-1. **Step 4 — `HashTable`.** Caller-hash table with `find`/`find_entry`/
-   `entry`, bucket access and `find_bucket_index`, `iter_hash` family,
-   `retain`/`drain`/`extract_if`, disjoint-mut lookups. This is also
-   where a public raw-table surface would be decided.
-2. **Freeze + registry publish/signing** (user gate; needs signing seed).
+1. **Freeze + registry publish/signing** (user gate; needs signing seed).
+2. **Raw entry / rustc entry** (deprecated upstream; HashTable entry
+   may make a shape fall out) — only if a consumer appears.
 3. **Performance and exactness.** SIMD group probing (SSE2 first on
    x86_64, then NEON) with mirrored control bytes and `BitMask`
    iteration · exact upstream probe sequence if benchmarks justify
@@ -479,5 +520,5 @@ When a step lands, flip its rows in this file in the same change and
 recompute the summary from the rows. A row moves to DONE only when a
 counted test exercises the upstream-shaped semantics; "written" is not
 "done", and grouped rows move only when every named item in the row is
-covered (otherwise split the row). Steps 2-3 kept the Step 1 denominator
+covered (otherwise split the row). Steps 2-4 kept the Step 1 denominator
 (154) with no row splits, so fractions stay comparable.

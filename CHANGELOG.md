@@ -1,5 +1,54 @@
 # Changelog
 
+## 0.4.0 — Step 4: HashTable caller-hash API (2026-12-23)
+
+- `HashTable<T>` generic scalar/akkhor element +
+  `StrHashTable` owned-string element on the existing
+  table core (kinds 4/5, full caller hash stored per
+  bucket; no second table implementation, map/set
+  behaviour unchanged). Generic surface as free functions
+  (HB7: generic impl methods stay 126/128, none dropped)
+  with trilingual free-function aliases; StrHashTable
+  methods with full trilingual aliases.
+- Upstream table.rs surface (60 pub fns inventoried):
+  new/with_capacity/default, find/find_mut(copy-out+
+  update), find_entry, entry(hash, eq, hasher-for-growth)
+  with split Entry/Occupied/Vacant/Absent handles
+  (insert/or_insert/or_insert_with/and_modify/remove/
+  get/get_mut/into_mut/bucket_index/replace_entry_with/
+  into_table), insert_unique (duplicates stored, upstream
+  contract), get_bucket family + find_bucket_index
+  (unchecked forms checked-safe, no UB), iter/iter_mut/
+  unsafe_iter(copy-out)/into_iter/iter_buckets,
+  iter_hash family (exact stored-hash; upstream may-match
+  documented), retain/drain/extract_if, clear/len/
+  is_empty/capacity/num_buckets, reserve/try_reserve
+  (TryReserveError reuse), shrink_to_fit/shrink_to
+  (hasher recomputes + re-stores caller hashes),
+  allocation_size, clone/eq(multiset addition)/debug.
+  get_disjoint_mut/get_many_mut + unchecked forms as
+  arity-2 equivalents (copy-out + indices + found mask,
+  overlap -1 instead of panic). Allocator API
+  (new_in/with_capacity_in/allocator) NOT covered, not
+  faked. Raw entry/rustc entry untouched (Step 5 gate).
+- Safety contract documented (docs/API.md): consistent
+  hash/eq/hasher required; wrong-hash find is a
+  deterministic miss; violations never UB.
+- Methods 578 -> 896 (405 EN / 246 Banglish / 245
+  Bangla), public free functions 114 -> 417 (133 Bangla).
+  Parity 42/58/54 -> 42/76/36 of 154 (17 HashTable rows +
+  engine raw-bucket row MISSING -> PARTIAL; allocator row
+  stays MISSING).
+- Cases 426 -> 559 counted in source (executed count in
+  CI verdict), run_tests 12 -> 13, differential
+  11 sequences/34,000 ops -> 14 sequences/43,000 ops
+  (L word HashTable, M string HashTable, N collision-hash
+  growth; identical caller hash both sides, bucket
+  indices not compared, iter_hash exact subset).
+- No registry publish/signing in Step 4 (later gate).
+- Verdict: pending CI (updated with run id + counts when
+  CI reports; unverified until then).
+
 ## 0.3.0 — Step 3: generality / set algebra (2026-12-23)
 
 - Set algebra on HashSet + StrHashSet: union /
