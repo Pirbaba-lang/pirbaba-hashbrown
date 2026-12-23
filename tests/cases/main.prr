@@ -1656,10 +1656,13 @@ kaj mul() -> songkhya {
   }
   dhoro mark_b_entry: songkhya = chhapao_line("MARK b entry");
   dhoro bodlano ht_e: TableEntry = hashtable_entry(&bodlano ht, table_key_hash(7), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }, table_word_hasher);
+  dhoro mark_b1_vacant: songkhya = chhapao_line("MARK b1 vacant");
   total = total + 1; pass = pass + eq_bool("table empty entry vacant", table_entry_is_vacant(&ht_e), sotto);
+  dhoro mark_b2_orinsert: songkhya = chhapao_line("MARK b2 orinsert");
   total = total + 1; pass = pass + eq_num("table entry or_insert", table_entry_or_insert(&bodlano ht_e, 70001), 70001);
   total = total + 1; pass = pass + eq_num("table len after entry insert", hashtable_len(&ht), 1);
   dhoro ht_ef: songkhya = table_entry_free(&bodlano ht_e);
+  dhoro mark_b3_loop: songkhya = chhapao_line("MARK b3 loop");
   i = 1;
   jotokkhon i <= 5 {
     dhoro bodlano occ: TableOccupiedEntry = hashtable_insert_unique(&bodlano ht, table_key_hash(i), i * 10000 + i, table_word_hasher);
