@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.2.0 — Step 2: everyday surface (2026-12-23)
+
+- HashMap/StrHashMap: get_mut (copy-out) + update closure,
+  at, get_key_value / remove_entry (out-params, HB4),
+  try_insert (folafol<V, V>), insert_entry, entry
+  completion (or_insert_with, or_insert_with_key,
+  or_default, and_modify chainable, entry get_mut /
+  insert_entry / remove_entry / replace_key), drain /
+  retain / extract_if, values_mut / iter_mut (copy-out +
+  set_value, HB5), into_iter / into_keys / into_values
+  (ownership transfer), shrink_to, allocation_size.
+- HashSet/StrHashSet: get, replace, take,
+  get_or_insert(_with), drain / retain / extract_if,
+  into_iter, shrink_to.
+- TryReserveError enum (CapacityOverflow / AllocError);
+  try_reserve now returns folafol<bul, TryReserveError>
+  (breaking signature change from 0.1.0's bul); reserve
+  returns bul on overflow instead of panicking-shaped
+  failure. Negative additional treated as 0.
+- Trait-surface equivalents as named methods: clone
+  (deep), eq (content), debug_format, default, extend /
+  extend_iter, from_iter free functions; iterator exact
+  len/size_hint/is_empty.
+- Trilingual aliases for every new public item + Step 1
+  gaps closed: 242 English / 204 Banglish / 204 Bangla
+  impl methods (was 108/60/34), 50 public free functions.
+- Cases 112 → 299, run_tests 10 → 11, differential
+  5 sequences/18,000 ops → 8 sequences/27,000 ops
+  (allowlist 0), parity 25/21/108 → 42/48/64 of 154.
+- Problems HB4 (generic tuple), HB5 (no &mut into
+  buffer), HB6 (inline &lekha closure) logged.
+- No registry publish/signing in Step 2 (later gate).
+- Verdict: pending CI (updated once green).
+
 ## 0.1.0 — Step 1: core table, maps, sets, entry, differential (2026-12-23)
 
 - Own open-addressing SwissTable-spirit table in Pirbaba:

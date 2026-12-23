@@ -1,11 +1,11 @@
-# pirbaba-hashbrown API (Step 1, package 0.1.0)
+# pirbaba-hashbrown API (Step 2, package 0.2.0)
 
 Requires Pirbaba >= 0.13.1. Import lean:
 `byabohar alloc; byabohar io; byabohar string; byabohar hashbrown;`
 
 All types are handle structs (one word); copies alias the
 same table. Call `free()` once when done (upstream relies
-on Drop; Step 1 has explicit free). Single-threaded use.
+on Drop). Single-threaded use.
 Iteration order is unspecified. Mutating a map while
 iterating it or while holding an entry is unsupported.
 
@@ -23,7 +23,7 @@ Constructors (associated + free forms):
 - `HashMap::with_hasher(kind, seed)`
 - `HashMap::with_capacity_and_hasher(capacity, kind, seed)`
 
-Methods (English; Banglish/Bangla aliases for core ops):
+Methods (English; every Step 2 method also has Banglish + Bangla aliases):
 
 - `insert(&bodlano ami, key, val) -> bikolpo<V>` — old
   value or `nei`. Allocation failure: `nei`, unchanged.
@@ -120,3 +120,77 @@ Public hash functions (FX, seed + input, 64-bit pattern as
 `hashbrown_hash_koro` / `hashbrown_lekha_hash_koro`,
 Bangla `হ্যাশব্রাউন_হ্যাশ_করো` /
 `হ্যাশব্রাউন_লেখা_হ্যাশ_করো`.
+
+## Step 2 everyday surface (all four map/set types unless noted)
+
+Shapes forced by HB4 (no generic `(K, V)` tuple) and HB5
+(no `&mut V` into the table) are marked.
+
+- `get_mut(key, &bodlano V) -> bul` — copy-out (HB5);
+  `update(key, kaj(V) -> V) -> bul` mutates in place.
+- `at(key) -> bikolpo<V>` — Index equivalent, no panic form.
+- `get_key_value(key, &bodlano K, &bodlano V) -> bul`,
+  `remove_entry(key, &bodlano K, &bodlano V) -> bul` (HB4).
+- `try_insert(key, val) -> folafol<V, V>` — `thik(inserted)`
+  or `bhul(existing)`; no OccupiedError type.
+- `insert_entry(key, val) -> Entry` (after insert/replace).
+- Entry completion: `or_insert_with(kaj() -> V)`,
+  `or_insert_with_key(kaj(K) -> V)`, `or_default()` (word
+  0), `and_modify(kaj(V) -> V) -> Entry` (chainable; the
+  returned handle aliases the same entry — free one),
+  entry `get_mut(&bodlano V)`, `insert_entry(val) ->
+  bikolpo<V>`, `remove_entry(out, out)`, `replace_key(new)
+  -> bikolpo<K>`.
+- `drain() -> Drain` — lazy; `next_pair(&bodlano K,
+  &bodlano V) -> bul` yields+removes; `free()` removes
+  every remaining entry and returns the count removed
+  (upstream Drain drop). Forgetting both exhaust and
+  free leaks the drain state and leaves entries in place.
+- `retain(kaj(K, V) -> bul) -> songkhya` — removed count;
+  predicate receives copies, cannot mutate values (HB5).
+- `extract_if(kaj(K, V) -> bul) -> ExtractIf` — lazy
+  `next_pair`; `free()` releases state only, unvisited
+  entries stay (upstream drop).
+- `values_mut()` / `iter_mut()` — iterator with
+  `next_value_mut(&bodlano V)` / `next_pair` copy-out +
+  `set_value(v)` write-back to the last yielded slot (HB5).
+- `into_iter()` / `into_keys()` / `into_values()` —
+  transfer table ownership to the iterator and empty the
+  handle; iterator `free()` releases the table.
+- Iterators: exact `len()` / `size_hint()` / `is_empty()`.
+- `shrink_to(min_capacity) -> bul` — never grows;
+  shrinking below len keeps len; `shrink_to(0)` on empty
+  deallocates.
+- `try_reserve(additional) -> folafol<bul,
+  TryReserveError>` — `CapacityOverflow` or
+  `AllocError(size)`; `is_capacity_overflow()` /
+  `is_alloc_error()` / `alloc_size()` on the error.
+  Breaking change from 0.1.0 (`bul`). `reserve` returns
+  `bul` (`mittha` on overflow, no panic). Negative
+  `additional` is treated as 0.
+- `allocation_size() -> songkhya` — header+scratch (88)
+  + control + keys + values + owned string key bytes.
+- `clone() -> Self` deep independent copy; `eq(other) ->
+  bul` content equality; `debug_format(&bodlano nijlekha)`
+  appends `{k: v, ...}` / `{k, ...}` in bucket order
+  (bool prints as word, string keys quoted raw).
+- `default()` associated + `hashmap_default()`-style free
+  forms; `extend(other) -> songkhya` and
+  `extend_iter(&bodlano Iter) -> songkhya` (count
+  inserted/processed); `hashmap_from_iter(&bodlano Iter)`
+  free constructors (same pattern for set/Str types).
+- HashSet: `get(val) -> bikolpo<K>`, `replace(val) ->
+  bikolpo<K>` old, `take(val) -> bikolpo<K>`,
+  `get_or_insert(val) -> K`, `get_or_insert_with(kaj() ->
+  K) -> K` (upstream takes value + closure; ours is
+  closure-only).
+- StrHashSet shapes differ (string element cannot return
+  by value): `get(val, &bodlano nijlekha) -> bul`,
+  `take(val, out) -> bul`, `replace(val) -> bul`
+  (`sotto` = was present), `get_or_insert(val) -> bul`,
+  `get_or_insert_with(kaj(&bodlano nijlekha) -> bul)`.
+- Str predicates receive the stored key as `&lekha` over
+  a copied buffer — do not retain it. Inline closure
+  literals with `&lekha` parameters do not coerce (HB6):
+  use a named function or a let-bound closure with an
+  annotated type for Str retain/extract_if.

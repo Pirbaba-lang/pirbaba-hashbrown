@@ -10,39 +10,44 @@ compiler/std problem hit is logged in
 [docs/PIRBABA_PROBLEMS.md](docs/PIRBABA_PROBLEMS.md) and
 forwarded to the Pirbaba creator chat.
 
-**Status: Step 1 (package 0.1.0, requires Pirbaba >= 0.13.1)
-— core only.** Own open-addressing table with SwissTable-
+**Status: Step 2 (package 0.2.0, requires Pirbaba >= 0.13.1)
+— core + everyday surface.** Own open-addressing table with SwissTable-
 spirit control bytes (7-bit h2 tag, EMPTY/DELETED), 16-wide
 group probing (scalar scan; SIMD probing is a later step),
 growth + rehash, tombstone deletion with same-size cleanup
 rehash, 7/8 load factor, `reserve`/`with_capacity`.
 `HashMap<K, V>` / `HashSet<K>` generic over scalar
 (word-sized) K/V, `StrHashMap` / `StrHashSet` for string
-keys, entry API, iteration (order unspecified), FxHash-style
-default hasher with kind+seed selection. This is not full
-hashbrown parity: no `HashTable`, raw entry, rayon, serde,
-allocator API, set operations, drain/retain, or SIMD yet —
+keys, entry API with completion (or_insert_with/and_modify/
+or_default), drain/retain/extract_if, clone/eq/debug_format,
+try_reserve with TryReserveError, iteration (order
+unspecified), FxHash-style default hasher with kind+seed
+selection. This is not full hashbrown parity: no `HashTable`,
+raw entry, rayon, serde, allocator API, set algebra, or
+SIMD yet —
 see [docs/PARITY.md](docs/PARITY.md) for the honest
 have/partial/missing matrix and [docs/API.md](docs/API.md)
 for the API reference.
 
-Step 1 verdict (CI run 51142181458, commit 5c9fbcc, all
-three jobs green on Pirbaba 0.13.1, checksum-verified
-install): in-binary cases **112/112**, run_tests **10/10**,
-differential **18,011/18,011 lines exact, mismatched 0,
-allowlisted 0** (5 sequences, 18,000 ops), clean-HOME
-consumer proof exact. Library 1,282 lines; parity
-25 DONE / 21 PARTIAL / 108 MISSING of 154 inventoried rows.
-Problems HB1-HB3 in docs/PIRBABA_PROBLEMS.md.
+Step 1 verdict (CI run 51142181458, commit 5c9fbcc):
+cases 112/112, run_tests 10/10, differential 18,011/18,011
+exact (5 sequences, 18,000 ops), parity 25/21/108 of 154.
+Step 2 verdict: pending CI on the Step 2 commit (this
+paragraph is updated with the run id once green — never
+claimed before). Step 2 targets: cases 299, run_tests 11,
+differential 8 sequences / 27,000 ops, parity 42 DONE /
+48 PARTIAL / 64 MISSING of 154. Problems HB1-HB6 in
+docs/PIRBABA_PROBLEMS.md.
 
 Verification is CI-only (GitHub Actions): in-binary counted
 cases, demo + consumer exact-output checks, a clean-HOME
 consumer proof, and a differential job against real
-hashbrown 0.17.2 — 5 seeded operation sequences, 18,000 ops
-(insert/get/contains/remove/len/clear/iterate-checksum over
-int map, string map, and set), transcripts compared
-byte-for-byte, allowlist 0. Iteration order and hash values
-are never compared (both differ by design).
+hashbrown 0.17.2 — 8 seeded operation sequences, 27,000 ops
+(core ops plus get_mut/update, try_insert, entry chains,
+clone/eq, retain/extract_if/drain, set get/replace/take),
+transcripts compared byte-for-byte, allowlist 0. Iteration
+order and hash values are never compared (both differ by
+design).
 
 ## Usage
 
@@ -83,16 +88,14 @@ itself imports only `alloc` + `string`.
 
 ## Trilingual API (1:1:1 law, measured)
 
-Type names stay English (Pirbaba has no type alias, clap
-CL1). Method counts in `src/lib.prr`, Step 1: **108 English,
-60 Banglish, 34 Bangla** impl methods, plus public free
-functions **8 English / 8 Banglish / 8 Bangla** (constructors
-+ hash functions) and hasher-kind constants 3/3/3. Core ops
-(insert/get/contains/remove/len/is_empty/clear/capacity)
-are trilingual on every map/set type; Bangla coverage of
-constructors-as-methods, reserve, entry, and iteration is
-thinner — partial 1:1:1, counted honestly, completion is a
-later-step item (method-cap budget permitting).
+Type names stay English (clap CL1). Method counts in
+`src/lib.prr`, Step 2: **242 English, 204 Banglish, 204
+Bangla** impl methods (650 total; Step 1: 108/60/34), plus
+50 public free functions (16 Bangla) and hasher-kind
+constants 3/3/3. Every Step 2 public method has Banglish +
+Bangla aliases and Step 1 alias gaps were closed where
+cheap; English still leads on constructors/iterator
+primaries — partial 1:1:1, counted honestly.
 
 ```pirbaba
 dhoro o1: bikolpo<songkhya> = map.dhokao(1, 10);   // Banglish
@@ -117,7 +120,15 @@ dhoro w: bikolpo<songkhya> = map.পাও(2);
   may differ from upstream for the same op sequence.
 - Allocation failure: insert returns `nei` / set insert
   returns `mittha` and the table is unchanged (upstream
-  panics; Step 1 shape, see PARITY).
+  panics); `try_reserve` returns `folafol<bul,
+  TryReserveError>` distinguishing capacity overflow from
+  allocation failure; `reserve` returns `bul`.
+- No `&mut V` into the table (HB5): `get_mut` copies out,
+  `update(key, kaj(V) -> V)` mutates in place. No `(K, V)`
+  tuple returns (HB4): `remove_entry`/`get_key_value` use
+  out-params. `drain()` removes lazily; its `free()`
+  removes the rest. `into_iter`/`into_keys`/`into_values`
+  transfer table ownership to the iterator.
 - Single-threaded use; mutating a map while iterating it
   or while holding an `Entry` is unsupported (upstream
   forbids both by borrow).

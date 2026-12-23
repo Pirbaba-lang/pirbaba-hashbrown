@@ -26,11 +26,12 @@ kaj print_num(n: songkhya) -> songkhya {
   ferot nijlekha_chhapao(&out);
 }
 kaj bump(map: &bodlano StrHashMap, word: &lekha) -> songkhya {
+  // Step 2 entry chain: and_modify + or_insert
   dhoro bodlano e: StrEntry = map.entry(word);
-  dhoro cur: songkhya = e.or_insert(0);
-  dhoro old: bikolpo<songkhya> = e.insert(cur + 1);
+  dhoro bodlano e2: StrEntry = e.and_modify(|v: songkhya| -> songkhya { ferot v + 1; });
+  dhoro cur: songkhya = e2.or_insert(1);
   dhoro f: songkhya = e.free();
-  ferot cur + 1;
+  ferot cur;
 }
 kaj mul() -> songkhya {
   dhoro bodlano counts: StrHashMap = str_hashmap_new();
@@ -52,7 +53,13 @@ kaj mul() -> songkhya {
   dhoro q4: songkhya = print_num(counts.len());
   dhoro q5: songkhya = chhapao(" seen=");
   dhoro q6: songkhya = print_num(seen.doirgho());
+  dhoro bodlano counts_clone: StrHashMap = counts.clone();
+  dhoro q8: songkhya = chhapao(" clone_eq=");
+  dhoro bodlano clone_eq: songkhya = 0;
+  jodi counts_clone.eq(&counts) { clone_eq = 1; }
+  dhoro q9: songkhya = print_num(clone_eq);
   dhoro q7: songkhya = chhapao_line("");
+  dhoro cf: songkhya = counts_clone.free();
   dhoro f1: songkhya = counts.free();
   dhoro f2: songkhya = seen.free();
   ferot 0;

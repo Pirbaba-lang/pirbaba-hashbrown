@@ -1,6 +1,6 @@
 # pirbaba-hashbrown — parity with rust-lang/hashbrown
 
-Step 1 parity inventory. This document is the honest ledger: what the
+Step 2 parity inventory (same 154-row denominator as Step 1). This document is the honest ledger: what the
 Pirbaba reimplementation covers, what it only partly covers, and what it
 does not cover at all. It is not a claim of drop-in compatibility.
 
@@ -30,9 +30,8 @@ does not cover at all. It is not a claim of drop-in compatibility.
   at 0.17.2: `default-hasher`, `inline-more`, `allocator-api2`,
   `equivalent`, `raw-entry`. Optional: `serde`, `rayon` (implicit via the
   optional dependency), `nightly`, `rustc-internal-api`,
-  `rustc-dep-of-std`. pirbaba-hashbrown has no feature-flag system in
-  Step 1; a gated upstream item is still inventoried and marked missing
-  unless Step 1 implements it.
+  `rustc-dep-of-std`. pirbaba-hashbrown has no feature-flag system; a gated upstream item
+  is still inventoried and marked missing unless implemented.
 - `src/raw.rs` (`RawTable`, `RawIter`, …) and `src/control/` (`Tag`,
   `Group`, `BitMask`) are `pub(crate)` upstream — internal machinery, not
   public API. They appear in the engine table because behavioural parity
@@ -40,58 +39,68 @@ does not cover at all. It is not a claim of drop-in compatibility.
 
 ## Status meanings
 
-- **DONE** — implemented in Step 1 with the upstream-shaped semantics for
-  the types Step 1 supports (see the type-generality deviation below;
+- **DONE** — implemented with the upstream-shaped semantics for the types supported (see the type-generality deviation below;
   that limitation is counted once, in its own row, not re-charged against
   every method row).
 - **PARTIAL** — something exists, but shape, generality, algorithm, or
   exact semantics differ from upstream in a way a user could observe.
-- **MISSING** — not in Step 1. The Notes column suggests the step that
+- **MISSING** — not implemented. The Notes column suggests the step that
   should add it.
 
-## Summary (Step 1)
+## Summary (Step 2)
 
-Of the **154 inventoried rows** in the tables below:
+Of the **154 inventoried rows** in the tables below (same denominator
+as Step 1; no rows added, removed, or split):
 
-- **DONE: 25 / 154 (16%)**
-- **PARTIAL: 21 / 154 (14%)**
-- **MISSING: 108 / 154 (70%)**
+- **DONE: 42 / 154 (27%)** (Step 1: 25)
+- **PARTIAL: 48 / 154 (31%)** (Step 1: 21)
+- **MISSING: 64 / 154 (42%)** (Step 1: 108)
 
-DONE + PARTIAL together: 46 / 154 (30%).
+DONE + PARTIAL together: 90 / 154 (58%) (Step 1: 46 / 154, 30%).
 
 Read the summary as coverage of the inventoried rows only. Most missing
-rows are whole upstream subsystems (`HashTable`, raw entry, rayon, serde)
-that Step 1 deliberately did not attempt; the core map/set operations a
-first consumer needs are the DONE rows.
+rows are whole upstream subsystems (`HashTable`, raw entry, rayon, serde,
+allocator API, set algebra) not yet attempted. Many PARTIAL rows are
+Step 2 everyday-surface items whose semantics match but whose shape is
+forced by the language (out-params instead of `(K, V)` tuples, HB4;
+copy-out/`update` instead of `&mut V`, HB5; named methods instead of
+trait impls).
 
-## What Step 1 is
+## What Step 2 is
 
-- An own open-addressing, SwissTable-spirit table written in Pirbaba:
-  control bytes with a 7-bit `h2` tag plus `EMPTY`/`DELETED` markers,
-  group probing with a scalar group scan (no SIMD yet), growth with
-  rehash, tombstone deletion with same-size rehash cleanup, a 7/8 load
-  factor, and `reserve`/`with_capacity`.
-- `HashMap<K, V>` generic over scalar `K`/`V` (`i64`/`bool`, word-stored):
-  `new`, `with_capacity`, `insert` → `Option` old value, `get`,
-  `contains_key`, `remove` → `Option`, `len`, `is_empty`, `clear`,
-  `capacity`, `reserve`, iteration (`iter`/`keys`/`values`, order
-  unspecified), `entry` (occupied/vacant, `or_insert`), a get-mut-style
-  update path through entry (no `and_modify` closure shape), and
-  `shrink_to_fit`. No `retain`/`drain` in Step 1.
-- `HashSet<K>` generic over scalar `K`: `new`, `with_capacity`,
-  `insert` → `bool`, `contains`, `remove` → `bool`, `len`, `is_empty`,
-  `clear`, `capacity`, `reserve`, `iter`.
-- `StrHashMap` (`String` key → `i64`) and `StrHashSet` (`String`): the
-  same core operations, owned key copies, iteration, and lookup by
-  string slice. These have no direct upstream counterpart — upstream gets
-  string keys from generic `K: Hash + Eq` plus borrowed lookup — so they
-  are Pirbaba-side additions and are **not** counted in the parity
-  denominator.
-- Default hasher: FxHash-style rotate-xor-multiply for integers and
-  strings, with public hash functions and a hasher-selection/seed hook.
-- Trilingual English/Banglish/Bangla aliases for the main entry points.
+Step 1 core (own SwissTable-spirit table, generic scalar
+`HashMap<K, V>` / `HashSet<K>`, `StrHashMap` / `StrHashSet`, entry,
+iteration, FxHash-style hasher with kind+seed hook) plus the everyday
+surface on all four types where it applies:
 
-Alias counts (measured in src/lib.prr, Step 1): 108 English / 60 Banglish / 34 Bangla impl methods; public free functions 8 / 8 / 8; hasher-kind constants 3 / 3 / 3. Core ops are trilingual on every map/set type; overall coverage is partial 1:1:1, not complete.
+- `get_mut` (copy-out) + `update(key, kaj(V) -> V)`, `at`,
+  `get_key_value` / `remove_entry` (out-params), `try_insert`
+  (`folafol<V, V>`), `insert_entry`.
+- Entry completion: `or_insert_with`, `or_insert_with_key`,
+  `or_default`, `and_modify` (chainable), entry `get_mut`,
+  `insert_entry`, `remove_entry`, `replace_key`.
+- `drain` / `retain` / `extract_if` (lazy iterators; drain `free()`
+  removes the rest, extract_if `free()` keeps unvisited entries).
+- `values_mut` / `iter_mut` (copy-out + `set_value` write-back),
+  `into_iter` / `into_keys` / `into_values` (ownership transfer),
+  iterator `len` / `size_hint` / `is_empty` (exact).
+- `shrink_to`, `try_reserve` returning `folafol<bul, TryReserveError>`
+  (CapacityOverflow vs AllocError), `allocation_size`.
+- Trait-surface equivalents as named methods: `clone`, `eq`,
+  `debug_format`, `default`, `extend` / `extend_iter`, `from_iter`
+  free functions.
+- Set `get` / `replace` / `take` / `get_or_insert(_with)`.
+- Trilingual aliases for every new public item, plus Step 1 alias
+  gaps closed (Bangla iteration/reserve/free aliases).
+
+Alias counts (measured in src/lib.prr, Step 2): **242 English / 204
+Banglish / 204 Bangla** impl methods (650 total; Step 1: 108/60/34,
+202 total); public free functions 50 total (Step 1: 26 by the same
+count, excluding `hb_*` internals), 16 of them Bangla (Step 1: 8);
+hasher-kind constants 3 / 3 / 3. English still leads because
+constructors, `buckets`/`hasher_kind`, and iterator `next_*` primaries
+have no Banglish/Bangla twins for every type; overall coverage is
+partial 1:1:1, not complete.
 
 ## Deviations and semantic differences (read before trusting parity)
 
@@ -146,13 +155,30 @@ Alias counts (measured in src/lib.prr, Step 1): 108 English / 60 Banglish / 34 B
    claimed in Step 1.
 9. **Failure behaviour.** Upstream `reserve` panics on capacity overflow
    / allocation failure and `try_reserve` returns `TryReserveError`.
-   Step 1 has no `try_reserve` and no specified overflow contract;
-   absurd capacities are untested territory, not parity.
-10. **No trait surface.** Pirbaba Step 1 exposes functions/methods, not
-    Rust traits: no `Clone`/`Eq`/`Debug`/`Default`/`Index`/
-    `FromIterator`/`Extend`/`IntoIterator` equivalents, and no iterator
-    protocol guarantees (`ExactSizeIterator`, `FusedIterator`, `size_hint`
-    exactness) beyond "visits each element once".
+   Step 2 `try_reserve` returns `folafol<bul, TryReserveError>` with the
+   CapacityOverflow/AllocError distinction (overflow is tested;
+   alloc failure is not forced in tests and its reported size is
+   approximate). `reserve` returns `bul` instead of panicking, and
+   `insert` on allocation failure returns `nei` with the table
+   unchanged. Negative `additional` is treated as 0 (upstream takes
+   `usize`).
+10. **Trait surface as named methods.** Step 2 implements
+    `clone`/`eq`/`debug_format`/`default`/`extend`/`from_iter`/`at`
+    equivalents, but Pirbaba std has no `Clone`/`Eq`/`Debug`/`Default`/
+    `Index`/`FromIterator`/`Extend`/`IntoIterator` traits to implement,
+    and the std `Iterator` trait's `Item = (K, V)` is blocked by the
+    generic-tuple limit (HB4). Iterators expose exact
+    `len`/`size_hint`/`is_empty` instead.
+11. **No `&mut V` into the table (HB5).** `get_mut` copies out,
+    `update(key, kaj(V) -> V)` mutates in place, `values_mut`/
+    `iter_mut` copy out + `set_value` write-back, `retain`/
+    `extract_if` predicates receive values by copy and cannot mutate
+    them (upstream `FnMut(&K, &mut V)` can). Semantics match for pure
+    predicates; aliasing-observable programs differ.
+12. **No `(K, V)` tuple returns (HB4).** `get_key_value`,
+    `remove_entry`, and entry `remove_entry` use out-params + `bul`.
+    `try_insert` returns `folafol<V, V>` (inserted vs existing value),
+    not `Result<&mut V, OccupiedError>`.
 
 ## Parity tables
 
@@ -169,10 +195,10 @@ Alias counts (measured in src/lib.prr, Step 1): 108 English / 60 Banglish / 34 B
 | Engine | `RawTable` / `RawIter` / raw bucket access (`raw.rs`, internal) | MISSING | Internal upstream; no public raw-table surface in Step 1. Step: with `HashTable`. |
 | Engine | SIMD group impls: SSE2, NEON, LSX, generic word-parallel (`control/group/`) | MISSING | Needs Pirbaba SIMD/FFI story first. Later step. |
 | Engine | `BitMask` match iteration (`control/bitmask.rs`) | MISSING | Part of the SIMD group machinery. Later step. |
-| Engine | Allocation layout, `allocation_size` accounting | MISSING | No size reporting in Step 1. Step 2+. |
-| Engine | Drop / free of table buffer and owned keys | PARTIAL | Explicit `free()` releases buffers + owned keys; no Drop, forgetting leaks. |
-| Engine | Capacity-overflow / alloc-failure handling (`TryReserveError` path) | MISSING | No specified contract yet. Step: with `try_reserve`. |
-
+| Engine | Allocation layout, `allocation_size` accounting | PARTIAL | Step 2: `allocation_size()` reports header+ctrl+keys+vals+owned key bytes; layout differs from upstream. |
+ || Engine | Drop / free of table buffer and owned keys | PARTIAL | Explicit `free()` releases buffers + owned keys; no Drop, forgetting leaks. |
+| Engine | Capacity-overflow / alloc-failure handling (`TryReserveError` path) | PARTIAL | Step 2: `try_reserve` returns `TryReserveError`; `reserve` returns `bul` instead of panicking. |
+ |
 ### `HashMap` (`map.rs`, re-exported as `hashbrown::HashMap` and `hash_map::*`)
 
 | Area | Upstream item | Status | Notes / step |
@@ -192,44 +218,44 @@ Alias counts (measured in src/lib.prr, Step 1): 108 English / 60 Banglish / 34 B
 | HashMap | `get` | DONE | By key type; borrowed `get<Q>` counted under `Equivalent` below. |
 | HashMap | `contains_key` | DONE | By key type. |
 | HashMap | `remove` → `Option<V>` | DONE | Tombstone deletion. |
-| HashMap | `get_mut` | PARTIAL | Update path via entry shape; no direct `&mut V`-returning `get_mut`. Step 2. |
-| HashMap | `entry` → `Entry` (occupied/vacant) | PARTIAL | Core occupied/vacant + `or_insert`; full entry method set missing (rows below). |
-| HashMap | `Entry::or_insert` | DONE | |
-| HashMap | `Entry::or_insert_with` / `or_insert_with_key` / `or_default` / `or_insert_entry` | MISSING | Closure/default entry forms. Step 2. |
-| HashMap | `Entry::and_modify` / `and_replace_entry_with` | PARTIAL | No `and_modify` closure shape; entry-based update only. Step 2. |
-| HashMap | `Entry::key` / `into_map`; `OccupiedEntry` full set (`get`, `get_mut`, `into_mut`, `into_entry`, `insert`, `remove`, `remove_entry`, `replace_key`, `replace_key_unchecked`, `replace_entry_with`, `into_map`, `key`) | MISSING | Beyond Step 1 entry core. Step 2. |
-| HashMap | `VacantEntry::insert` / `insert_entry` / `into_key` / `key` / `into_map` | PARTIAL | Vacant insertion exists through `or_insert`; named vacant-entry methods not all present. Step 2. |
-| HashMap | `entry_ref` → `EntryRef` / `VacantEntryRef` (+ their methods) | MISSING | Borrowed-key entry. Step 3+. |
-| HashMap | `get_key_value` / `get_key_value_mut` | MISSING | Step 2. |
-| HashMap | `get_disjoint_mut` / `get_many_mut` | MISSING | Multi-key mutable lookup. Step 3+. |
+| HashMap | `get_mut` | PARTIAL | Step 2: get_mut(key, &bodlano V) copy-out + update(key, kaj(V) -> V) in place; no &mut V return (HB5). |
+ || HashMap | `entry` → `Entry` (occupied/vacant) | PARTIAL | Step 2: full everyday entry completion on one unified Entry type; no Occupied/Vacant enum split. 
+ || HashMap | `Entry::or_insert` | DONE | |
+| HashMap | `Entry::or_insert_with` / `or_insert_with_key` / `or_default` / `or_insert_entry` | PARTIAL | Step 2: first three done; `or_insert_entry` is `Entry::insert_entry` returning the old value, not an occupied entry. |
+ || HashMap | `Entry::and_modify` / `and_replace_entry_with` | PARTIAL | Step 2: `and_modify(kaj(V) -> V)` done, chainable; `and_replace_entry_with` missing. 
+ || HashMap | `Entry::key` / `into_map`; `OccupiedEntry` full set (`get`, `get_mut`, `into_mut`, `into_entry`, `insert`, `remove`, `remove_entry`, `replace_key`, `replace_key_unchecked`, `replace_entry_with`, `into_map`, `key`) | PARTIAL | Step 2: key/get/get_mut/insert/remove/remove_entry/replace_key on the unified Entry; no separate OccupiedEntry type, no into_mut/into_entry/into_map/replace_entry_with. 
+ || HashMap | `VacantEntry::insert` / `insert_entry` / `into_key` / `key` / `into_map` | PARTIAL | Step 2: insert/insert_entry/key on the unified Entry; no into_key/into_map. 
+ || HashMap | `entry_ref` → `EntryRef` / `VacantEntryRef` (+ their methods) | MISSING | Borrowed-key entry. Step 3+. |
+| HashMap | `get_key_value` / `get_key_value_mut` | PARTIAL | Step 2: `get_key_value` via out-params (HB4 tuple limit); `get_key_value_mut` missing (HB5). |
+ || HashMap | `get_disjoint_mut` / `get_many_mut` | MISSING | Multi-key mutable lookup. Step 3+. |
 | HashMap | `get_disjoint_unchecked_mut` / `get_many_unchecked_mut` (unsafe) | MISSING | Unsafe variants. Later step, if ever. |
 | HashMap | `get_disjoint_key_value_mut` / `get_many_key_value_mut` (+ unchecked forms) | MISSING | Step 3+. |
 | HashMap | `insert_unique_unchecked` (unsafe) | MISSING | Later step, if ever. |
-| HashMap | `try_insert` → `Result<&mut V, OccupiedError>`; `OccupiedError` type | MISSING | Step 2. |
-| HashMap | `remove_entry` → `Option<(K, V)>` | MISSING | Step 2. |
-| HashMap | `reserve` | DONE | |
-| HashMap | `try_reserve` → `Result<(), TryReserveError>` | MISSING | Step 2, with the error type. |
-| HashMap | `shrink_to_fit` | DONE | |
-| HashMap | `shrink_to(min_capacity)` | MISSING | Step 2. |
-| HashMap | `drain` → `Drain` | MISSING | Explicitly out of Step 1. Step 2. |
-| HashMap | `retain` | MISSING | Explicitly out of Step 1. Step 2. |
-| HashMap | `extract_if` → `ExtractIf` | MISSING | Step 2/3. |
-| HashMap | `iter` → `Iter` | DONE | Order unspecified both sides. |
+| HashMap | `try_insert` → `Result<&mut V, OccupiedError>`; `OccupiedError` type | PARTIAL | Step 2: `folafol<V, V>` — thik(inserted) / bhul(existing); no OccupiedError type or &mut return (HB5). |
+ || HashMap | `remove_entry` → `Option<(K, V)>` | PARTIAL | Step 2: out-param form returning `bul` (HB4 tuple limit); semantics exact. 
+ || HashMap | `reserve` | DONE | |
+| HashMap | `try_reserve` → `Result<(), TryReserveError>` | PARTIAL | Step 2: `folafol<bul, TryReserveError>`; alloc-failure size is approximate and unforced in tests. |
+ || HashMap | `shrink_to_fit` | DONE | |
+| HashMap | `shrink_to(min_capacity)` | DONE | Step 2. Shrinking below len keeps len; never grows. |
+ || HashMap | `drain` → `Drain` | DONE | Step 2: next_pair yields+removes; free() removes the rest (upstream Drain drop). 
+ || HashMap | `retain` | PARTIAL | Step 2: `retain(kaj(K, V) -> bul)` returns removed count; predicate cannot mutate values (upstream FnMut(&K, &mut V)). 
+ || HashMap | `extract_if` → `ExtractIf` | PARTIAL | Step 2: lazy next_pair iterator; predicate cannot mutate values. 
+ || HashMap | `iter` → `Iter` | DONE | Order unspecified both sides. |
 | HashMap | `keys` → `Keys` / `values` → `Values` | DONE | Order unspecified both sides. |
-| HashMap | `values_mut` → `ValuesMut` / `iter_mut` → `IterMut` | MISSING | Mutable iteration. Step 2. |
-| HashMap | `into_keys` → `IntoKeys` / `into_values` → `IntoValues` / owned `IntoIter` | MISSING | Consuming iteration; also needs the free/ownership story. Step 2/3. |
-| HashMap | `allocation_size` | MISSING | Step 2+. |
-| HashMap | Iterator trait guarantees (`ExactSizeIterator`, `FusedIterator`, exact `size_hint`, `Clone`/`Debug`/`Default` on iterator types) | MISSING | Iteration visits each element once; no protocol parity claimed. Step 2+. |
-| HashMap | `Clone` | MISSING | Step 2. |
-| HashMap | `PartialEq` / `Eq` | MISSING | Step 2. |
-| HashMap | `Debug` | MISSING | Step 2. |
-| HashMap | `Default` | MISSING | `new` exists; no default-construction trait shape. Step 2. |
-| HashMap | `Index<&Q>` (`map[&key]`, panicking) | MISSING | Step 3+. |
-| HashMap | `From<[(K, V); N]>` | MISSING | Step 2/3. |
-| HashMap | `FromIterator<(K, V)>` | MISSING | Step 2/3. |
-| HashMap | `Extend<(K, V)>` / `Extend<(&K, &V)>` / `Extend<&(K, V)>` | MISSING | Step 2/3. |
-| HashMap | `IntoIterator` for `&HashMap` / `&mut HashMap` / `HashMap` | MISSING | Named `iter` exists; no for-loop protocol parity. Step 2+. |
-
+| HashMap | `values_mut` → `ValuesMut` / `iter_mut` → `IterMut` | PARTIAL | Step 2: copy-out next_value_mut/next_pair + set_value write-back (HB5, no &mut V). |
+ || HashMap | `into_keys` → `IntoKeys` / `into_values` → `IntoValues` / owned `IntoIter` | DONE | Step 2: into_keys/into_values/into_iter transfer table ownership to the iterator. 
+ || HashMap | `allocation_size` | PARTIAL | Step 2; layout accounting differs from upstream. 
+ || HashMap | Iterator trait guarantees (`ExactSizeIterator`, `FusedIterator`, exact `size_hint`, `Clone`/`Debug`/`Default` on iterator types) | PARTIAL | Step 2: exact len()/size_hint()/is_empty() on iterators; no Iterator trait impl (Item=(K,V) blocked by HB4). 
+ || HashMap | `Clone` | DONE | Step 2: deep copy, independent table. 
+ || HashMap | `PartialEq` / `Eq` | DONE | Step 2: content eq(), hasher/buckets may differ. 
+ || HashMap | `Debug` | PARTIAL | Step 2: debug_format into nijlekha, bucket order; bool prints as word, string keys quoted raw. 
+ || HashMap | `Default` | DONE | Step 2: assoc default() + free hashmap_default forms; no Default trait in Pirbaba std. 
+ || HashMap | `Index<&Q>` (`map[&key]`, panicking) | PARTIAL | Step 2: at(key) -> bikolpo<V>; no Index trait/operator overloading in Pirbaba, no panic form. 
+ || HashMap | `From<[(K, V); N]>` | MISSING | Step 2/3. |
+| HashMap | `FromIterator<(K, V)>` | PARTIAL | Step 2: hashmap_from_iter over HashMapIter; no FromIterator trait. |
+ || HashMap | `Extend<(K, V)>` / `Extend<(&K, &V)>` / `Extend<&(K, V)>` | PARTIAL | Step 2: extend(other map) + extend_iter(iterator). 
+ || HashMap | `IntoIterator` for `&HashMap` / `&mut HashMap` / `HashMap` | PARTIAL | Step 2: iter/iter_mut/into_iter named methods; no for-loop protocol. 
+ |
 ### `HashSet` (`set.rs`, re-exported as `hashbrown::HashSet` and `hash_set::*`)
 
 | Area | Upstream item | Status | Notes / step |
@@ -248,38 +274,38 @@ Alias counts (measured in src/lib.prr, Step 1): 108 English / 60 Banglish / 34 B
 | HashSet | `insert` → `bool` (newly inserted) | DONE | Scalar `T`. |
 | HashSet | `contains` | DONE | By element type; borrowed `contains<Q>` counted under `Equivalent`. |
 | HashSet | `remove` → `bool` | DONE | Tombstone deletion. |
-| HashSet | `get` → `Option<&T>` (canonical stored element) | MISSING | Step 2. |
-| HashSet | `get_or_insert` / `get_or_insert_with` | MISSING | Step 2/3. |
-| HashSet | `entry` → set `Entry` / `OccupiedEntry` / `VacantEntry` (+ methods) | MISSING | Set entry API not in Step 1. Step 3. |
-| HashSet | `replace` → `Option<T>` / `take` → `Option<T>` | MISSING | Step 2. |
-| HashSet | `insert_unique_unchecked` (unsafe) | MISSING | Later step, if ever. |
+| HashSet | `get` → `Option<&T>` (canonical stored element) | DONE | Step 2 (scalar element returned by value). |
+ || HashSet | `get_or_insert` / `get_or_insert_with` | PARTIAL | Step 2: get_or_insert done; get_or_insert_with takes only the closure (upstream takes value + closure). 
+ || HashSet | `entry` → set `Entry` / `OccupiedEntry` / `VacantEntry` (+ methods) | MISSING | Set entry API not in Step 1. Step 3. |
+| HashSet | `replace` → `Option<T>` / `take` → `Option<T>` | DONE | Step 2. |
+ || HashSet | `insert_unique_unchecked` (unsafe) | MISSING | Later step, if ever. |
 | HashSet | `reserve` | DONE | |
-| HashSet | `try_reserve` → `Result<(), TryReserveError>` | MISSING | Step 2, with the error type. |
-| HashSet | `shrink_to_fit` | MISSING | In Step 1 for `HashMap` only. Step 2. |
-| HashSet | `shrink_to(min_capacity)` | MISSING | Step 2. |
-| HashSet | `drain` → `Drain` | MISSING | Step 2. |
-| HashSet | `retain` | MISSING | Step 2. |
-| HashSet | `extract_if` → `ExtractIf` | MISSING | Step 2/3. |
-| HashSet | `iter` → `Iter` | DONE | Order unspecified both sides. |
-| HashSet | Owned `IntoIter` | MISSING | Consuming iteration. Step 2/3. |
-| HashSet | `difference` → `Difference` | MISSING | Set algebra. Step 3. |
+| HashSet | `try_reserve` → `Result<(), TryReserveError>` | PARTIAL | Step 2: folafol<bul, TryReserveError>. |
+ || HashSet | `shrink_to_fit` | DONE | Present since Step 1 (row was stale); verified Step 2. 
+ || HashSet | `shrink_to(min_capacity)` | DONE | Step 2. 
+ || HashSet | `drain` → `Drain` | DONE | Step 2: next yields+removes; free() removes the rest. 
+ || HashSet | `retain` | DONE | Step 2: retain(kaj(K) -> bul) returns removed count. 
+ || HashSet | `extract_if` → `ExtractIf` | DONE | Step 2: lazy next iterator. 
+ || HashSet | `iter` → `Iter` | DONE | Order unspecified both sides. |
+| HashSet | Owned `IntoIter` | DONE | Step 2: into_iter transfers ownership. |
+ || HashSet | `difference` → `Difference` | MISSING | Set algebra. Step 3. |
 | HashSet | `symmetric_difference` → `SymmetricDifference` | MISSING | Step 3. |
 | HashSet | `intersection` → `Intersection` | MISSING | Step 3. |
 | HashSet | `union` → `Union` | MISSING | Step 3. |
 | HashSet | `is_disjoint` | MISSING | Step 3. |
 | HashSet | `is_subset` / `is_superset` | MISSING | Step 3. |
-| HashSet | `allocation_size` | MISSING | Step 2+. |
-| HashSet | Iterator trait guarantees (`ExactSizeIterator`, `FusedIterator`, `Clone`/`Debug`/`Default` on iterator and set-algebra types) | MISSING | Step 2+. |
-| HashSet | `Clone` | MISSING | Step 2. |
-| HashSet | `PartialEq` / `Eq` | MISSING | Step 2. |
-| HashSet | `Debug` | MISSING | Step 2. |
-| HashSet | `Default` | MISSING | Step 2. |
-| HashSet | `From<HashMap<T, (), S, A>>` | MISSING | Step 3+. |
-| HashSet | `From<[T; N]>` / `FromIterator<T>` | MISSING | Step 2/3. |
-| HashSet | `Extend<T>` / `Extend<&T>` | MISSING | Step 2/3. |
-| HashSet | `BitOrAssign` / `BitAndAssign` / `BitXorAssign` / `SubAssign` (`\|=`, `&=`, `^=`, `-=`) | MISSING | In-place set algebra. Step 3. |
-| HashSet | `IntoIterator` for `&HashSet` / `HashSet` | MISSING | Named `iter` exists. Step 2+. |
-
+| HashSet | `allocation_size` | PARTIAL | Step 2; layout accounting differs. |
+ || HashSet | Iterator trait guarantees (`ExactSizeIterator`, `FusedIterator`, `Clone`/`Debug`/`Default` on iterator and set-algebra types) | PARTIAL | Step 2: exact len()/size_hint()/is_empty(); no Iterator trait impl. 
+ || HashSet | `Clone` | DONE | Step 2: deep copy. 
+ || HashSet | `PartialEq` / `Eq` | DONE | Step 2: content eq(). 
+ || HashSet | `Debug` | PARTIAL | Step 2: debug_format into nijlekha, bucket order. 
+ || HashSet | `Default` | DONE | Step 2: assoc default() + free hashset_default forms. 
+ || HashSet | `From<HashMap<T, (), S, A>>` | MISSING | Step 3+. |
+| HashSet | `From<[T; N]>` / `FromIterator<T>` | PARTIAL | Step 2: hashset_from_iter over HashSetIter; array form missing. |
+ || HashSet | `Extend<T>` / `Extend<&T>` | PARTIAL | Step 2: extend(other set) + extend_iter(iterator). 
+ || HashSet | `BitOrAssign` / `BitAndAssign` / `BitXorAssign` / `SubAssign` (`\|=`, `&=`, `^=`, `-=`) | MISSING | In-place set algebra. Step 3. |
+| HashSet | `IntoIterator` for `&HashSet` / `HashSet` | PARTIAL | Step 2: iter/into_iter named methods; no for-loop protocol. |
+ |
 ### `HashTable` (`table.rs`, re-exported as `hashbrown::HashTable` and `hash_table::*`)
 
 The whole low-level table API — caller supplies hashes and equality —
@@ -334,8 +360,8 @@ is out of Step 1. Every row is missing; grouping is by function family.
 | Hasher | Custom `S: BuildHasher` type parameter on `HashMap`/`HashSet` | PARTIAL | Selection/seed hook only. Step 2+. |
 | Hasher | Random per-builder seeding (foldhash `RandomState`) | MISSING | Step 1 hashing is deterministic unless the seed hook is used. Step 2+. |
 | Equivalent | `Equivalent<K>` trait (re-exported from `equivalent` crate; blanket `Borrow` impl) + borrowed `get<Q>`/`contains_key<Q>`/`remove<Q>`/`contains<Q>` | PARTIAL | Only as string-slice lookup inside `StrHashMap`/`StrHashSet`; no generic borrowed lookup. Step 3. |
-| Errors | `TryReserveError` (`CapacityOverflow` / `AllocError { layout }`, `Display` + `Error`) | MISSING | Step 2, with `try_reserve`. |
-
+| Errors | `TryReserveError` (`CapacityOverflow` / `AllocError { layout }`, `Display` + `Error`) | PARTIAL | Step 2: enum with CapacityOverflow / AllocError(size) + is_* / alloc_size methods; no Display/Error trait. |
+ |
 ### Rayon parallel iteration (`external_trait_impls/rayon/`, feature `rayon`, off by default)
 
 | Area | Upstream item | Status | Notes / step |
@@ -365,18 +391,16 @@ is out of Step 1. Every row is missing; grouping is by function family.
 
 ## Pirbaba-side additions (no upstream counterpart, not counted above)
 
-- `StrHashMap` (`String` → `i64`) and `StrHashSet` (`String`): core
-  insert/get/contains/remove/len/is-empty/clear/capacity/reserve/iterate
-  with owned key copies and string-slice lookup. Upstream covers this
-  ground through generic `K = String` plus `Equivalent` borrowed lookup,
-  which Step 1's scalar generics cannot express.
+- `StrHashMap` (`String` → `i64`) and `StrHashSet` (`String`): the full
+  Step 1 + Step 2 everyday surface with owned key copies and
+  string-slice lookup. Upstream covers this ground through generic
+  `K = String` plus `Equivalent` borrowed lookup, which scalar
+  generics cannot express.
 - Public FxHash-style hash functions for integers and strings, and the
   hasher-selection/seed hook.
-- Trilingual English/Banglish/Bangla aliases for the main entry points
-  (counts in the placeholder line near the top, filled by the
-  coordinator).
+- Trilingual English/Banglish/Bangla aliases (counts in the summary).
 
-## Step 1 does NOT cover
+## Step 2 does NOT cover
 
 Everything marked MISSING or PARTIAL above, in plain terms:
 
@@ -388,64 +412,59 @@ Everything marked MISSING or PARTIAL above, in plain terms:
 - **No allocator API**: no `*_in` constructors, no `allocator()`, no
   allocator type parameter.
 - **No generic borrowed lookup** (`get<Q>` via `Equivalent`) outside the
-  string types; **no struct/tuple/`String` keys** in the generic map.
+  string types; **no struct/tuple/`String` keys** in the generic map;
+  no set `entry` API, no `entry_ref`.
 - **No SIMD** group probing (SSE2/NEON/LSX) and no word-parallel generic
   group; scalar scan only. No performance parity claim.
-- **No `drain`, `retain`, or `extract_if`** on map or set.
 - **No set algebra**: `union`, `intersection`, `difference`,
   `symmetric_difference`, `is_subset`, `is_superset`, `is_disjoint`, or
   the `|=`/`&=`/`^=`/`-=` operators.
-- **No `get_many`/`get_disjoint_mut`** family, no
-  `get_key_value(_mut)`, no `try_insert`/`insert_entry`-style entry
-  completion, no `values_mut`/`iter_mut`, no
-  `into_keys`/`into_values`/owned iteration.
-- **No `try_reserve`/`TryReserveError`**, no `shrink_to`, no
-  `allocation_size`, no `bucket_index`/`find_bucket_index`.
-- **No trait surface**: `Clone`, `Eq`, `Debug`, `Default`, `Index`,
-  `FromIterator`, `Extend`, `IntoIterator`, iterator-protocol guarantees.
+- **No `get_many`/`get_disjoint_mut`** family (no slice-of-keys /
+  array-of-`&mut V` return shape in Pirbaba; HB4/HB5), no
+  `get_key_value_mut`, no `and_replace_entry_with`, no
+  `OccupiedError`/`OccupiedEntry`/`VacantEntry` types, no
+  `bucket_index`/`find_bucket_index`.
+- **No trait impls** (named-method equivalents only, deviation 10),
+  no `From<[(K, V); N]>` array construction, no panicking `Index`.
 - **No exact foldhash**: hash values, bucket placement, and iteration
-  order differ from upstream; no random seeding by default.
+  order differ from upstream; no random seeding by default; no
+  `BuildHasher` trait shape.
 - **No Drop**: explicit `free()` only (deviation 7).
 - **No macros and no feature flags.**
 
-## Proposed Step 2+ ordering
+## Proposed Step 3+ ordering
 
 Ordered by consumer pain first, upstream-completeness second. Each step
 is a gate: counted tests plus a differential check against real
 hashbrown for the newly covered rows, and this file updated in the same
 change.
 
-1. **Step 2 — finish the everyday map/set surface.** Direct `get_mut` · `get_key_value(_mut)` ·
-   `remove_entry` · `try_insert` + `OccupiedError` · entry completion
-   (`or_insert_with(_key)`, `or_default`, `and_modify`, occupied/vacant
-   method sets) · `drain`/`retain`/`extract_if` · `values_mut`/`iter_mut`
-   · `try_reserve` + `TryReserveError` · `shrink_to` (map) and
-   `shrink_to_fit`/`shrink_to` (set) · set `get`/`replace`/`take` ·
-   `Clone`/`Eq`/`Debug`/`Default` equivalents · `allocation_size`.
-2. **Step 3 — generality.** Set algebra (`union`/`intersection`/
+1. **Step 3 — generality.** Set algebra (`union`/`intersection`/
    `difference`/`symmetric_difference`/`is_subset`/`is_superset`/
-   `is_disjoint` + assign operators) · set `entry` and
-   `get_or_insert(_with)` · generic borrowed lookup (`Equivalent`
-   equivalent) and `entry_ref` · `FromIterator`/`Extend`/array
-   construction · `Index` · widen generic `K`/`V` beyond scalars as
-   Pirbaba generics allow (struct keys are the real unlock; the `Str*`
-   types then become conveniences, not necessities) · hasher trait shape
-   (`BuildHasher` equivalent) and optional random seeding.
-3. **Step 4 — `HashTable`.** Caller-hash table with `find`/`find_entry`/
+   `is_disjoint` + assign equivalents) · set `entry` · generic
+   borrowed lookup (`Equivalent` equivalent) and `entry_ref` · array
+   construction · widen generic `K`/`V` beyond scalars as Pirbaba
+   generics allow (struct keys are the real unlock; the `Str*` types
+   then become conveniences, not necessities) · hasher trait shape
+   (`BuildHasher` equivalent) and optional random seeding ·
+   `get_many`/`get_disjoint_mut` if a shape emerges.
+2. **Step 4 — `HashTable`.** Caller-hash table with `find`/`find_entry`/
    `entry`, bucket access and `find_bucket_index`, `iter_hash` family,
    `retain`/`drain`/`extract_if`, disjoint-mut lookups. This is also
    where a public raw-table surface would be decided.
-4. **Step 5 — performance and exactness.** SIMD group probing
+3. **Step 5 — performance and exactness.** SIMD group probing
    (SSE2 first on x86_64, then NEON) with mirrored control bytes and
    `BitMask` iteration · exact upstream probe sequence if benchmarks
    justify it · foldhash-compatible default hasher if hash-value
-   compatibility ever becomes a requirement (it is not one today).
-5. **Later / only if a consumer appears.** Allocator API (`*_in`,
+   compatibility ever becomes a requirement (it is not one today) ·
+   bench vs upstream.
+4. **Later / only if a consumer appears.** Allocator API (`*_in`,
    `allocator()`) · raw entry API (deprecated upstream — prefer
    `HashTable`) · rustc-internal entry API · rayon parallel iteration ·
    serde impls · unsafe unchecked variants
    (`insert_unique_unchecked`, `get_disjoint_unchecked_mut`, …) ·
-   feature-flag system · `no_std` story.
+   feature-flag system · `no_std` story. Registry publish/signing is a
+   separate user gate, not a parity step.
 
 ## Maintenance rule
 
@@ -453,4 +472,5 @@ When a step lands, flip its rows in this file in the same change and
 recompute the summary from the rows. A row moves to DONE only when a
 counted test exercises the upstream-shaped semantics; "written" is not
 "done", and grouped rows move only when every named item in the row is
-covered (otherwise split the row).
+covered (otherwise split the row). Step 2 kept the Step 1 denominator
+(154) with no row splits, so fractions stay comparable.

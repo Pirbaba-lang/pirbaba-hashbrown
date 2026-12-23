@@ -111,6 +111,52 @@ kaj mul() -> songkhya {
   dhoro bodlano po_tmp_6: bikolpo<songkhya> = sm.get("cherry");
   milao po_tmp_6 { kichu(po_v_6) => { dhoro po_z_6: songkhya = print_num(po_v_6); } nei => { dhoro po_z_6: songkhya = chhapao("-"); } }
   dhoro u9: songkhya = chhapao_line("");
+  // Step 2: update / try_insert / clone+eq / retain / debug / drain
+  dhoro upd: bul = map.update(2, |v: songkhya| -> songkhya { ferot v + 1; });
+  dhoro bodlano try_err: songkhya = 0;
+  milao map.try_insert(2, 99) {
+    thik(v) => { try_err = 0 - 1; }
+    bhul(e) => { try_err = e; }
+  }
+  dhoro bodlano cloned: HashMap<songkhya, songkhya> = map.clone();
+  dhoro clone_eq: bul = cloned.eq(&map);
+  dhoro removed: songkhya = map.retain(|k: songkhya, v: songkhya| -> bul {
+    jodi k != 3 { ferot sotto; }
+    ferot mittha;
+  });
+  dhoro bodlano dm: HashMap<songkhya, songkhya> = hashmap_new::<songkhya, songkhya>();
+  dhoro dmo: bikolpo<songkhya> = dm.insert(7, 8);
+  dhoro bodlano dbg: nijlekha = nijlekha_notun();
+  dhoro dbga: songkhya = nijlekha_shuru(&bodlano dbg);
+  dhoro dbgr: songkhya = dm.debug_format(&bodlano dbg);
+  dhoro bodlano dr: Drain<songkhya, songkhya> = dm.drain();
+  dhoro bodlano dk: songkhya = 0;
+  dhoro bodlano dv: songkhya = 0;
+  dhoro bodlano dcount: songkhya = 0;
+  jotokkhon dr.next_pair(&bodlano dk, &bodlano dv) { dcount = dcount + 1; }
+  dhoro drf: songkhya = dr.free();
+  dhoro w1: songkhya = chhapao("step2 upd=");
+  dhoro bodlano upd_v: songkhya = 0;
+  milao map.get(2) {
+    kichu(v) => { upd_v = v; }
+    nei => { upd_v = 0 - 1; }
+  }
+  dhoro w2: songkhya = print_num(upd_v);
+  dhoro w3: songkhya = chhapao(" try_err=");
+  dhoro w4: songkhya = print_num(try_err);
+  dhoro w5: songkhya = chhapao(" clone_eq=");
+  dhoro w6: songkhya = print_bool(clone_eq);
+  dhoro w7: songkhya = chhapao(" retain_removed=");
+  dhoro w8: songkhya = print_num(removed);
+  dhoro w9: songkhya = chhapao(" len=");
+  dhoro w10: songkhya = print_num(map.len());
+  dhoro w11: songkhya = chhapao(" debug=");
+  dhoro w12: songkhya = nijlekha_chhapao(&dbg);
+  dhoro w13: songkhya = chhapao(" drain=");
+  dhoro w14: songkhya = print_num(dcount);
+  dhoro w15: songkhya = chhapao_line("");
+  dhoro clonedf: songkhya = cloned.free();
+  dhoro dmf: songkhya = dm.free();
   dhoro f1: songkhya = map.free();
   dhoro f2: songkhya = set.free();
   dhoro f3: songkhya = sm.free();
