@@ -1263,8 +1263,8 @@ bastobayon StrTableEntry {
   kaj or_insert(&bodlano ami, val: &lekha, out: &bodlano nijlekha) -> bul {
     jodi ami.is_occupied() { ferot ami.get(out); }
     jodi ami.is_vacant() == mittha { ferot mittha; }
-    dhoro occ: StrTableOccupiedEntry = ami.insert(val);
-    dhoro got: bul = occ.get(out);
+    dhoro bodlano occ: StrTableOccupiedEntry = ami.insert(val);
+    dhoro got: bul = ami.get(out);
     dhoro f: songkhya = occ.free();
     ferot got;
   }
