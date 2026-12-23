@@ -504,7 +504,7 @@ kaj step4_cases(pass_out: &bodlano songkhya, total_out: &bodlano songkhya) -> so
   total = total + 1; pass = pass + eq_bool("str table find", stt.find(my_str_hash("poney"), eq_poney, &bodlano stt_out), sotto);
   total = total + 1; pass = pass + eq_nij("str table find value", &stt_out, "poney");
   dhoro stt_c2: songkhya = nijlekha_khali(&bodlano stt_out);
-  total = total + 1; pass = pass + eq_bool("str table wrong-hash find", stt.find(my_str_hash("zzzzzzzz"), eq_poney, &bodlano stt_out), mittha);
+  total = total + 1; pass = pass + eq_bool("str table wrong-hash find", stt.find(my_str_hash("poney") ^ 144115188075855872, eq_poney, &bodlano stt_out), mittha);
   dhoro bodlano stt_dup: StrTableOccupiedEntry = stt.insert_unique(my_str_hash("poney"), "poney", table_str_hasher);
   dhoro stt_dupf: songkhya = stt_dup.free();
   total = total + 1; pass = pass + eq_num("str table duplicate len", stt.len(), 3);
