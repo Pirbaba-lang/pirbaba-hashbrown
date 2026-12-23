@@ -1538,18 +1538,18 @@ kaj extract_odd_len_dump(s: &lekha) -> bul {
   jodi s.doirgho() % 2 == 1 { ferot sotto; }
   ferot mittha;
 }
-kaj table_word_sum(table: &HashTable<songkhya>, sum_out: &bodlano songkhya, count_out: &bodlano songkhya) -> songkhya {
-  dhoro bodlano it: HashTableIter<songkhya> = hashtable_iter::<songkhya>(table);
+kaj table_word_sum(table: &HashTable, sum_out: &bodlano songkhya, count_out: &bodlano songkhya) -> songkhya {
+  dhoro bodlano it: HashTableIter = hashtable_iter(table);
   dhoro bodlano sum: songkhya = 0;
   dhoro bodlano count: songkhya = 0;
   dhoro bodlano done: songkhya = 0;
   jotokkhon done == 0 {
-    milao hashtable_iter_next::<songkhya>(&bodlano it) {
+    milao hashtable_iter_next(&bodlano it) {
       kichu(v) => { sum = sum + v; count = count + 1; }
       nei => { done = 1; }
     }
   }
-  dhoro f: songkhya = hashtable_iter_free::<songkhya>(&bodlano it);
+  dhoro f: songkhya = hashtable_iter_free(&bodlano it);
   sum_out = sum;
   count_out = count;
   ferot 0;
@@ -1557,7 +1557,7 @@ kaj table_word_sum(table: &HashTable<songkhya>, sum_out: &bodlano songkhya, coun
 kaj table_seq_step4(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: songkhya, collide: bul) -> songkhya {
   dhoro h: songkhya = print_header(letter, ops, keyspace);
   dhoro s: songkhya = rng_seed(seed);
-  dhoro bodlano table: HashTable<songkhya> = hashtable_new::<songkhya>();
+  dhoro bodlano table: HashTable = hashtable_new();
   dhoro bodlano hasher: kaj(songkhya) -> songkhya = caller_hash_word;
   jodi collide { hasher = caller_hash_collide; }
   dhoro bodlano op: songkhya = 0;
@@ -1576,36 +1576,36 @@ kaj table_seq_step4(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: 
       ferot mittha;
     };
     jodi kind < 30 {
-      dhoro bodlano e: TableEntry<songkhya> = hashtable_entry::<songkhya>(&bodlano table, hash, eqf, hasher);
-      dhoro occ: bul = table_entry_is_occupied::<songkhya>(&e);
-      dhoro inserted: songkhya = table_entry_or_insert::<songkhya>(&bodlano e, key);
-      dhoro ef: songkhya = table_entry_free::<songkhya>(&bodlano e);
+      dhoro bodlano e: TableEntry = hashtable_entry(&bodlano table, hash, eqf, hasher);
+      dhoro occ: bul = table_entry_is_occupied(&e);
+      dhoro inserted: songkhya = table_entry_or_insert(&bodlano e, key);
+      dhoro ef: songkhya = table_entry_free(&bodlano e);
       dhoro a: songkhya = chhapao("entry ");
       dhoro b: songkhya = print_num(key);
       dhoro c: songkhya = chhapao(" occ=");
       dhoro d: songkhya = print_bool(occ);
       dhoro e2: songkhya = chhapao(" len=");
-      dhoro f: songkhya = print_num(hashtable_len::<songkhya>(&table));
+      dhoro f: songkhya = print_num(hashtable_len(&table));
       dhoro j: songkhya = chhapao_line("");
     } nahole jodi kind < 45 {
       dhoro bodlano dup: bul = mittha;
-      milao hashtable_find::<songkhya>(&table, hash, eqf) {
+      milao hashtable_find(&table, hash, eqf) {
         kichu(v) => { dup = sotto; }
         nei => { dup = mittha; }
       }
-      dhoro bodlano occ: TableOccupiedEntry<songkhya> = hashtable_insert_unique::<songkhya>(&bodlano table, hash, key, hasher);
-      dhoro occf: songkhya = table_occupied_free::<songkhya>(&bodlano occ);
+      dhoro bodlano occ: TableOccupiedEntry = hashtable_insert_unique(&bodlano table, hash, key, hasher);
+      dhoro occf: songkhya = table_occupied_free(&bodlano occ);
       dhoro a: songkhya = chhapao("insu ");
       dhoro b: songkhya = print_num(key);
       dhoro c: songkhya = chhapao(" dup=");
       dhoro d: songkhya = print_bool(dup);
       dhoro e2: songkhya = chhapao(" len=");
-      dhoro f: songkhya = print_num(hashtable_len::<songkhya>(&table));
+      dhoro f: songkhya = print_num(hashtable_len(&table));
       dhoro j: songkhya = chhapao_line("");
     } nahole jodi kind < 60 {
       dhoro bodlano has: bul = mittha;
       dhoro bodlano gv: songkhya = 0;
-      milao hashtable_find::<songkhya>(&table, hash, eqf) {
+      milao hashtable_find(&table, hash, eqf) {
         kichu(v) => { has = sotto; gv = v; }
         nei => { has = mittha; }
       }
@@ -1616,17 +1616,17 @@ kaj table_seq_step4(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: 
       dhoro j: songkhya = chhapao_line("");
     } nahole jodi kind < 75 {
       dhoro bodlano removed: bul = mittha;
-      milao hashtable_find_entry::<songkhya>(&bodlano table, hash, eqf) {
+      milao hashtable_find_entry(&bodlano table, hash, eqf) {
         thik(occ) => {
           dhoro bodlano out_v: songkhya = 0;
-          dhoro bodlano vac: TableVacantEntry<songkhya> = table_occupied_remove::<songkhya>(&bodlano occ, &bodlano out_v);
+          dhoro bodlano vac: TableVacantEntry = table_occupied_remove(&bodlano occ, &bodlano out_v);
           removed = sotto;
-          dhoro vacf: songkhya = table_vacant_free::<songkhya>(&bodlano vac);
-          dhoro occf: songkhya = table_occupied_free::<songkhya>(&bodlano occ);
+          dhoro vacf: songkhya = table_vacant_free(&bodlano vac);
+          dhoro occf: songkhya = table_occupied_free(&bodlano occ);
         }
         bhul(abs) => {
           removed = mittha;
-          dhoro absf: songkhya = table_absent_free::<songkhya>(&bodlano abs);
+          dhoro absf: songkhya = table_absent_free(&bodlano abs);
         }
       }
       dhoro a: songkhya = chhapao("fentry ");
@@ -1634,20 +1634,20 @@ kaj table_seq_step4(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: 
       dhoro c: songkhya = chhapao(" removed=");
       dhoro d: songkhya = print_bool(removed);
       dhoro e2: songkhya = chhapao(" len=");
-      dhoro f: songkhya = print_num(hashtable_len::<songkhya>(&table));
+      dhoro f: songkhya = print_num(hashtable_len(&table));
       dhoro j: songkhya = chhapao_line("");
     } nahole jodi kind < 80 {
-      dhoro bodlano hi: HashTableHashIter<songkhya> = hashtable_iter_hash::<songkhya>(&table, hash);
+      dhoro bodlano hi: HashTableHashIter = hashtable_iter_hash(&table, hash);
       dhoro bodlano n: songkhya = 0;
       dhoro bodlano sum: songkhya = 0;
       dhoro bodlano done: songkhya = 0;
       jotokkhon done == 0 {
-        milao hashtable_hash_iter_next::<songkhya>(&bodlano hi) {
+        milao hashtable_hash_iter_next(&bodlano hi) {
           kichu(v) => { n = n + 1; sum = sum + v; }
           nei => { done = 1; }
         }
       }
-      dhoro hif: songkhya = hashtable_hash_iter_free::<songkhya>(&bodlano hi);
+      dhoro hif: songkhya = hashtable_hash_iter_free(&bodlano hi);
       dhoro a: songkhya = chhapao("ihash ");
       dhoro b: songkhya = print_num(key);
       dhoro c: songkhya = chhapao(" n=");
@@ -1656,17 +1656,17 @@ kaj table_seq_step4(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: 
       dhoro f: songkhya = print_num(sum);
       dhoro j: songkhya = chhapao_line("");
     } nahole jodi kind < 85 {
-      dhoro removed: songkhya = hashtable_retain::<songkhya>(&bodlano table, |el: songkhya| -> bul {
+      dhoro removed: songkhya = hashtable_retain(&bodlano table, |el: songkhya| -> bul {
         jodi el % 3 != 0 { ferot sotto; }
         ferot mittha;
       });
       dhoro a: songkhya = chhapao("retain removed=");
       dhoro b: songkhya = print_num(removed);
       dhoro c: songkhya = chhapao(" len=");
-      dhoro d: songkhya = print_num(hashtable_len::<songkhya>(&table));
+      dhoro d: songkhya = print_num(hashtable_len(&table));
       dhoro j: songkhya = chhapao_line("");
     } nahole jodi kind < 90 {
-      dhoro bodlano ex: TableExtractIf<songkhya> = hashtable_extract_if::<songkhya>(&bodlano table, |el: songkhya| -> bul {
+      dhoro bodlano ex: TableExtractIf = hashtable_extract_if(&bodlano table, |el: songkhya| -> bul {
         jodi el % 5 == 0 { ferot sotto; }
         ferot mittha;
       });
@@ -1674,52 +1674,52 @@ kaj table_seq_step4(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: 
       dhoro bodlano sum: songkhya = 0;
       dhoro bodlano done: songkhya = 0;
       jotokkhon done == 0 {
-        milao table_extract_if_next::<songkhya>(&bodlano ex) {
+        milao table_extract_if_next(&bodlano ex) {
           kichu(v) => { n = n + 1; sum = sum + v; }
           nei => { done = 1; }
         }
       }
-      dhoro exf: songkhya = table_extract_if_free::<songkhya>(&bodlano ex);
+      dhoro exf: songkhya = table_extract_if_free(&bodlano ex);
       dhoro a: songkhya = chhapao("extract n=");
       dhoro b: songkhya = print_num(n);
       dhoro c: songkhya = chhapao(" sum=");
       dhoro d: songkhya = print_num(sum);
       dhoro e2: songkhya = chhapao(" len=");
-      dhoro f: songkhya = print_num(hashtable_len::<songkhya>(&table));
+      dhoro f: songkhya = print_num(hashtable_len(&table));
       dhoro j: songkhya = chhapao_line("");
     } nahole jodi kind < 95 {
       jodi val % 2 == 0 {
-        dhoro ok: bul = hashtable_reserve::<songkhya>(&bodlano table, 50, hasher);
+        dhoro ok: bul = hashtable_reserve(&bodlano table, 50, hasher);
       } nahole {
-        dhoro z: songkhya = hashtable_shrink_to_fit::<songkhya>(&bodlano table, hasher);
+        dhoro z: songkhya = hashtable_shrink_to_fit(&bodlano table, hasher);
       }
       dhoro bodlano sum: songkhya = 0;
       dhoro bodlano count: songkhya = 0;
       dhoro zz: songkhya = table_word_sum(&table, &bodlano sum, &bodlano count);
       dhoro a: songkhya = chhapao("grow len=");
-      dhoro b: songkhya = print_num(hashtable_len::<songkhya>(&table));
+      dhoro b: songkhya = print_num(hashtable_len(&table));
       dhoro c: songkhya = chhapao(" sum=");
       dhoro d: songkhya = print_num(sum);
       dhoro j: songkhya = chhapao_line("");
     } nahole {
       jodi val % 7 == 0 {
-        dhoro bodlano dr: TableDrain<songkhya> = hashtable_drain::<songkhya>(&bodlano table);
+        dhoro bodlano dr: TableDrain = hashtable_drain(&bodlano table);
         dhoro bodlano n: songkhya = 0;
         dhoro bodlano sum: songkhya = 0;
         dhoro bodlano done: songkhya = 0;
         jotokkhon done == 0 {
-          milao table_drain_next::<songkhya>(&bodlano dr) {
+          milao table_drain_next(&bodlano dr) {
             kichu(v) => { n = n + 1; sum = sum + v; }
             nei => { done = 1; }
           }
         }
-        dhoro drf: songkhya = table_drain_free::<songkhya>(&bodlano dr);
+        dhoro drf: songkhya = table_drain_free(&bodlano dr);
         dhoro a: songkhya = chhapao("drain n=");
         dhoro b: songkhya = print_num(n);
         dhoro c: songkhya = chhapao(" sum=");
         dhoro d: songkhya = print_num(sum);
         dhoro e2: songkhya = chhapao(" len=");
-        dhoro f: songkhya = print_num(hashtable_len::<songkhya>(&table));
+        dhoro f: songkhya = print_num(hashtable_len(&table));
         dhoro j: songkhya = chhapao_line("");
       } nahole {
         dhoro bodlano sum: songkhya = 0;
@@ -1740,11 +1740,11 @@ kaj table_seq_step4(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: 
   dhoro a: songkhya = chhapao("end ");
   dhoro b: songkhya = chhapao(letter);
   dhoro c: songkhya = chhapao(" len=");
-  dhoro d: songkhya = print_num(hashtable_len::<songkhya>(&table));
+  dhoro d: songkhya = print_num(hashtable_len(&table));
   dhoro e2: songkhya = chhapao(" sum=");
   dhoro f: songkhya = print_num(sum);
   dhoro j: songkhya = chhapao_line("");
-  dhoro tf: songkhya = hashtable_free::<songkhya>(&bodlano table);
+  dhoro tf: songkhya = hashtable_free(&bodlano table);
   ferot 0;
 }
 kaj str_table_seq_step4(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: songkhya) -> songkhya {

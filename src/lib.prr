@@ -5,12 +5,11 @@
 //
 // Module layout: the library body lives in
 // src/hashbrown/*.prr, spliced here in source order.
-// Pirbaba 0.13.1 caps generic definitions per spliced
-// module file (126 generic impl methods + 130 generic
-// free functions in one file compile; the 257th generic
-// definition is a bare syntax error — HB13), so the
-// Step 4 caller-hash surface and its trilingual aliases
-// are separate splice units. Splice imports are
+// Pirbaba 0.13.1 caps generic definitions at 256 per
+// package (126 generic impl methods + 130 generic free
+// functions compile; the 257th is a bare syntax error —
+// HB13), so the Step 4 caller-hash surface is word-typed
+// (non-generic) with trilingual aliases. Splice imports are
 // consumer-transparent: `byabohar hashbrown;` brings in
 // every public name in the same order.
 byabohar alloc;

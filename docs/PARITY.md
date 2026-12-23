@@ -85,12 +85,17 @@ Steps 1-3 (below) plus the caller-hash `HashTable` API
 5 Entry + 7 OccupiedEntry + 2 VacantEntry + 1 AbsentEntry +
 4 iterator `iter()`):
 
-- `HashTable<T>` generic scalar/char element + `StrHashTable`
+- `HashTable` word element (scalar/char codepoint) + `StrHashTable`
   owned-string element on the same table core (kinds 4/5;
-  full caller hash stored per bucket). Generic surface is
-  free functions (HB7: generic impl methods stay 126/128,
-  none dropped) with trilingual free-function aliases;
-  StrHashTable methods carry full trilingual aliases.
+  full caller hash stored per bucket). Surface is free
+  functions with trilingual aliases; StrHashTable methods
+  carry full trilingual aliases. The element is word-typed,
+  not generic `HashTable<T>`: Pirbaba 0.13.1 caps generic
+  definitions at 256 per package (126 generic impl methods
+  + 87 generic free functions already used; the 257th is a
+  bare syntax error, HB13), so a generic HashTable surface
+  plus its trilingual aliases cannot compile in this
+  package. Generic impl methods stay 126/128, none dropped.
 - find/find_mut(copy-out+update)/find_entry/entry(hash, eq,
   hasher-for-growth)/insert_unique/get_bucket family/
   find_bucket_index/iter/iter_mut/unsafe_iter(copy-out)/
@@ -358,7 +363,7 @@ Steps 1-2 (below) plus generality / set algebra:
 ### `HashTable` (`table.rs`, re-exported as `hashbrown::HashTable` and `hash_table::*`)
 
 The whole low-level table API — caller supplies hashes and equality.
-Step 4 covers it as `HashTable<T>` free functions + `StrHashTable`
+Step 4 covers it as `HashTable` word-element free functions + `StrHashTable`
 methods (HB7); grouping is by function family. Upstream table.rs
 has 60 pub fns (41 HashTable, 5 Entry, 7 OccupiedEntry,
 2 VacantEntry, 1 AbsentEntry, 4 iterator `iter()`); every one is

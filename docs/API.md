@@ -338,13 +338,18 @@ across both handles.
 
 ## Step 4 HashTable (caller-hash API)
 
-`HashTable<T>` (generic scalar/`akkhor` element) and
+`HashTable` (word element: scalar / `akkhor` codepoint) and
 `StrHashTable` (owned-string element) mirror upstream
 `table.rs`: the caller supplies the full 64-bit hash (as a
 `songkhya` bit pattern) and equality closures. The full
-hash is stored per bucket. Generic surface is free
-functions (HB7: 126/128 generic impl methods already
-used; none dropped) — every English free function has a
+hash is stored per bucket. The element is word-typed
+(`songkhya`; char = codepoint, bool = 0/1, f64
+unsupported HB9), not generic `HashTable<T>`: Pirbaba
+0.13.1 caps generic definitions at 256 per package
+(126 generic impl methods + 87 generic free functions
+already used, HB13), so a generic surface plus aliases
+cannot compile here. Surface is free functions — every
+English free function has a
 Banglish and a Bangla alias (`hashtable_notun`,
 `হ্যাশটেবিল_নতুন`, …). `StrHashTable` is concrete: every
 method has Banglish + Bangla aliases (`khujo`, `খুঁজো`, …).
@@ -368,7 +373,7 @@ breaks the contract the same way upstream `find_mut`
 warns about. Bucket indices are valid only until the
 table is resized or entries are added/removed.
 
-### HashTable<T> free functions (English names)
+### HashTable free functions (English names)
 
 Element closures are word-typed: eq `kaj(songkhya) -> bul`
 (receives the element word), hasher

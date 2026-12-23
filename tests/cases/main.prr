@@ -1615,206 +1615,206 @@ kaj mul() -> songkhya {
   dhoro sbf: songkhya = sb.free();
   dhoro ssaf: songkhya = ssa.free();
   dhoro ssbf: songkhya = ssb.free();
-  // ---- Step 4 HashTable<T> caller-hash ----
-  dhoro bodlano ht: HashTable<songkhya> = hashtable_new::<songkhya>();
-  total = total + 1; pass = pass + eq_num("table empty len", hashtable_len::<songkhya>(&ht), 0);
-  total = total + 1; pass = pass + eq_bool("table empty is_empty", hashtable_is_empty::<songkhya>(&ht), sotto);
-  total = total + 1; pass = pass + eq_num("table empty capacity", hashtable_capacity::<songkhya>(&ht), 0);
-  total = total + 1; pass = pass + eq_num("table empty buckets", hashtable_num_buckets::<songkhya>(&ht), 0);
-  total = total + 1; pass = pass + eq_num("table empty alloc", hashtable_allocation_size::<songkhya>(&ht), 0);
+  // ---- Step 4 HashTable caller-hash ----
+  dhoro bodlano ht: HashTable = hashtable_new();
+  total = total + 1; pass = pass + eq_num("table empty len", hashtable_len(&ht), 0);
+  total = total + 1; pass = pass + eq_bool("table empty is_empty", hashtable_is_empty(&ht), sotto);
+  total = total + 1; pass = pass + eq_num("table empty capacity", hashtable_capacity(&ht), 0);
+  total = total + 1; pass = pass + eq_num("table empty buckets", hashtable_num_buckets(&ht), 0);
+  total = total + 1; pass = pass + eq_num("table empty alloc", hashtable_allocation_size(&ht), 0);
   dhoro bodlano ht_target: songkhya = 7;
   dhoro bodlano ht_found: songkhya = 0 - 1;
-  milao hashtable_find::<songkhya>(&ht, table_key_hash(7), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }) {
+  milao hashtable_find(&ht, table_key_hash(7), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }) {
     kichu(v) => { ht_found = v; }
     nei => { ht_found = 0 - 2; }
   }
   total = total + 1; pass = pass + eq_num("table empty find miss", ht_found, 0 - 2);
-  milao hashtable_find_entry::<songkhya>(&bodlano ht, table_key_hash(7), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }) {
-    thik(occ) => { total = total + 1; pass = pass + eq_num("table empty find_entry", 1, 0); dhoro f1: songkhya = table_occupied_free::<songkhya>(&bodlano occ); }
+  milao hashtable_find_entry(&bodlano ht, table_key_hash(7), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }) {
+    thik(occ) => { total = total + 1; pass = pass + eq_num("table empty find_entry", 1, 0); dhoro f1: songkhya = table_occupied_free(&bodlano occ); }
     bhul(abs) => {
       total = total + 1; pass = pass + eq_num("table empty find_entry absent", 1, 1);
-      dhoro ht_alias: HashTable<songkhya> = table_absent_into_table::<songkhya>(&abs);
-      total = total + 1; pass = pass + eq_num("absent into_table len", hashtable_len::<songkhya>(&ht_alias), 0);
-      dhoro f2: songkhya = table_absent_free::<songkhya>(&bodlano abs);
+      dhoro ht_alias: HashTable = table_absent_into_table(&abs);
+      total = total + 1; pass = pass + eq_num("absent into_table len", hashtable_len(&ht_alias), 0);
+      dhoro f2: songkhya = table_absent_free(&bodlano abs);
     }
   }
-  dhoro bodlano ht_e: TableEntry<songkhya> = hashtable_entry::<songkhya>(&bodlano ht, table_key_hash(7), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }, table_word_hasher);
-  total = total + 1; pass = pass + eq_bool("table empty entry vacant", table_entry_is_vacant::<songkhya>(&ht_e), sotto);
-  total = total + 1; pass = pass + eq_num("table entry or_insert", table_entry_or_insert::<songkhya>(&bodlano ht_e, 70001), 70001);
-  total = total + 1; pass = pass + eq_num("table len after entry insert", hashtable_len::<songkhya>(&ht), 1);
-  dhoro ht_ef: songkhya = table_entry_free::<songkhya>(&bodlano ht_e);
+  dhoro bodlano ht_e: TableEntry = hashtable_entry(&bodlano ht, table_key_hash(7), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }, table_word_hasher);
+  total = total + 1; pass = pass + eq_bool("table empty entry vacant", table_entry_is_vacant(&ht_e), sotto);
+  total = total + 1; pass = pass + eq_num("table entry or_insert", table_entry_or_insert(&bodlano ht_e, 70001), 70001);
+  total = total + 1; pass = pass + eq_num("table len after entry insert", hashtable_len(&ht), 1);
+  dhoro ht_ef: songkhya = table_entry_free(&bodlano ht_e);
   i = 1;
   jotokkhon i <= 5 {
-    dhoro bodlano occ: TableOccupiedEntry<songkhya> = hashtable_insert_unique::<songkhya>(&bodlano ht, table_key_hash(i), i * 10000 + i, table_word_hasher);
-    dhoro of: songkhya = table_occupied_free::<songkhya>(&bodlano occ);
+    dhoro bodlano occ: TableOccupiedEntry = hashtable_insert_unique(&bodlano ht, table_key_hash(i), i * 10000 + i, table_word_hasher);
+    dhoro of: songkhya = table_occupied_free(&bodlano occ);
     i = i + 1;
   }
-  total = total + 1; pass = pass + eq_num("table len 6", hashtable_len::<songkhya>(&ht), 6);
+  total = total + 1; pass = pass + eq_num("table len 6", hashtable_len(&ht), 6);
   ht_target = 3;
-  milao hashtable_find::<songkhya>(&ht, table_key_hash(3), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }) {
+  milao hashtable_find(&ht, table_key_hash(3), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }) {
     kichu(v) => { ht_found = v; }
     nei => { ht_found = 0 - 2; }
   }
   total = total + 1; pass = pass + eq_num("table find 3", ht_found, 30003);
   // wrong-hash find: deterministic miss (different probe/tag)
-  milao hashtable_find::<songkhya>(&ht, table_key_hash(3000), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }) {
+  milao hashtable_find(&ht, table_key_hash(3000), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }) {
     kichu(v) => { ht_found = v; }
     nei => { ht_found = 0 - 2; }
   }
   total = total + 1; pass = pass + eq_num("table wrong-hash find miss", ht_found, 0 - 2);
   dhoro bodlano ht_out: songkhya = 0;
-  total = total + 1; pass = pass + eq_bool("table find_mut", hashtable_find_mut::<songkhya>(&bodlano ht, table_key_hash(3), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }, &bodlano ht_out), sotto);
+  total = total + 1; pass = pass + eq_bool("table find_mut", hashtable_find_mut(&bodlano ht, table_key_hash(3), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }, &bodlano ht_out), sotto);
   total = total + 1; pass = pass + eq_num("table find_mut value", ht_out, 30003);
-  total = total + 1; pass = pass + eq_bool("table update", hashtable_update::<songkhya>(&bodlano ht, table_key_hash(3), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }, |el: songkhya| -> songkhya { ferot el + 100; }), sotto);
-  milao hashtable_find::<songkhya>(&ht, table_key_hash(3), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }) {
+  total = total + 1; pass = pass + eq_bool("table update", hashtable_update(&bodlano ht, table_key_hash(3), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }, |el: songkhya| -> songkhya { ferot el + 100; }), sotto);
+  milao hashtable_find(&ht, table_key_hash(3), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }) {
     kichu(v) => { ht_found = v; }
     nei => { ht_found = 0 - 2; }
   }
   total = total + 1; pass = pass + eq_num("table update value", ht_found, 30103);
   dhoro bodlano ht_idx: songkhya = 0 - 1;
-  milao hashtable_find_bucket_index::<songkhya>(&ht, table_key_hash(3), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }) {
+  milao hashtable_find_bucket_index(&ht, table_key_hash(3), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }) {
     kichu(v) => { ht_idx = v; }
     nei => { ht_idx = 0 - 2; }
   }
   total = total + 1; pass = pass + eq_bool("table bucket index in range", ht_idx >= 0, sotto);
-  milao hashtable_get_bucket::<songkhya>(&ht, ht_idx) {
+  milao hashtable_get_bucket(&ht, ht_idx) {
     kichu(v) => { ht_found = v; }
     nei => { ht_found = 0 - 2; }
   }
   total = total + 1; pass = pass + eq_num("table get_bucket", ht_found, 30103);
-  total = total + 1; pass = pass + eq_num("table get_bucket_unchecked", hashtable_get_bucket_unchecked::<songkhya>(&ht, ht_idx), 30103);
-  total = total + 1; pass = pass + eq_bool("table get_bucket_mut", hashtable_get_bucket_mut::<songkhya>(&bodlano ht, ht_idx, &bodlano ht_out), sotto);
-  total = total + 1; pass = pass + eq_bool("table set_bucket", hashtable_set_bucket::<songkhya>(&bodlano ht, ht_idx, 30203), sotto);
-  total = total + 1; pass = pass + eq_num("table set_bucket value", hashtable_get_bucket_unchecked::<songkhya>(&ht, ht_idx), 30203);
-  total = total + 1; pass = pass + eq_bool("table get_bucket oob safe", hashtable_get_bucket_mut::<songkhya>(&bodlano ht, 99999, &bodlano ht_out), mittha);
-  total = total + 1; pass = pass + eq_num("table get_bucket_unchecked oob safe", hashtable_get_bucket_unchecked::<songkhya>(&ht, 99999), 0);
-  milao hashtable_get_bucket_entry::<songkhya>(&bodlano ht, ht_idx) {
+  total = total + 1; pass = pass + eq_num("table get_bucket_unchecked", hashtable_get_bucket_unchecked(&ht, ht_idx), 30103);
+  total = total + 1; pass = pass + eq_bool("table get_bucket_mut", hashtable_get_bucket_mut(&bodlano ht, ht_idx, &bodlano ht_out), sotto);
+  total = total + 1; pass = pass + eq_bool("table set_bucket", hashtable_set_bucket(&bodlano ht, ht_idx, 30203), sotto);
+  total = total + 1; pass = pass + eq_num("table set_bucket value", hashtable_get_bucket_unchecked(&ht, ht_idx), 30203);
+  total = total + 1; pass = pass + eq_bool("table get_bucket oob safe", hashtable_get_bucket_mut(&bodlano ht, 99999, &bodlano ht_out), mittha);
+  total = total + 1; pass = pass + eq_num("table get_bucket_unchecked oob safe", hashtable_get_bucket_unchecked(&ht, 99999), 0);
+  milao hashtable_get_bucket_entry(&bodlano ht, ht_idx) {
     thik(occ) => {
-      total = total + 1; pass = pass + eq_num("table get_bucket_entry index", table_occupied_bucket_index::<songkhya>(&occ), ht_idx);
-      dhoro f3: songkhya = table_occupied_free::<songkhya>(&bodlano occ);
+      total = total + 1; pass = pass + eq_num("table get_bucket_entry index", table_occupied_bucket_index(&occ), ht_idx);
+      dhoro f3: songkhya = table_occupied_free(&bodlano occ);
     }
-    bhul(abs) => { total = total + 1; pass = pass + eq_num("table get_bucket_entry", 1, 0); dhoro f4: songkhya = table_absent_free::<songkhya>(&bodlano abs); }
+    bhul(abs) => { total = total + 1; pass = pass + eq_num("table get_bucket_entry", 1, 0); dhoro f4: songkhya = table_absent_free(&bodlano abs); }
   }
-  dhoro bodlano ht_occ_u: TableOccupiedEntry<songkhya> = hashtable_get_bucket_entry_unchecked::<songkhya>(&bodlano ht, 99999);
-  total = total + 1; pass = pass + eq_bool("table unchecked entry oob safe", table_occupied_get_mut::<songkhya>(&bodlano ht_occ_u, &bodlano ht_out), mittha);
-  dhoro ht_occ_uf: songkhya = table_occupied_free::<songkhya>(&bodlano ht_occ_u);
+  dhoro bodlano ht_occ_u: TableOccupiedEntry = hashtable_get_bucket_entry_unchecked(&bodlano ht, 99999);
+  total = total + 1; pass = pass + eq_bool("table unchecked entry oob safe", table_occupied_get_mut(&bodlano ht_occ_u, &bodlano ht_out), mittha);
+  dhoro ht_occ_uf: songkhya = table_occupied_free(&bodlano ht_occ_u);
   // duplicate insert_unique: stored, both counted by iter_hash
-  dhoro bodlano ht_dup: TableOccupiedEntry<songkhya> = hashtable_insert_unique::<songkhya>(&bodlano ht, table_key_hash(3), 30999, table_word_hasher);
-  dhoro ht_dupf: songkhya = table_occupied_free::<songkhya>(&bodlano ht_dup);
-  total = total + 1; pass = pass + eq_num("table duplicate len", hashtable_len::<songkhya>(&ht), 7);
-  total = total + 1; pass = pass + eq_num("table iter_hash duplicate count", hashtable_hash_iter_count::<songkhya>(&ht, table_key_hash(3)), 2);
-  total = total + 1; pass = pass + eq_num("table iter_hash exact other", hashtable_hash_iter_count::<songkhya>(&ht, table_key_hash(4)), 1);
-  total = total + 1; pass = pass + eq_num("table iter_hash none", hashtable_hash_iter_count::<songkhya>(&ht, table_key_hash(12345)), 0);
-  dhoro bodlano ht_hi: HashTableHashIter<songkhya> = hashtable_iter_hash::<songkhya>(&ht, table_key_hash(3));
+  dhoro bodlano ht_dup: TableOccupiedEntry = hashtable_insert_unique(&bodlano ht, table_key_hash(3), 30999, table_word_hasher);
+  dhoro ht_dupf: songkhya = table_occupied_free(&bodlano ht_dup);
+  total = total + 1; pass = pass + eq_num("table duplicate len", hashtable_len(&ht), 7);
+  total = total + 1; pass = pass + eq_num("table iter_hash duplicate count", hashtable_hash_iter_count(&ht, table_key_hash(3)), 2);
+  total = total + 1; pass = pass + eq_num("table iter_hash exact other", hashtable_hash_iter_count(&ht, table_key_hash(4)), 1);
+  total = total + 1; pass = pass + eq_num("table iter_hash none", hashtable_hash_iter_count(&ht, table_key_hash(12345)), 0);
+  dhoro bodlano ht_hi: HashTableHashIter = hashtable_iter_hash(&ht, table_key_hash(3));
   dhoro bodlano ht_hi_sum: songkhya = 0;
   dhoro bodlano ht_hi_n: songkhya = 0;
-  milao hashtable_hash_iter_next::<songkhya>(&bodlano ht_hi) {
+  milao hashtable_hash_iter_next(&bodlano ht_hi) {
     kichu(v) => { ht_hi_sum = ht_hi_sum + v; ht_hi_n = ht_hi_n + 1; }
     nei => { }
   }
-  milao hashtable_hash_iter_next::<songkhya>(&bodlano ht_hi) {
+  milao hashtable_hash_iter_next(&bodlano ht_hi) {
     kichu(v) => { ht_hi_sum = ht_hi_sum + v; ht_hi_n = ht_hi_n + 1; }
     nei => { }
   }
   total = total + 1; pass = pass + eq_num("table iter_hash n", ht_hi_n, 2);
   total = total + 1; pass = pass + eq_num("table iter_hash sum", ht_hi_sum, 30203 + 30999);
-  dhoro ht_hif: songkhya = hashtable_hash_iter_free::<songkhya>(&bodlano ht_hi);
-  dhoro bodlano ht_hb: HashTableHashBuckets<songkhya> = hashtable_iter_hash_buckets::<songkhya>(&ht, table_key_hash(3));
+  dhoro ht_hif: songkhya = hashtable_hash_iter_free(&bodlano ht_hi);
+  dhoro bodlano ht_hb: HashTableHashBuckets = hashtable_iter_hash_buckets(&ht, table_key_hash(3));
   dhoro bodlano ht_hb_n: songkhya = 0;
-  milao hashtable_hash_buckets_next::<songkhya>(&bodlano ht_hb) { kichu(v) => { ht_hb_n = ht_hb_n + 1; } nei => { } }
-  milao hashtable_hash_buckets_next::<songkhya>(&bodlano ht_hb) { kichu(v) => { ht_hb_n = ht_hb_n + 1; } nei => { } }
-  milao hashtable_hash_buckets_next::<songkhya>(&bodlano ht_hb) { kichu(v) => { ht_hb_n = ht_hb_n + 1; } nei => { } }
+  milao hashtable_hash_buckets_next(&bodlano ht_hb) { kichu(v) => { ht_hb_n = ht_hb_n + 1; } nei => { } }
+  milao hashtable_hash_buckets_next(&bodlano ht_hb) { kichu(v) => { ht_hb_n = ht_hb_n + 1; } nei => { } }
+  milao hashtable_hash_buckets_next(&bodlano ht_hb) { kichu(v) => { ht_hb_n = ht_hb_n + 1; } nei => { } }
   total = total + 1; pass = pass + eq_num("table iter_hash_buckets n", ht_hb_n, 2);
-  dhoro ht_hbf: songkhya = hashtable_hash_buckets_free::<songkhya>(&bodlano ht_hb);
+  dhoro ht_hbf: songkhya = hashtable_hash_buckets_free(&bodlano ht_hb);
   // entry occupied paths
-  dhoro bodlano ht_e2: TableEntry<songkhya> = hashtable_entry::<songkhya>(&bodlano ht, table_key_hash(4), |el: songkhya| -> bul { jodi el / 10000 == 4 { ferot sotto; } ferot mittha; }, table_word_hasher);
-  total = total + 1; pass = pass + eq_bool("table entry occupied", table_entry_is_occupied::<songkhya>(&ht_e2), sotto);
-  total = total + 1; pass = pass + eq_bool("table entry and_modify", table_entry_and_modify::<songkhya>(&bodlano ht_e2, |el: songkhya| -> songkhya { ferot el + 1; }), sotto);
-  total = total + 1; pass = pass + eq_num("table entry or_insert existing", table_entry_or_insert::<songkhya>(&bodlano ht_e2, 49999), 40005);
-  dhoro bodlano ht_e2occ: TableOccupiedEntry<songkhya> = table_entry_insert::<songkhya>(&bodlano ht_e2, 40044);
-  milao table_occupied_get::<songkhya>(&ht_e2occ) { kichu(v) => { ht_found = v; } nei => { ht_found = 0 - 2; } }
+  dhoro bodlano ht_e2: TableEntry = hashtable_entry(&bodlano ht, table_key_hash(4), |el: songkhya| -> bul { jodi el / 10000 == 4 { ferot sotto; } ferot mittha; }, table_word_hasher);
+  total = total + 1; pass = pass + eq_bool("table entry occupied", table_entry_is_occupied(&ht_e2), sotto);
+  total = total + 1; pass = pass + eq_bool("table entry and_modify", table_entry_and_modify(&bodlano ht_e2, |el: songkhya| -> songkhya { ferot el + 1; }), sotto);
+  total = total + 1; pass = pass + eq_num("table entry or_insert existing", table_entry_or_insert(&bodlano ht_e2, 49999), 40005);
+  dhoro bodlano ht_e2occ: TableOccupiedEntry = table_entry_insert(&bodlano ht_e2, 40044);
+  milao table_occupied_get(&ht_e2occ) { kichu(v) => { ht_found = v; } nei => { ht_found = 0 - 2; } }
   total = total + 1; pass = pass + eq_num("table entry insert replace", ht_found, 40044);
-  dhoro ht_e2occf: songkhya = table_occupied_free::<songkhya>(&bodlano ht_e2occ);
-  dhoro ht_e2f: songkhya = table_entry_free::<songkhya>(&bodlano ht_e2);
+  dhoro ht_e2occf: songkhya = table_occupied_free(&bodlano ht_e2occ);
+  dhoro ht_e2f: songkhya = table_entry_free(&bodlano ht_e2);
   // entry vacant or_insert_with + remove/reinsert via occupied
-  dhoro bodlano ht_e3: TableEntry<songkhya> = hashtable_entry::<songkhya>(&bodlano ht, table_key_hash(9), |el: songkhya| -> bul { jodi el / 10000 == 9 { ferot sotto; } ferot mittha; }, table_word_hasher);
-  total = total + 1; pass = pass + eq_num("table or_insert_with", table_entry_or_insert_with::<songkhya>(&bodlano ht_e3, |z: songkhya| -> songkhya { ferot 90009; }), 90009);
-  dhoro ht_e3f: songkhya = table_entry_free::<songkhya>(&bodlano ht_e3);
-  milao hashtable_find_entry::<songkhya>(&bodlano ht, table_key_hash(9), |el: songkhya| -> bul { jodi el / 10000 == 9 { ferot sotto; } ferot mittha; }) {
+  dhoro bodlano ht_e3: TableEntry = hashtable_entry(&bodlano ht, table_key_hash(9), |el: songkhya| -> bul { jodi el / 10000 == 9 { ferot sotto; } ferot mittha; }, table_word_hasher);
+  total = total + 1; pass = pass + eq_num("table or_insert_with", table_entry_or_insert_with(&bodlano ht_e3, |z: songkhya| -> songkhya { ferot 90009; }), 90009);
+  dhoro ht_e3f: songkhya = table_entry_free(&bodlano ht_e3);
+  milao hashtable_find_entry(&bodlano ht, table_key_hash(9), |el: songkhya| -> bul { jodi el / 10000 == 9 { ferot sotto; } ferot mittha; }) {
     thik(occ) => {
       dhoro bodlano removed_val: songkhya = 0;
-      dhoro bodlano vac: TableVacantEntry<songkhya> = table_occupied_remove::<songkhya>(&bodlano occ, &bodlano removed_val);
+      dhoro bodlano vac: TableVacantEntry = table_occupied_remove(&bodlano occ, &bodlano removed_val);
       total = total + 1; pass = pass + eq_num("occupied remove value", removed_val, 90009);
-      dhoro bodlano occ2: TableOccupiedEntry<songkhya> = table_vacant_insert::<songkhya>(&bodlano vac, 90010);
-      milao table_occupied_get::<songkhya>(&occ2) { kichu(v) => { ht_found = v; } nei => { ht_found = 0 - 2; } }
+      dhoro bodlano occ2: TableOccupiedEntry = table_vacant_insert(&bodlano vac, 90010);
+      milao table_occupied_get(&occ2) { kichu(v) => { ht_found = v; } nei => { ht_found = 0 - 2; } }
       total = total + 1; pass = pass + eq_num("vacant reinsert value", ht_found, 90010);
       // replace_entry_with kichu then nei
-      dhoro bodlano rep: TableEntry<songkhya> = table_occupied_replace_entry_with::<songkhya>(&bodlano occ2, |el: songkhya| -> bikolpo<songkhya> { ferot kichu(el + 1); });
-      total = total + 1; pass = pass + eq_bool("replace_entry_with occupied", table_entry_is_occupied::<songkhya>(&rep), sotto);
-      dhoro repf: songkhya = table_entry_free::<songkhya>(&bodlano rep);
-      dhoro bodlano rep2: TableEntry<songkhya> = table_occupied_replace_entry_with::<songkhya>(&bodlano occ2, |el: songkhya| -> bikolpo<songkhya> { ferot nei; });
-      total = total + 1; pass = pass + eq_bool("replace_entry_with vacant", table_entry_is_vacant::<songkhya>(&rep2), sotto);
-      total = total + 1; pass = pass + eq_num("replace_entry_with removed len", hashtable_len::<songkhya>(&ht), 7);
-      dhoro rep2f: songkhya = table_entry_free::<songkhya>(&bodlano rep2);
-      dhoro occ2f: songkhya = table_occupied_free::<songkhya>(&bodlano occ2);
-      dhoro vacf: songkhya = table_vacant_free::<songkhya>(&bodlano vac);
-      dhoro occf: songkhya = table_occupied_free::<songkhya>(&bodlano occ);
+      dhoro bodlano rep: TableEntry = table_occupied_replace_entry_with(&bodlano occ2, |el: songkhya| -> bikolpo<songkhya> { ferot kichu(el + 1); });
+      total = total + 1; pass = pass + eq_bool("replace_entry_with occupied", table_entry_is_occupied(&rep), sotto);
+      dhoro repf: songkhya = table_entry_free(&bodlano rep);
+      dhoro bodlano rep2: TableEntry = table_occupied_replace_entry_with(&bodlano occ2, |el: songkhya| -> bikolpo<songkhya> { ferot nei; });
+      total = total + 1; pass = pass + eq_bool("replace_entry_with vacant", table_entry_is_vacant(&rep2), sotto);
+      total = total + 1; pass = pass + eq_num("replace_entry_with removed len", hashtable_len(&ht), 7);
+      dhoro rep2f: songkhya = table_entry_free(&bodlano rep2);
+      dhoro occ2f: songkhya = table_occupied_free(&bodlano occ2);
+      dhoro vacf: songkhya = table_vacant_free(&bodlano vac);
+      dhoro occf: songkhya = table_occupied_free(&bodlano occ);
     }
-    bhul(abs) => { total = total + 1; pass = pass + eq_num("find_entry 9", 1, 0); dhoro absf: songkhya = table_absent_free::<songkhya>(&bodlano abs); }
+    bhul(abs) => { total = total + 1; pass = pass + eq_num("find_entry 9", 1, 0); dhoro absf: songkhya = table_absent_free(&bodlano abs); }
   }
   // iter / buckets / iter_mut set / unsafe_iter
-  dhoro bodlano ht_it: HashTableIter<songkhya> = hashtable_iter::<songkhya>(&ht);
+  dhoro bodlano ht_it: HashTableIter = hashtable_iter(&ht);
   dhoro bodlano ht_it_n: songkhya = 0;
   dhoro bodlano ht_it_sum: songkhya = 0;
   dhoro bodlano ht_more: bul = sotto;
   jotokkhon ht_more {
-    milao hashtable_iter_next::<songkhya>(&bodlano ht_it) {
+    milao hashtable_iter_next(&bodlano ht_it) {
       kichu(v) => { ht_it_n = ht_it_n + 1; ht_it_sum = ht_it_sum + v / 10000; }
       nei => { ht_more = mittha; }
     }
   }
   total = total + 1; pass = pass + eq_num("table iter n", ht_it_n, 7);
   total = total + 1; pass = pass + eq_num("table iter key sum", ht_it_sum, 7 + 1 + 2 + 3 + 3 + 4 + 5);
-  total = total + 1; pass = pass + eq_num("table iter remaining end", hashtable_iter_remaining::<songkhya>(&ht_it), 0);
-  dhoro ht_itf: songkhya = hashtable_iter_free::<songkhya>(&bodlano ht_it);
-  dhoro bodlano ht_bk: HashTableBuckets<songkhya> = hashtable_iter_buckets::<songkhya>(&ht);
+  total = total + 1; pass = pass + eq_num("table iter remaining end", hashtable_iter_remaining(&ht_it), 0);
+  dhoro ht_itf: songkhya = hashtable_iter_free(&bodlano ht_it);
+  dhoro bodlano ht_bk: HashTableBuckets = hashtable_iter_buckets(&ht);
   dhoro bodlano ht_bk_n: songkhya = 0;
   ht_more = sotto;
   jotokkhon ht_more {
-    milao hashtable_buckets_next::<songkhya>(&bodlano ht_bk) {
+    milao hashtable_buckets_next(&bodlano ht_bk) {
       kichu(v) => {
         ht_bk_n = ht_bk_n + 1;
-        milao hashtable_get_bucket::<songkhya>(&ht, v) { kichu(el) => { } nei => { ht_bk_n = ht_bk_n + 100; } }
+        milao hashtable_get_bucket(&ht, v) { kichu(el) => { } nei => { ht_bk_n = ht_bk_n + 100; } }
       }
       nei => { ht_more = mittha; }
     }
   }
   total = total + 1; pass = pass + eq_num("table iter_buckets n", ht_bk_n, 7);
-  dhoro ht_bkf: songkhya = hashtable_buckets_free::<songkhya>(&bodlano ht_bk);
-  dhoro bodlano ht_im: HashTableIter<songkhya> = hashtable_iter_mut::<songkhya>(&bodlano ht);
+  dhoro ht_bkf: songkhya = hashtable_buckets_free(&bodlano ht_bk);
+  dhoro bodlano ht_im: HashTableIter = hashtable_iter_mut(&bodlano ht);
   ht_more = sotto;
   jotokkhon ht_more {
-    milao hashtable_iter_next::<songkhya>(&bodlano ht_im) {
-      kichu(v) => { dhoro setok: bul = hashtable_iter_set::<songkhya>(&bodlano ht_im, v + 1); }
+    milao hashtable_iter_next(&bodlano ht_im) {
+      kichu(v) => { dhoro setok: bul = hashtable_iter_set(&bodlano ht_im, v + 1); }
       nei => { ht_more = mittha; }
     }
   }
-  dhoro ht_imf: songkhya = hashtable_iter_free::<songkhya>(&bodlano ht_im);
+  dhoro ht_imf: songkhya = hashtable_iter_free(&bodlano ht_im);
   ht_target = 5;
-  milao hashtable_find::<songkhya>(&ht, table_key_hash(5), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }) {
+  milao hashtable_find(&ht, table_key_hash(5), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }) {
     kichu(v) => { ht_found = v; }
     nei => { ht_found = 0 - 2; }
   }
   total = total + 1; pass = pass + eq_num("table iter_mut set value", ht_found, 50006);
-  dhoro bodlano ht_ui: HashTableIter<songkhya> = hashtable_unsafe_iter::<songkhya>(&bodlano ht);
-  total = total + 1; pass = pass + eq_num("table unsafe_iter remaining", hashtable_iter_remaining::<songkhya>(&ht_ui), 7);
-  dhoro ht_uif: songkhya = hashtable_iter_free::<songkhya>(&bodlano ht_ui);
+  dhoro bodlano ht_ui: HashTableIter = hashtable_unsafe_iter(&bodlano ht);
+  total = total + 1; pass = pass + eq_num("table unsafe_iter remaining", hashtable_iter_remaining(&ht_ui), 7);
+  dhoro ht_uif: songkhya = hashtable_iter_free(&bodlano ht_ui);
   // disjoint / many / unchecked
   dhoro bodlano dj1: songkhya = 0;
   dhoro bodlano dj2: songkhya = 0;
   dhoro bodlano dji1: songkhya = 0 - 1;
   dhoro bodlano dji2: songkhya = 0 - 1;
-  dhoro dj_mask: songkhya = hashtable_get_disjoint_mut2::<songkhya>(&bodlano ht, table_key_hash(1), table_key_hash(2), |which: songkhya, el: songkhya| -> bul {
+  dhoro dj_mask: songkhya = hashtable_get_disjoint_mut2(&bodlano ht, table_key_hash(1), table_key_hash(2), |which: songkhya, el: songkhya| -> bul {
     jodi which == 0 { jodi el / 10000 == 1 { ferot sotto; } ferot mittha; }
     jodi el / 10000 == 2 { ferot sotto; }
     ferot mittha;
@@ -1823,143 +1823,143 @@ kaj mul() -> songkhya {
   total = total + 1; pass = pass + eq_num("disjoint out1 key", dj1 / 10000, 1);
   total = total + 1; pass = pass + eq_num("disjoint out2 key", dj2 / 10000, 2);
   total = total + 1; pass = pass + eq_bool("disjoint indices differ", dji1 != dji2, sotto);
-  dhoro dj_overlap: songkhya = hashtable_get_disjoint_mut2::<songkhya>(&bodlano ht, table_key_hash(1), table_key_hash(1), |which: songkhya, el: songkhya| -> bul {
+  dhoro dj_overlap: songkhya = hashtable_get_disjoint_mut2(&bodlano ht, table_key_hash(1), table_key_hash(1), |which: songkhya, el: songkhya| -> bul {
     jodi el / 10000 == 1 { ferot sotto; }
     ferot mittha;
   }, &bodlano dj1, &bodlano dj2, &bodlano dji1, &bodlano dji2);
   total = total + 1; pass = pass + eq_num("disjoint overlap reported", dj_overlap, 0 - 1);
-  dhoro dj_many: songkhya = hashtable_get_many_mut2::<songkhya>(&bodlano ht, table_key_hash(1), table_key_hash(1), |which: songkhya, el: songkhya| -> bul {
+  dhoro dj_many: songkhya = hashtable_get_many_mut2(&bodlano ht, table_key_hash(1), table_key_hash(1), |which: songkhya, el: songkhya| -> bul {
     jodi el / 10000 == 1 { ferot sotto; }
     ferot mittha;
   }, &bodlano dj1, &bodlano dj2, &bodlano dji1, &bodlano dji2);
   total = total + 1; pass = pass + eq_num("many overlap reported", dj_many, 0 - 1);
-  dhoro dj_unchecked: songkhya = hashtable_get_disjoint_unchecked_mut2::<songkhya>(&bodlano ht, table_key_hash(1), table_key_hash(1), |which: songkhya, el: songkhya| -> bul {
+  dhoro dj_unchecked: songkhya = hashtable_get_disjoint_unchecked_mut2(&bodlano ht, table_key_hash(1), table_key_hash(1), |which: songkhya, el: songkhya| -> bul {
     jodi el / 10000 == 1 { ferot sotto; }
     ferot mittha;
   }, &bodlano dj1, &bodlano dj2, &bodlano dji1, &bodlano dji2);
   total = total + 1; pass = pass + eq_num("unchecked disjoint mask safe", dj_unchecked, 3);
   total = total + 1; pass = pass + eq_bool("unchecked disjoint same bucket", dji1 == dji2, sotto);
-  dhoro dj_missing: songkhya = hashtable_get_many_unchecked_mut2::<songkhya>(&bodlano ht, table_key_hash(1), table_key_hash(4242), |which: songkhya, el: songkhya| -> bul {
+  dhoro dj_missing: songkhya = hashtable_get_many_unchecked_mut2(&bodlano ht, table_key_hash(1), table_key_hash(4242), |which: songkhya, el: songkhya| -> bul {
     jodi which == 0 { jodi el / 10000 == 1 { ferot sotto; } ferot mittha; }
     jodi el / 10000 == 4242 { ferot sotto; }
     ferot mittha;
   }, &bodlano dj1, &bodlano dj2, &bodlano dji1, &bodlano dji2);
   total = total + 1; pass = pass + eq_num("many unchecked missing mask", dj_missing, 1);
   // clone / eq / debug / alloc
-  dhoro bodlano ht_clone: HashTable<songkhya> = hashtable_clone::<songkhya>(&ht);
-  total = total + 1; pass = pass + eq_bool("table clone eq", hashtable_eq::<songkhya>(&ht, &ht_clone), sotto);
-  dhoro bodlano ht_clone_occ: TableOccupiedEntry<songkhya> = hashtable_insert_unique::<songkhya>(&bodlano ht_clone, table_key_hash(77), 770077, table_word_hasher);
-  dhoro ht_clone_occf: songkhya = table_occupied_free::<songkhya>(&bodlano ht_clone_occ);
-  total = total + 1; pass = pass + eq_bool("table clone eq after insert", hashtable_eq::<songkhya>(&ht, &ht_clone), mittha);
-  dhoro ht_clonef: songkhya = hashtable_free::<songkhya>(&bodlano ht_clone);
-  total = total + 1; pass = pass + eq_bool("table alloc size nonzero", hashtable_allocation_size::<songkhya>(&ht) > 0, sotto);
-  dhoro bodlano ht_dbg: HashTable<songkhya> = hashtable_with_capacity::<songkhya>(4);
-  total = total + 1; pass = pass + eq_bool("table with_capacity", hashtable_capacity::<songkhya>(&ht_dbg) >= 4, sotto);
-  dhoro bodlano ht_dbg_occ: TableOccupiedEntry<songkhya> = hashtable_insert_unique::<songkhya>(&bodlano ht_dbg, table_key_hash(1), 10001, table_word_hasher);
-  dhoro ht_dbg_occf: songkhya = table_occupied_free::<songkhya>(&bodlano ht_dbg_occ);
+  dhoro bodlano ht_clone: HashTable = hashtable_clone(&ht);
+  total = total + 1; pass = pass + eq_bool("table clone eq", hashtable_eq(&ht, &ht_clone), sotto);
+  dhoro bodlano ht_clone_occ: TableOccupiedEntry = hashtable_insert_unique(&bodlano ht_clone, table_key_hash(77), 770077, table_word_hasher);
+  dhoro ht_clone_occf: songkhya = table_occupied_free(&bodlano ht_clone_occ);
+  total = total + 1; pass = pass + eq_bool("table clone eq after insert", hashtable_eq(&ht, &ht_clone), mittha);
+  dhoro ht_clonef: songkhya = hashtable_free(&bodlano ht_clone);
+  total = total + 1; pass = pass + eq_bool("table alloc size nonzero", hashtable_allocation_size(&ht) > 0, sotto);
+  dhoro bodlano ht_dbg: HashTable = hashtable_with_capacity(4);
+  total = total + 1; pass = pass + eq_bool("table with_capacity", hashtable_capacity(&ht_dbg) >= 4, sotto);
+  dhoro bodlano ht_dbg_occ: TableOccupiedEntry = hashtable_insert_unique(&bodlano ht_dbg, table_key_hash(1), 10001, table_word_hasher);
+  dhoro ht_dbg_occf: songkhya = table_occupied_free(&bodlano ht_dbg_occ);
   dhoro bodlano ht_dbg_out: nijlekha = nijlekha_notun();
   dhoro ht_dbg_a: songkhya = nijlekha_shuru(&bodlano ht_dbg_out);
-  dhoro ht_dbg_n: songkhya = hashtable_debug_format::<songkhya>(&ht_dbg, &bodlano ht_dbg_out);
+  dhoro ht_dbg_n: songkhya = hashtable_debug_format(&ht_dbg, &bodlano ht_dbg_out);
   total = total + 1; pass = pass + eq_nij("table debug format", &ht_dbg_out, "{10001}");
-  dhoro ht_dbgf: songkhya = hashtable_free::<songkhya>(&bodlano ht_dbg);
+  dhoro ht_dbgf: songkhya = hashtable_free(&bodlano ht_dbg);
   // growth / reserve / shrink preserving caller hashes
-  dhoro bodlano gt: HashTable<songkhya> = hashtable_with_capacity::<songkhya>(4);
+  dhoro bodlano gt: HashTable = hashtable_with_capacity(4);
   i = 0;
   jotokkhon i < 200 {
-    dhoro bodlano gocc: TableOccupiedEntry<songkhya> = hashtable_insert_unique::<songkhya>(&bodlano gt, table_key_hash(i), i * 10000 + i, table_word_hasher);
-    dhoro goccf: songkhya = table_occupied_free::<songkhya>(&bodlano gocc);
+    dhoro bodlano gocc: TableOccupiedEntry = hashtable_insert_unique(&bodlano gt, table_key_hash(i), i * 10000 + i, table_word_hasher);
+    dhoro goccf: songkhya = table_occupied_free(&bodlano gocc);
     i = i + 1;
   }
-  total = total + 1; pass = pass + eq_num("growth len", hashtable_len::<songkhya>(&gt), 200);
+  total = total + 1; pass = pass + eq_num("growth len", hashtable_len(&gt), 200);
   dhoro bodlano gt_found_n: songkhya = 0;
   i = 0;
   jotokkhon i < 200 {
     ht_target = i;
-    milao hashtable_find::<songkhya>(&gt, table_key_hash(i), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }) {
+    milao hashtable_find(&gt, table_key_hash(i), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }) {
       kichu(v) => { jodi v == i * 10000 + i { gt_found_n = gt_found_n + 1; } }
       nei => { }
     }
     i = i + 1;
   }
   total = total + 1; pass = pass + eq_num("growth all findable", gt_found_n, 200);
-  total = total + 1; pass = pass + eq_bool("table reserve", hashtable_reserve::<songkhya>(&bodlano gt, 500, table_word_hasher), sotto);
-  total = total + 1; pass = pass + eq_bool("table reserve capacity", hashtable_capacity::<songkhya>(&gt) >= 700, sotto);
-  milao hashtable_try_reserve::<songkhya>(&bodlano gt, 10, table_word_hasher) {
+  total = total + 1; pass = pass + eq_bool("table reserve", hashtable_reserve(&bodlano gt, 500, table_word_hasher), sotto);
+  total = total + 1; pass = pass + eq_bool("table reserve capacity", hashtable_capacity(&gt) >= 700, sotto);
+  milao hashtable_try_reserve(&bodlano gt, 10, table_word_hasher) {
     thik(v) => { total = total + 1; pass = pass + eq_bool("table try_reserve ok", v, sotto); }
     bhul(e) => { total = total + 1; pass = pass + eq_num("table try_reserve ok", 1, 0); }
   }
-  milao hashtable_try_reserve::<songkhya>(&bodlano gt, 4611686018427387904, table_word_hasher) {
+  milao hashtable_try_reserve(&bodlano gt, 4611686018427387904, table_word_hasher) {
     thik(v) => { total = total + 1; pass = pass + eq_num("table try_reserve overflow", 1, 0); }
     bhul(e) => { total = total + 1; pass = pass + eq_bool("table try_reserve overflow", e.is_capacity_overflow(), sotto); }
   }
-  dhoro gt_cap_before: songkhya = hashtable_capacity::<songkhya>(&gt);
-  dhoro gt_shrink: songkhya = hashtable_shrink_to_fit::<songkhya>(&bodlano gt, table_word_hasher);
-  total = total + 1; pass = pass + eq_bool("table shrink_to_fit smaller", hashtable_capacity::<songkhya>(&gt) < gt_cap_before, sotto);
-  total = total + 1; pass = pass + eq_num("table shrink len kept", hashtable_len::<songkhya>(&gt), 200);
+  dhoro gt_cap_before: songkhya = hashtable_capacity(&gt);
+  dhoro gt_shrink: songkhya = hashtable_shrink_to_fit(&bodlano gt, table_word_hasher);
+  total = total + 1; pass = pass + eq_bool("table shrink_to_fit smaller", hashtable_capacity(&gt) < gt_cap_before, sotto);
+  total = total + 1; pass = pass + eq_num("table shrink len kept", hashtable_len(&gt), 200);
   ht_target = 199;
-  milao hashtable_find::<songkhya>(&gt, table_key_hash(199), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }) {
+  milao hashtable_find(&gt, table_key_hash(199), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }) {
     kichu(v) => { ht_found = v; }
     nei => { ht_found = 0 - 2; }
   }
   total = total + 1; pass = pass + eq_num("table shrink findable", ht_found, 1990199);
-  dhoro gt_shrink2: songkhya = hashtable_shrink_to::<songkhya>(&bodlano gt, 1000, table_word_hasher);
-  total = total + 1; pass = pass + eq_bool("table shrink_to min capacity", hashtable_capacity::<songkhya>(&gt) >= 200, sotto);
+  dhoro gt_shrink2: songkhya = hashtable_shrink_to(&bodlano gt, 1000, table_word_hasher);
+  total = total + 1; pass = pass + eq_bool("table shrink_to min capacity", hashtable_capacity(&gt) >= 200, sotto);
   // retain all / none / partial, extract_if, drain-all
-  total = total + 1; pass = pass + eq_num("table retain all", hashtable_retain::<songkhya>(&bodlano gt, |el: songkhya| -> bul { ferot sotto; }), 0);
-  total = total + 1; pass = pass + eq_num("table retain even removed", hashtable_retain::<songkhya>(&bodlano gt, |el: songkhya| -> bul { jodi (el / 10000) % 2 == 0 { ferot sotto; } ferot mittha; }), 100);
-  total = total + 1; pass = pass + eq_num("table retain len", hashtable_len::<songkhya>(&gt), 100);
-  dhoro bodlano gt_ex: TableExtractIf<songkhya> = hashtable_extract_if::<songkhya>(&bodlano gt, |el: songkhya| -> bul { jodi el / 10000 < 20 { ferot sotto; } ferot mittha; });
+  total = total + 1; pass = pass + eq_num("table retain all", hashtable_retain(&bodlano gt, |el: songkhya| -> bul { ferot sotto; }), 0);
+  total = total + 1; pass = pass + eq_num("table retain even removed", hashtable_retain(&bodlano gt, |el: songkhya| -> bul { jodi (el / 10000) % 2 == 0 { ferot sotto; } ferot mittha; }), 100);
+  total = total + 1; pass = pass + eq_num("table retain len", hashtable_len(&gt), 100);
+  dhoro bodlano gt_ex: TableExtractIf = hashtable_extract_if(&bodlano gt, |el: songkhya| -> bul { jodi el / 10000 < 20 { ferot sotto; } ferot mittha; });
   dhoro bodlano gt_ex_n: songkhya = 0;
   ht_more = sotto;
   jotokkhon ht_more {
-    milao table_extract_if_next::<songkhya>(&bodlano gt_ex) {
+    milao table_extract_if_next(&bodlano gt_ex) {
       kichu(v) => { gt_ex_n = gt_ex_n + 1; }
       nei => { ht_more = mittha; }
     }
   }
   total = total + 1; pass = pass + eq_num("table extract_if n", gt_ex_n, 10);
-  total = total + 1; pass = pass + eq_num("table extract_if len", hashtable_len::<songkhya>(&gt), 90);
-  dhoro gt_exf: songkhya = table_extract_if_free::<songkhya>(&bodlano gt_ex);
-  dhoro bodlano gt_dr: TableDrain<songkhya> = hashtable_drain::<songkhya>(&bodlano gt);
-  total = total + 1; pass = pass + eq_num("table drain remaining", table_drain_remaining::<songkhya>(&gt_dr), 90);
+  total = total + 1; pass = pass + eq_num("table extract_if len", hashtable_len(&gt), 90);
+  dhoro gt_exf: songkhya = table_extract_if_free(&bodlano gt_ex);
+  dhoro bodlano gt_dr: TableDrain = hashtable_drain(&bodlano gt);
+  total = total + 1; pass = pass + eq_num("table drain remaining", table_drain_remaining(&gt_dr), 90);
   dhoro bodlano gt_dr_n: songkhya = 0;
   ht_more = sotto;
   jotokkhon ht_more {
-    milao table_drain_next::<songkhya>(&bodlano gt_dr) {
+    milao table_drain_next(&bodlano gt_dr) {
       kichu(v) => { gt_dr_n = gt_dr_n + 1; }
       nei => { ht_more = mittha; }
     }
   }
   total = total + 1; pass = pass + eq_num("table drain-all n", gt_dr_n, 90);
-  total = total + 1; pass = pass + eq_num("table drain-all len", hashtable_len::<songkhya>(&gt), 0);
-  dhoro gt_drf: songkhya = table_drain_free::<songkhya>(&bodlano gt_dr);
-  total = total + 1; pass = pass + eq_num("table retain none on empty", hashtable_retain::<songkhya>(&bodlano gt, |el: songkhya| -> bul { ferot mittha; }), 0);
-  dhoro gtf: songkhya = hashtable_free::<songkhya>(&bodlano gt);
+  total = total + 1; pass = pass + eq_num("table drain-all len", hashtable_len(&gt), 0);
+  dhoro gt_drf: songkhya = table_drain_free(&bodlano gt_dr);
+  total = total + 1; pass = pass + eq_num("table retain none on empty", hashtable_retain(&bodlano gt, |el: songkhya| -> bul { ferot mittha; }), 0);
+  dhoro gtf: songkhya = hashtable_free(&bodlano gt);
   // into_iter consumes
-  dhoro bodlano it_table: HashTable<songkhya> = hashtable_default::<songkhya>();
-  dhoro bodlano it_occ: TableOccupiedEntry<songkhya> = hashtable_insert_unique::<songkhya>(&bodlano it_table, table_key_hash(2), 20002, table_word_hasher);
-  dhoro it_occf: songkhya = table_occupied_free::<songkhya>(&bodlano it_occ);
-  dhoro bodlano into_it: HashTableIter<songkhya> = hashtable_into_iter::<songkhya>(&bodlano it_table);
-  total = total + 1; pass = pass + eq_num("table into_iter consumed len", hashtable_len::<songkhya>(&it_table), 0);
-  milao hashtable_iter_next::<songkhya>(&bodlano into_it) { kichu(v) => { ht_found = v; } nei => { ht_found = 0 - 2; } }
+  dhoro bodlano it_table: HashTable = hashtable_default();
+  dhoro bodlano it_occ: TableOccupiedEntry = hashtable_insert_unique(&bodlano it_table, table_key_hash(2), 20002, table_word_hasher);
+  dhoro it_occf: songkhya = table_occupied_free(&bodlano it_occ);
+  dhoro bodlano into_it: HashTableIter = hashtable_into_iter(&bodlano it_table);
+  total = total + 1; pass = pass + eq_num("table into_iter consumed len", hashtable_len(&it_table), 0);
+  milao hashtable_iter_next(&bodlano into_it) { kichu(v) => { ht_found = v; } nei => { ht_found = 0 - 2; } }
   total = total + 1; pass = pass + eq_num("table into_iter value", ht_found, 20002);
-  dhoro into_itf: songkhya = hashtable_iter_free::<songkhya>(&bodlano into_it);
-  // char elements + trilingual free-function aliases
-  dhoro bodlano cht: HashTable<akkhor> = hashtable_notun::<akkhor>();
-  dhoro bodlano ch_occ1: TableOccupiedEntry<akkhor> = hashtable_ekok_dhokao::<akkhor>(&bodlano cht, 97 * 31, 'a', |el: songkhya| -> songkhya { ferot el * 31; });
-  dhoro ch_occ1f: songkhya = table_occupied_free::<akkhor>(&bodlano ch_occ1);
-  dhoro bodlano ch_occ2: TableOccupiedEntry<akkhor> = হ্যাশটেবিল_একক_ঢোকাও::<akkhor>(&bodlano cht, 2437 * 31, 'অ', |el: songkhya| -> songkhya { ferot el * 31; });
-  dhoro ch_occ2f: songkhya = table_occupied_free::<akkhor>(&bodlano ch_occ2);
-  total = total + 1; pass = pass + eq_num("char table len banglish", hashtable_doirgho::<akkhor>(&cht), 2);
-  total = total + 1; pass = pass + eq_num("char table len bangla", হ্যাশটেবিল_দৈর্ঘ্য::<akkhor>(&cht), 2);
+  dhoro into_itf: songkhya = hashtable_iter_free(&bodlano into_it);
+  // char codepoint elements (word-typed table, HB13) + trilingual aliases
+  dhoro bodlano cht: HashTable = hashtable_notun();
+  dhoro bodlano ch_occ1: TableOccupiedEntry = hashtable_ekok_dhokao(&bodlano cht, 97 * 31, 97, |el: songkhya| -> songkhya { ferot el * 31; });
+  dhoro ch_occ1f: songkhya = table_occupied_free(&bodlano ch_occ1);
+  dhoro bodlano ch_occ2: TableOccupiedEntry = হ্যাশটেবিল_একক_ঢোকাও(&bodlano cht, 2437 * 31, 2437, |el: songkhya| -> songkhya { ferot el * 31; });
+  dhoro ch_occ2f: songkhya = table_occupied_free(&bodlano ch_occ2);
+  total = total + 1; pass = pass + eq_num("char table len banglish", hashtable_doirgho(&cht), 2);
+  total = total + 1; pass = pass + eq_num("char table len bangla", হ্যাশটেবিল_দৈর্ঘ্য(&cht), 2);
   dhoro bodlano ch_found: songkhya = 0;
-  milao hashtable_khujo::<akkhor>(&cht, 2437 * 31, |el: songkhya| -> bul { jodi el == 2437 { ferot sotto; } ferot mittha; }) {
-    kichu(v) => { jodi v == 'অ' { ch_found = 1; } }
+  milao hashtable_khujo(&cht, 2437 * 31, |el: songkhya| -> bul { jodi el == 2437 { ferot sotto; } ferot mittha; }) {
+    kichu(v) => { jodi v == 2437 { ch_found = 1; } }
     nei => { ch_found = 0; }
   }
   total = total + 1; pass = pass + eq_num("char table find bangla char", ch_found, 1);
-  dhoro chtf: songkhya = হ্যাশটেবিল_মুক্ত_করো::<akkhor>(&bodlano cht);
-  dhoro htf: songkhya = hashtable_free::<songkhya>(&bodlano ht);
+  dhoro chtf: songkhya = হ্যাশটেবিল_মুক্ত_করো(&bodlano cht);
+  dhoro htf: songkhya = hashtable_free(&bodlano ht);
   // ---- Step 4 StrHashTable ----
   dhoro bodlano stt: StrHashTable = StrHashTable::new();
   total = total + 1; pass = pass + eq_num("str table empty len", stt.len(), 0);

@@ -28,7 +28,7 @@ try_reserve with TryReserveError, iteration (order
 unspecified), FxHash-style default hasher with random
 per-instance seeding (getrandom), `HashBuilder` custom
 hasher closures + `gun BuildHasher` trait shape,
-`HashTable<T>` / `StrHashTable` caller-hash API (find/
+`HashTable` / `StrHashTable` caller-hash API (find/
 entry/insert_unique/bucket access/iter_hash/retain/drain/
 extract_if/disjoint-mut arity-2, split entry handles,
 exact stored-hash iteration). This is

@@ -2,14 +2,18 @@
 
 ## 0.4.0 — Step 4: HashTable caller-hash API (2026-12-23)
 
-- `HashTable<T>` generic scalar/akkhor element +
+- `HashTable` word element (scalar/akkhor codepoint) +
   `StrHashTable` owned-string element on the existing
   table core (kinds 4/5, full caller hash stored per
   bucket; no second table implementation, map/set
-  behaviour unchanged). Generic surface as free functions
-  (HB7: generic impl methods stay 126/128, none dropped)
-  with trilingual free-function aliases; StrHashTable
-  methods with full trilingual aliases.
+  behaviour unchanged). Surface as free functions with
+  trilingual aliases; StrHashTable methods with full
+  trilingual aliases. Element word-typed, not generic
+  HashTable<T>: generic-definition cap 256/package
+  (HB13; 126 generic methods + 87 generic free functions
+  already used, none dropped). Library split into
+  spliced modules src/hashbrown/{core,table,
+  table_aliases}.prr (consumer-transparent).
 - Upstream table.rs surface (60 pub fns inventoried):
   new/with_capacity/default, find/find_mut(copy-out+
   update), find_entry, entry(hash, eq, hasher-for-growth)

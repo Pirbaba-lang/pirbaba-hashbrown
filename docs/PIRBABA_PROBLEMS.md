@@ -355,9 +355,11 @@ cap (lib is far below).
 - Severity: high for trilingual generic libraries
   (generic free functions are the HB7 workaround, and
   their Banglish/Bangla aliases are generic too).
-- Workaround: split the library into spliced module
-  files (src/hashbrown/core.prr + table.prr +
-  table_aliases.prr, each under the cap), the
-  pirbaba-clap CL52 pattern. Consumer-transparent if
-  the cap is per spliced file; CI verdict pending.
+- Workaround: spliced-module split does NOT help (CI
+  run 51271281860: same error in table.prr — cap is per
+  package/splice unit, not per file). Step 4 surface is
+  therefore word-typed (non-generic HashTable element)
+  with trilingual non-generic aliases; library still
+  split into src/hashbrown/{core,table,table_aliases}.prr
+  for CL52 headroom, consumer-transparent.
 - Agents: 3 triage (raise cap and/or name it).
