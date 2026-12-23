@@ -45,10 +45,13 @@ exact, mismatched 0, allowlisted 0** (8 sequences,
 of 154. Problems HB1-HB8 in
 docs/PIRBABA_PROBLEMS.md.
 
-Step 3 verdict: pending CI on the Step 3 commit
-(cases 426 counted, run_tests 12 checks, differential
-11 sequences / 34,000 ops planned; numbers land here
-only when CI proves them).
+Step 3 verdict (CI run 51259244960, commit 55e85b1, all
+three jobs green on Pirbaba 0.13.1): cases **426/426**,
+run_tests **12/12**, differential **34,023/34,023 lines
+exact, mismatched 0, allowlisted 0** (11 sequences,
+34,000 ops), clean-HOME consumer proof exact. Library
+3,730 lines; parity 42 DONE / 58 PARTIAL / 54 MISSING
+of 154. Problems HB9-HB12 in docs/PIRBABA_PROBLEMS.md.
 Verification is CI-only (GitHub Actions): in-binary counted
 cases, demo + consumer exact-output checks, a clean-HOME
 consumer proof, and a differential job against real

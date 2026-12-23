@@ -46,7 +46,10 @@
   params syntax error), HB11 (composite generic keys),
   HB12 (fn cast diagnostic) logged from probe PR #3.
 - No registry publish/signing in Step 3 (later gate).
-- Verdict: pending CI.
+- Verdict: CI run 51259244960 green (commit 55e85b1,
+  Pirbaba 0.13.1, 3 jobs): cases 426/426, run_tests
+  12/12, differential 34,023/34,023 exact,
+  allowlisted 0.
 
 ## 0.2.0 — Step 2: everyday surface (2026-12-23)
 
