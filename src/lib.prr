@@ -2128,7 +2128,7 @@ bastobayon StrEntry {
     }
     ferot StrEntry { st: ami.st };
   }
-  kaj get_mut(&bodlano ami, val_out: &bodlano songkhya) -> bul {
+  kaj get_value_mut(&bodlano ami, val_out: &bodlano songkhya) -> bul {
     dhoro st: songkhya = hb_w(ami.st, 0);
     jodi st == 0 { ferot mittha; }
     dhoro idx: songkhya = hb_find_str(st, hb_w(ami.st, 1), hb_w(ami.st, 2));
