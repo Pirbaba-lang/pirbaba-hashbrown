@@ -611,7 +611,7 @@ kaj table_entry_or_insert(e: &bodlano TableEntry, val: songkhya) -> songkhya {
       nei => { ferot val; }
     }
   }
-  dhoro occ: TableOccupiedEntry = table_entry_insert(e, val);
+  dhoro bodlano occ: TableOccupiedEntry = table_entry_insert(e, val);
   dhoro f: songkhya = table_occupied_free(&bodlano occ);
   ferot val;
 }
