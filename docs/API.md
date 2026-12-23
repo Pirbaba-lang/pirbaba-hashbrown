@@ -1,4 +1,4 @@
-# pirbaba-hashbrown API (Step 2, package 0.2.0)
+# pirbaba-hashbrown API (Step 3, package 0.3.0)
 
 Requires Pirbaba >= 0.13.1. Import lean:
 `byabohar alloc; byabohar io; byabohar string; byabohar hashbrown;`
@@ -11,8 +11,11 @@ iterating it or while holding an entry is unsupported.
 
 ## HashMap<K, V>
 
-Generic over scalar (word-sized) K/V — `songkhya`/`bul` in
-practice. String keys: use `StrHashMap`.
+Generic over scalar (word-sized) K/V — `songkhya`/`bul`/`akkhor`
+(Step 3) in practice. String keys: use `StrHashMap`.
+`doshomik64` (f64) K/V is NOT supported: it compiles and
+silently truncates through the word cast (HB9). Struct/
+tuple/`nijlekha` generic keys do not compile (HB4/HB11).
 
 Constructors (associated + free forms):
 
@@ -23,7 +26,9 @@ Constructors (associated + free forms):
 - `HashMap::with_hasher(kind, seed)`
 - `HashMap::with_capacity_and_hasher(capacity, kind, seed)`
 
-Methods (English; every Step 2 method also has Banglish + Bangla aliases):
+Methods (English only on generic types — HB7 caps generic
+impl methods at 128; Banglish/Bangla aliases live on the
+concrete Str* types and on free functions):
 
 - `insert(&bodlano ami, key, val) -> bikolpo<V>` — old
   value or `nei`. Allocation failure: `nei`, unchanged.
@@ -169,7 +174,7 @@ Shapes forced by HB4 (no generic `(K, V)` tuple) and HB5
   Breaking change from 0.1.0 (`bul`). `reserve` returns
   `bul` (`mittha` on overflow, no panic). Negative
   `additional` is treated as 0.
-- `allocation_size() -> songkhya` — header+scratch (88)
+- `allocation_size() -> songkhya` — header+scratch (120)
   + control + keys + values + owned string key bytes.
 - `clone() -> Self` deep independent copy; `eq(other) ->
   bul` content equality; `debug_format(&bodlano nijlekha)`
@@ -194,3 +199,127 @@ Shapes forced by HB4 (no generic `(K, V)` tuple) and HB5
   literals with `&lekha` parameters do not coerce (HB6):
   use a named function or a let-bound closure with an
   annotated type for Str retain/extract_if.
+
+## Step 3 generality / set algebra
+
+Generic set algebra is free functions, not methods (HB7:
+126/128 generic impl methods used; methods would blow the
+cap). StrHashSet has the same operations as methods with
+full Banglish/Bangla aliases. Semantics are upstream-exact
+including empty sets and self-algebra (union/intersection
+with self = the set; difference/symmetric_difference with
+self = empty), differential-proven against hashbrown
+0.17.2 (sequences I/J).
+
+- `hashset_union::<K>(&a, &b) -> SetAlgebra<K>`, likewise
+  `hashset_intersection`, `hashset_difference`,
+  `hashset_symmetric_difference`; Banglish
+  `hashset_milon`/`hashset_chhed`/`hashset_biyog`/
+  `hashset_protisomo_biyog`, Bangla
+  `হ্যাশসেট_মিলন`/`হ্যাশসেট_ছেদ`/`হ্যাশসেট_বিয়োগ`/
+  `হ্যাশসেট_প্রতিসম_বিয়োগ`.
+- `SetAlgebra<K>::next(&bodlano ami) -> bikolpo<K>`,
+  `free()`; `hashset_algebra_len(&alg)`,
+  `hashset_algebra_size_hint(&alg)`,
+  `hashset_algebra_is_empty(&alg)` — exact remaining
+  count (upstream size_hint is a bound; ours is exact).
+  The algebra handle borrows both sets: do not mutate
+  either while it lives.
+- `hashset_is_subset(&a, &b)`, `hashset_is_superset`,
+  `hashset_is_disjoint` (+ Banglish `hashset_uposet_ki`
+  etc., Bangla `হ্যাশসেট_উপসেট_কি` etc.).
+- Assign equivalents (upstream `|=`/`&=`/`-=`/`^=`; no
+  operator overloading in Pirbaba):
+  `hashset_union_assign(&bodlano a, &b) -> songkhya`
+  changed count (inserted), `hashset_intersection_assign`
+  / `hashset_difference_assign` (removed),
+  `hashset_symmetric_difference_assign` (inserted+removed).
+  Self-assign is exact (union/intersection no-op,
+  difference/symmetric_difference clear the set).
+- StrHashSet methods: `union(&other) -> StrSetAlgebra`
+  (`next(&bodlano nijlekha) -> bul`, `len`, `size_hint`,
+  `is_empty`, `free`, trilingual aliases),
+  `intersection`/`difference`/`symmetric_difference`,
+  `is_subset`/`is_superset`/`is_disjoint`,
+  `union_assign`/.../`symmetric_difference_assign`.
+
+### Set entry, entry_ref, OccupiedError
+
+- `hashset_entry::<K>(&bodlano set, key) -> SetEntry<K>`,
+  `hashset_entry_ref::<K>(&bodlano set, &key)`; methods
+  `is_occupied`, `key`, `insert -> bul`, `remove -> bul`,
+  `free`; free `set_entry_is_vacant(&e)`,
+  `set_entry_get(&e) -> bikolpo<K>`,
+  `set_entry_or_insert(&bodlano e) -> K`. Banglish/Bangla
+  entry aliases `hashset_entry_banano`/`হ্যাশসেট_এন্ট্রি`.
+- `StrHashSet::entry(key) -> StrSetEntry`,
+  `entry_ref(key)`; `is_occupied/is_vacant/key(out)/
+  get(out)/insert/or_insert/remove/free`, trilingual.
+- `hashmap_entry_ref::<K, V>(&bodlano map, &key) ->
+  Entry<K, V>` (borrowed key, upstream `entry_ref` shape
+  without the EntryRef type split); `StrHashMap::
+  entry_ref(&lekha) -> StrEntry`.
+- `hashmap_try_insert_entry::<K, V>(&bodlano map, key,
+  val) -> folafol<V, OccupiedError<K, V>>` — upstream
+  `try_insert` with the error type; accessors
+  `occupied_error_key(&e)`, `occupied_error_value(&e)`,
+  `occupied_error_entry(&e) -> Entry`,
+  `occupied_error_free(&bodlano e)`. The Step 2
+  `try_insert -> folafol<V, V>` stays.
+  `StrHashMap::try_insert_entry(key, val) ->
+  folafol<songkhya, StrOccupiedError>` with
+  `key(out)/value/entry/free`, trilingual.
+
+### HashBuilder / BuildHasher / random seeding
+
+Upstream `HashMap<K, V, S: BuildHasher>` cannot be spelled
+(3 type parameters are a syntax error, HB10), so the
+builder is a value: `HashBuilder` (kind + seed + optional
+custom closures), passed to constructors.
+
+- `HashBuilder::new()` — FX kind, random seed (below);
+  `default_empty()`, `with_kind_seed(kind, seed)`,
+  `custom(word_fn, str_fn, seed)`,
+  `custom_word(word_fn, seed)`, `custom_str(str_fn,
+  seed)`. Free forms `hash_builder_new()`,
+  `hash_builder_with_kind_seed(kind, seed)` + Banglish/
+  Bangla.
+- Custom closures: word keys
+  `kaj(seed: songkhya, key: songkhya) -> songkhya`;
+  string keys `kaj(s: &lekha) -> songkhya` (seed is mixed
+  in by the table). Named functions and capturing
+  closures both work; stored as code+env words
+  (`kaj_code`/`kaj_poribesh`), so the closure environment
+  must outlive the table. Missing closure for a key shape
+  falls back to FX.
+- `kind()`, `seed()`, `hash_word(x)`, `hash_str(s)`,
+  `clone()`, `free()` + Banglish/Bangla aliases.
+- Constructors: `hashmap_with_builder::<K, V>(&builder)`,
+  `hashmap_with_capacity_and_builder(cap, &builder)`,
+  `hashset_with_builder`, `hashset_with_capacity_and_builder`
+  (+ Banglish/Bangla), `StrHashMap::with_builder(&builder)`,
+  `with_capacity_and_builder`, same for StrHashSet.
+  `hashmap_hasher(&map) -> HashBuilder`,
+  `hashset_hasher(&set)`, `StrHashMap::hasher()`,
+  `StrHashSet::hasher()` return a copy of the builder
+  state (free it).
+- `gun BuildHasher { hash_word(&ami, x); hash_str(&ami,
+  s: &lekha); }` — user types can implement it and be
+  used through generic bounds (`S: BuildHasher`) and
+  `&choloman BuildHasher` dyn dispatch; `HashBuilder`
+  itself implements it. A user BuildHasher cannot yet be
+  installed into a table (only HashBuilder closures can).
+- Random seeding: default constructors (`new`,
+  `with_capacity`, `default_empty`, `HashBuilder::new`)
+  seed from Linux `getrandom` (syscall 318); fallback is
+  a splitmix of the buffer address/value (documented,
+  not cryptographic). `hashbrown_random_seed() ->
+  songkhya` (+ Banglish/Bangla) exposes it. This matches
+  upstream's random-per-instance posture; the algorithm
+  is FxHash-style, not foldhash, and neither is
+  HashDoS-resistant — do not expose default hashing to
+  untrusted keys where collision attacks matter.
+  `with_hasher(kind, seed)` / `with_kind_seed` stay
+  deterministic for tests and the differential harness.
+- `HASHER_CUSTOM` (=3) joins the kind constants
+  (4/4/4 trilingual).

@@ -9,7 +9,9 @@ HB1, HB2, ... in the order faced.
 Step 1 status: HB1–HB3 below (fixes exist on a pirbaba-lang
 branch/PR, not merged/released as of Step 2 start; Step 2
 stayed on released 0.13.1, workarounds kept). Step 2 added
-HB4–HB6. Known limits inherited from pirbaba-clap/
+HB4–HB8. Step 3 added HB9–HB12 (probe PR #3, CI
+51257125755 / 51257351258); still on released 0.13.1,
+HB1–HB8 workarounds kept. Known limits inherited from pirbaba-clap/
 pirbaba-syn that shaped this design (not re-reported as HB
 entries): CL1 no type alias (type names stay English; note
 CL1 type aliases have since landed upstream, unused here),
@@ -256,3 +258,82 @@ cap (lib is far below).
 - Workaround: no extend_iter/from_iter in Step 2;
   `extend(other)` + `clone()` cover the cases.
 - Agents: 3 triage.
+
+## HB9 — f64 (doshomik64) generic K/V silently truncates through word cast
+
+- Repro (Pirbaba 0.13.1, Step 3 probe CI 51257125755,
+  51257351258, PR #3): `HashMap<doshomik64, songkhya>`
+  insert 1.5 and 1.9 → len 1 (both truncate to word 1);
+  `HashMap<songkhya, doshomik64>` insert 1.5, get → 1.0.
+  Both compile with no diagnostic. The generic handle
+  stores K/V as words via cast; the cast truncates
+  instead of bit-preserving, and nothing rejects a
+  non-word-sized generic argument.
+- Expected: either bit-preserving storage for f64
+  generic arguments, or a compile-time rejection /
+  diagnostic naming the unsupported type. (Upstream
+  Rust f64 has no Hash/Eq so f64 keys are out there
+  too, but f64 values are fully supported upstream.)
+- Actual: compiles, silently corrupts data.
+- Severity: high (silent data corruption; any generic
+  library instantiated with f64 hits it).
+- Workaround: f64 K/V documented unsupported in
+  pirbaba-hashbrown 0.3.0; no test ships it as working.
+- Agents: 3 triage (reject non-word generic args at
+  instantiation, or bitcast).
+
+## HB10 — Three generic type parameters: bare syntax error
+
+- Repro (Pirbaba 0.13.1, Step 3 probe CI 51257351258):
+  `kaj pick3<K, V, S>(...)` / a type `HashMap<K, V, S>`
+  fails with bare `EN: syntax error`. Two type
+  parameters work everywhere in this library.
+- Expected: N type parameters, or a diagnostic naming
+  the 2-parameter limit.
+- Actual: bare syntax error at a valid-looking
+  declaration.
+- Severity: medium-high (blocks the upstream
+  `HashMap<K, V, S: BuildHasher, A: Allocator>` shape
+  outright; any 3-parameter generic library hits it).
+- Workaround: hasher is a `HashBuilder` value passed
+  to constructors instead of an `S` type parameter;
+  `gun BuildHasher` trait exists for user types but
+  cannot parameterise the map.
+- Agents: 3 triage.
+
+## HB11 — Composite generic keys (struct / nijlekha): unexplained type mismatch
+
+- Repro (Pirbaba 0.13.1, Step 3 probe CI 51257125755):
+  `hashmap_new::<Point, songkhya>()` for a user
+  `kathamo Point { x, y }`, and
+  `hashmap_new::<nijlekha, songkhya>()`, both fail with
+  `EN: type mismatch` at the constructor call, no
+  explanation. Tuple keys fail the same way (already
+  HB4). There is no Hash/Eq trait dispatch a generic
+  container could use for composite keys.
+- Expected: composite keys work via Hash/Eq dispatch,
+  or a diagnostic saying generic arguments must be
+  word-sized scalars and why.
+- Actual: unexplained type mismatch.
+- Severity: medium (the real generality unlock for
+  hashbrown parity; Str* types remain necessities,
+  not conveniences).
+- Workaround: scalar/char generic keys; owned strings
+  via StrHashMap/StrHashSet.
+- Agents: 3 triage.
+
+## HB12 — Fn value cast to word: type mismatch, no hint to kaj_code/kaj_poribesh
+
+- Repro (Pirbaba 0.13.1, Step 3 probe CI 51257125755):
+  `rupantor::<songkhya>(f)` for a fn/closure value `f`
+  is `EN: type mismatch`. The working shape —
+  `kaj_code(f)` + `kaj_poribesh(f)` stored as words,
+  called via `thikana_dako3(code, env, ...)` — is
+  discoverable only from std source.
+- Expected: cast works, or diagnostic hints at
+  kaj_code/kaj_poribesh.
+- Actual: bare type mismatch.
+- Severity: low (workaround exists and is now used for
+  custom hasher closures).
+- Workaround: kaj_code/kaj_poribesh + thikana_dako3.
+- Agents: 1-2 triage (diagnostic hint).

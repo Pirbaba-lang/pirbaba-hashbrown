@@ -113,4 +113,4 @@ jobs:
           "$PIRBABA_BIN" build
           out=$(./consumer)
           echo "$out"
-          [ "$out" = "consumer pirbaba=3 words=2 seen=1 clone_eq=1" ]
+          [ "$out" = "consumer pirbaba=3 words=2 seen=1 clone_eq=1 union=2" ]

@@ -1,5 +1,53 @@
 # Changelog
 
+## 0.3.0 — Step 3: generality / set algebra (2026-12-23)
+
+- Set algebra on HashSet + StrHashSet: union /
+  intersection / difference / symmetric_difference
+  (generic free functions `hashset_union` etc. + Str
+  methods, one SetAlgebra/StrSetAlgebra handle, exact
+  remaining len), is_subset / is_superset / is_disjoint,
+  assign equivalents returning changed count. Empty-set
+  and self-algebra semantics upstream-exact.
+- Set entry API (`SetEntry`/`StrSetEntry`,
+  hashset_entry/hashset_entry_ref, Str entry/entry_ref),
+  map entry_ref (hashmap_entry_ref, StrHashMap::
+  entry_ref), OccupiedError types
+  (hashmap_try_insert_entry, StrHashMap::
+  try_insert_entry) beside Step 2 try_insert.
+- Widened K/V: akkhor char keys/values/set elements
+  shipped with cases + differential. f64 K/V probed and
+  REJECTED as unsupported (silent truncation, HB9);
+  struct/nijlekha generic keys blocked (HB11), tuple
+  keys HB4.
+- Hasher trait shape: HashBuilder value (kind+seed+
+  custom word/str closures via kaj_code/kaj_poribesh),
+  with_builder constructors, hasher() accessors,
+  `gun BuildHasher` trait (user impls, bounds, dyn;
+  HashBuilder implements it). `HashMap<K, V, S>` shape
+  blocked by 3-type-parameter syntax error (HB10).
+- Random per-instance default seeding from Linux
+  getrandom (syscall 318, documented fallback);
+  deterministic with_hasher(kind, seed) stays.
+  HASHER_CUSTOM kind added (constants 4/4/4).
+- Generic borrowed lookup beyond Str types: entry_ref
+  by &K shipped; generic get<Q>/Equivalent still not
+  expressible (no Hash/Eq dispatch, HB11).
+- HB7 budget: generic impl methods 119 -> 126 of 128
+  (Step 2 report said 120; recount of the Step 2 file
+  gives 119). No existing API dropped; generic algebra
+  is free functions. Methods 441 -> 572
+  (297 EN / 138 Banglish / 137 Bangla), free functions
+  38 -> 108 (30 Bangla).
+- Cases 299 -> 426, run_tests 11 -> 12, differential
+  8 sequences/27,000 ops -> 11 sequences/34,000 ops
+  (allowlist 0), parity 42/48/64 -> 42/58/54 of 154.
+- Problems HB9 (f64 silent truncation), HB10 (3 type
+  params syntax error), HB11 (composite generic keys),
+  HB12 (fn cast diagnostic) logged from probe PR #3.
+- No registry publish/signing in Step 3 (later gate).
+- Verdict: pending CI.
+
 ## 0.2.0 — Step 2: everyday surface (2026-12-23)
 
 - HashMap/StrHashMap: get_mut (copy-out) + update closure,

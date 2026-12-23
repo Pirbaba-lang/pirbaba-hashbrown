@@ -155,6 +155,49 @@ kaj mul() -> songkhya {
   dhoro w13: songkhya = chhapao(" drain=");
   dhoro w14: songkhya = print_num(dcount);
   dhoro w15: songkhya = chhapao_line("");
+  // Step 3: set algebra / custom builder / char keys / random seed
+  dhoro bodlano sa: HashSet<songkhya> = hashset_new::<songkhya>();
+  dhoro bodlano sb: HashSet<songkhya> = hashset_new::<songkhya>();
+  dhoro sai1: bul = sa.insert(1);
+  dhoro sai2: bul = sa.insert(2);
+  dhoro sai3: bul = sa.insert(3);
+  dhoro sai5: bul = sa.insert(5);
+  dhoro sbi3: bul = sb.insert(3);
+  dhoro sbi4: bul = sb.insert(4);
+  dhoro sbi5: bul = sb.insert(5);
+  dhoro sbi6: bul = sb.insert(6);
+  dhoro bodlano uni: SetAlgebra<songkhya> = hashset_union::<songkhya>(&sa, &sb);
+  dhoro bodlano sub: HashSet<songkhya> = hashset_new::<songkhya>();
+  dhoro subi: bul = sub.insert(1);
+  dhoro bodlano builder: HashBuilder = HashBuilder::custom(
+    |seed: songkhya, x: songkhya| -> songkhya { ferot seed ^ (x * 2654435761); },
+    |s: &lekha| -> songkhya { ferot s.doirgho() * 31; }, 42);
+  dhoro bodlano cm: HashMap<songkhya, songkhya> = hashmap_with_builder::<songkhya, songkhya>(&builder);
+  dhoro cmo: bikolpo<songkhya> = cm.insert(7, 42);
+  dhoro bodlano cm_v: songkhya = 0 - 1;
+  milao cm.get(7) { kichu(v) => { cm_v = v; } nei => { cm_v = 0 - 2; } }
+  dhoro bodlano chm: HashMap<akkhor, songkhya> = hashmap_new::<akkhor, songkhya>();
+  dhoro cho: bikolpo<songkhya> = chm.insert('অ', 2);
+  dhoro bodlano ch_v: songkhya = 0 - 1;
+  milao chm.get('অ') { kichu(v) => { ch_v = v; } nei => { ch_v = 0 - 2; } }
+  dhoro x1: songkhya = chhapao("step3 union=");
+  dhoro x2: songkhya = print_num(hashset_algebra_len::<songkhya>(&uni));
+  dhoro x3: songkhya = chhapao(" subset=");
+  dhoro x4: songkhya = print_bool(hashset_is_subset::<songkhya>(&sub, &sa));
+  dhoro x5: songkhya = chhapao(" custom=");
+  dhoro x6: songkhya = print_num(cm_v);
+  dhoro x7: songkhya = chhapao(" char=");
+  dhoro x8: songkhya = print_num(ch_v);
+  dhoro x9: songkhya = chhapao(" seed_nz=");
+  dhoro x10: songkhya = print_bool(hashbrown_random_seed() != 0);
+  dhoro x11: songkhya = chhapao_line("");
+  dhoro unif: songkhya = uni.free();
+  dhoro subf: songkhya = sub.free();
+  dhoro saf: songkhya = sa.free();
+  dhoro sbf: songkhya = sb.free();
+  dhoro cmf: songkhya = cm.free();
+  dhoro chmf: songkhya = chm.free();
+  dhoro builderf: songkhya = builder.free();
   dhoro clonedf: songkhya = cloned.free();
   dhoro dmf: songkhya = dm.free();
   dhoro f1: songkhya = map.free();

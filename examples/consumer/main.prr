@@ -58,7 +58,16 @@ kaj mul() -> songkhya {
   dhoro bodlano clone_eq: songkhya = 0;
   jodi counts_clone.eq(&counts) { clone_eq = 1; }
   dhoro q9: songkhya = print_num(clone_eq);
+  // Step 3 set algebra through the consumer surface
+  dhoro bodlano other: HashSet<songkhya> = hashset_new::<songkhya>();
+  dhoro o1: bul = other.insert(42);
+  dhoro o2: bul = other.insert(43);
+  dhoro bodlano uni: SetAlgebra<songkhya> = hashset_union::<songkhya>(&seen, &other);
+  dhoro q10: songkhya = chhapao(" union=");
+  dhoro q11: songkhya = print_num(hashset_algebra_len::<songkhya>(&uni));
   dhoro q7: songkhya = chhapao_line("");
+  dhoro unif: songkhya = uni.free();
+  dhoro otherf: songkhya = other.free();
   dhoro cf: songkhya = counts_clone.free();
   dhoro f1: songkhya = counts.free();
   dhoro f2: songkhya = seen.free();

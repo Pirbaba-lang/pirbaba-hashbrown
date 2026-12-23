@@ -1,6 +1,6 @@
 # pirbaba-hashbrown — parity with rust-lang/hashbrown
 
-Step 2 parity inventory (same 154-row denominator as Step 1). This document is the honest ledger: what the
+Step 3 parity inventory (same 154-row denominator as Steps 1-2). This document is the honest ledger: what the
 Pirbaba reimplementation covers, what it only partly covers, and what it
 does not cover at all. It is not a claim of drop-in compatibility.
 
@@ -47,69 +47,71 @@ does not cover at all. It is not a claim of drop-in compatibility.
 - **MISSING** — not implemented. The Notes column suggests the step that
   should add it.
 
-## Summary (Step 2)
+## Summary (Step 3)
 
 Of the **154 inventoried rows** in the tables below (same denominator
-as Step 1; no rows added, removed, or split):
+as Steps 1-2; no rows added, removed, or split):
 
-- **DONE: 42 / 154 (27%)** (Step 1: 25)
-- **PARTIAL: 48 / 154 (31%)** (Step 1: 21)
-- **MISSING: 64 / 154 (42%)** (Step 1: 108)
+- **DONE: 42 / 154 (27%)** (Step 2: 42; Step 1: 25)
+- **PARTIAL: 58 / 154 (38%)** (Step 2: 48; Step 1: 21)
+- **MISSING: 54 / 154 (35%)** (Step 2: 64; Step 1: 108)
 
-DONE + PARTIAL together: 90 / 154 (58%) (Step 1: 46 / 154, 30%).
+DONE + PARTIAL together: 100 / 154 (65%) (Step 2: 90 / 154, 58%).
+
+Step 3 flipped 10 rows MISSING → PARTIAL (set algebra x4,
+predicates x2, assign operators, set entry, entry_ref, random
+seeding) and no rows to DONE: every new surface differs in shape
+from upstream (free functions instead of generic methods, HB7;
+one unified algebra/entry handle instead of per-op types;
+HashBuilder object instead of an `S` type parameter, HB10), so
+PARTIAL is the honest grade even where semantics are exact and
+differential-proven.
 
 Read the summary as coverage of the inventoried rows only. Most missing
 rows are whole upstream subsystems (`HashTable`, raw entry, rayon, serde,
-allocator API, set algebra) not yet attempted. Many PARTIAL rows are
+allocator API) not yet attempted. Many PARTIAL rows are
 Step 2 everyday-surface items whose semantics match but whose shape is
 forced by the language (out-params instead of `(K, V)` tuples, HB4;
 copy-out/`update` instead of `&mut V`, HB5; named methods instead of
 trait impls).
 
-## What Step 2 is
+## What Step 3 is
 
-Step 1 core (own SwissTable-spirit table, generic scalar
-`HashMap<K, V>` / `HashSet<K>`, `StrHashMap` / `StrHashSet`, entry,
-iteration, FxHash-style hasher with kind+seed hook) plus the everyday
-surface on all four types where it applies:
+Steps 1-2 (below) plus generality / set algebra:
 
-- `get_mut` (copy-out) + `update(key, kaj(V) -> V)`, `at`,
-  `get_key_value` / `remove_entry` (out-params), `try_insert`
-  (`folafol<V, V>`), `insert_entry`.
-- Entry completion: `or_insert_with`, `or_insert_with_key`,
-  `or_insert_default`, `modify_entry` (bul; StrEntry chainable), entry `get_mut`,
-  `insert_entry`, `remove_entry`, `replace_key`.
-- `drain` / `retain` / `extract_if` (lazy iterators; drain `free()`
-  removes the rest, extract_if `free()` keeps unvisited entries).
-- `values_mut` / `iter_mut` (copy-out + `set_value` write-back),
-  `into_iter` / `into_keys` / `into_values` (ownership transfer),
-  iterator `len` / `size_hint` / `is_empty` (exact).
-- `shrink_to`, `try_reserve` returning `folafol<bul, TryReserveError>`
-  (CapacityOverflow vs AllocError), `allocation_size`.
-- Trait-surface equivalents as named methods: `clone`, `eq`,
-  `debug_format`, `default_empty`, `extend` (no
-  extend_iter/from_iter, HB8).
-- Set `get` / `replace` / `take` / `get_or_insert(_with)`.
-- Trilingual aliases for every new public item, plus Step 1 alias
-  gaps closed (Bangla iteration/reserve/free aliases).
+- Set algebra on `HashSet` + `StrHashSet`: union / intersection /
+  difference / symmetric_difference, is_subset / is_superset /
+  is_disjoint, assign equivalents returning changed count.
+  Generic forms are free functions (HB7 cap: 126/128 generic impl
+  methods used, none dropped); Str forms are methods with full
+  trilingual aliases. One `SetAlgebra`/`StrSetAlgebra` handle for
+  all four ops, exact remaining len. Empty/self semantics exact.
+- Set entry (`SetEntry`/`StrSetEntry`), map/set `entry_ref`,
+  `OccupiedError`/`StrOccupiedError` via `try_insert_entry`.
+- `akkhor` char keys/values/set elements. f64 K/V probed and
+  rejected (HB9 silent truncation); struct/String generic keys
+  blocked (HB11), tuple keys HB4.
+- `HashBuilder` custom hasher closures + `gun BuildHasher` trait;
+  random per-instance default seeding via getrandom;
+  deterministic `with_hasher(kind, seed)` stays.
+- Alias counts (measured, Step 3): **297 English / 138 Banglish /
+  137 Bangla** impl methods (572 total; Step 2: 238/102/101, 441);
+  public free functions 108 (Step 2: 38), 30 Bangla (Step 2: 12);
+  hasher-kind constants 4/4/4. Generic impl methods 119 -> 126
+  (Step 2 report said 120; recount of the Step 2 file gives 119).
 
-Alias counts (measured in src/lib.prr, Step 2): **238 English /
-102 Banglish / 101 Bangla** impl methods (441 total; Step 1:
-108/60/34, 202 total); public free functions 38 total (Step 1:
-26 by the same count, excluding `hb_*` internals), 12 of them
-Bangla (Step 1: 8); hasher-kind constants 3 / 3 / 3. Generic
-types are English-only because the 129th generic impl method
-is a bare syntax error on Pirbaba 0.13.1 (HB7); trilingual
-aliases live on the concrete Str* types. Overall coverage is
-partial 1:1:1, not complete.
+## What Step 2 was
 
 ## Deviations and semantic differences (read before trusting parity)
 
 1. **Type generality.** Generic `HashMap<K, V>` / `HashSet<K>` accept
-   scalar word types only (`i64`/`bool`). No `String` keys, struct keys,
-   tuple keys, or arbitrary `K: Hash + Eq` / `V` in the generic map;
+   scalar word types only (`i64`/`bool`/`akkhor` char, Step 3). No
+   `String` keys (HB11), struct keys (HB11), tuple keys (HB4), f64
+   keys/values (silent truncation, HB9 — documented unsupported), or
+   arbitrary `K: Hash + Eq` / `V` in the generic map;
    `StrHashMap`/`StrHashSet` cover owned strings as separate types.
-   Upstream is fully generic over `K, V, S, A`.
+   Upstream is fully generic over `K, V, S, A`; `S` cannot even be
+   spelled here (3 type parameters, HB10).
 2. **`capacity()` semantics.** Here `capacity()` reports `buckets * 7 / 8 - tombstones` —
    the maximum items before the table must grow or rehash.
    Upstream returns `items + growth_left`, documented as a lower bound on
@@ -120,27 +122,34 @@ partial 1:1:1, not complete.
    numbers against this implementation.
 3. **Hash values are not compatible.** Upstream's default hasher is
    foldhash (`foldhash::fast::RandomState`, feature `default-hasher`),
-   randomly seeded per builder. Step 1 uses a deterministic FxHash-style
-   rotate-xor-multiply. Same key ⇒ different hash, different bucket,
-   different iteration order. Nothing that persists hashes, bucket
-   indices, or iteration order can interoperate. FxHash also has no
-   HashDoS resistance worth the name; upstream's foldhash default is
-   likewise documented as not HashDoS-resistant, but the algorithms and
-   their collision behaviour are different.
+   randomly seeded per builder. Step 3 random-seeds per instance from
+   Linux getrandom (syscall 318, documented splitmix fallback) but the
+   algorithm is FxHash-style rotate-xor-multiply, not foldhash. Same
+   key ⇒ different hash, different bucket, different iteration order.
+   Nothing that persists hashes, bucket indices, or iteration order
+   can interoperate. FxHash has no HashDoS resistance worth the name;
+   upstream's foldhash default is likewise documented as not
+   HashDoS-resistant, but the algorithms and their collision
+   behaviour are different.
 4. **Iteration order is unspecified on both sides.** Upstream documents
    arbitrary order for `iter`/`keys`/`values`; Step 1 order depends on
    bucket layout under a different hash. Tests must compare as sets /
    sorted vectors, never as sequences.
 5. **Hasher customisation shape.** Upstream is generic over
    `S: BuildHasher` with `with_hasher` / `with_capacity_and_hasher` /
-   `hasher()`. Step 1 has a selection/seed hook and public hash
-   functions, not a `BuildHasher`-equivalent trait a user type can
-   implement. Marked PARTIAL wherever it surfaces.
+   `hasher()`. Step 3 has a `HashBuilder` value (kind + seed + custom
+   word/str closures) passed to `*_with_builder` constructors,
+   `hasher()` returning a builder copy, and a `gun BuildHasher` trait
+   user types can implement (bounds + dyn dispatch proven) — but a
+   user BuildHasher cannot be installed into a table, and the `S`
+   type parameter itself is a syntax error (HB10). Marked PARTIAL
+   wherever it surfaces.
 6. **Borrowed lookup.** Upstream `get<Q>` / `contains_key<Q>` /
    `remove<Q>` work through `Q: Equivalent<K>` (e.g. `&str` into a
-   `HashMap<String, V>`). Step 1 has that only inside `StrHashMap` /
-   `StrHashSet` (lookup by string slice); the generic scalar map looks up
-   by the key type itself.
+   `HashMap<String, V>`). Step 3 has string-slice lookup inside
+   `StrHashMap` / `StrHashSet` plus borrowed-key `entry_ref` by `&K`
+   on the generic map/set; generic `get<Q>` for a different borrowed
+   type is still inexpressible (no Hash/Eq dispatch, HB11).
 7. **Memory ownership / freeing.** Explicit `free()` on every
    map/set/entry/iterator type releases table buffers and owned
    string keys (no `Drop`-equivalent; forgetting `free()` leaks,
@@ -204,14 +213,14 @@ partial 1:1:1, not complete.
 
 | Area | Upstream item | Status | Notes / step |
 | --- | --- | --- | --- |
-| HashMap | `HashMap<K, V, S = DefaultHashBuilder, A = Global>` type | PARTIAL | Scalar `K`/`V` only; no `S`/`A` type parameters. |
+| HashMap | `HashMap<K, V, S = DefaultHashBuilder, A = Global>` type | PARTIAL | Scalar `K`/`V` incl. akkhor; no `S` (HB10) / `A` type parameters. |
 | HashMap | `new` | DONE | |
 | HashMap | `with_capacity` | DONE | Exact resulting `capacity()` may differ; see deviation 2. |
 | HashMap | `new_in` / `with_capacity_in` (allocator-api) | MISSING | No allocator parameter. Later step, if ever. |
-| HashMap | `with_hasher` / `with_capacity_and_hasher` | PARTIAL | Seed/selection hook only; no `BuildHasher` trait. Step 2+. |
+| HashMap | `with_hasher` / `with_capacity_and_hasher` | PARTIAL | Kind/seed hook + Step 3 `*_with_builder` constructors; no `S` parameter (HB10). |
 | HashMap | `with_hasher_in` / `with_capacity_and_hasher_in` | MISSING | Allocator + hasher constructors. Later step. |
 | HashMap | `allocator()` | MISSING | No allocator surface. Later step. |
-| HashMap | `hasher()` | PARTIAL | Hook state is not an upstream-shaped builder value. Step 2+. |
+| HashMap | `hasher()` | PARTIAL | Step 3: returns a `HashBuilder` copy of kind/seed/custom closures. |
 | HashMap | `capacity` | PARTIAL | `buckets * 7 / 8` vs upstream `items + growth_left`; see deviation 2. |
 | HashMap | `len` / `is_empty` | DONE | |
 | HashMap | `clear` | DONE | Keeps allocation, like upstream. |
@@ -226,13 +235,13 @@ partial 1:1:1, not complete.
  || HashMap | `Entry::and_modify` / `and_replace_entry_with` | PARTIAL | Step 2: `modify_entry(kaj(songkhya) -> songkhya) -> bul` done (Entry return with closure param is a syntax error, HB8); StrEntry chainable; `and_replace_entry_with` missing. 
  || HashMap | `Entry::key` / `into_map`; `OccupiedEntry` full set (`get`, `get_mut`, `into_mut`, `into_entry`, `insert`, `remove`, `remove_entry`, `replace_key`, `replace_key_unchecked`, `replace_entry_with`, `into_map`, `key`) | PARTIAL | Step 2: key/get/get_mut/insert/remove/remove_entry/replace_key on the unified Entry; no separate OccupiedEntry type, no into_mut/into_entry/into_map/replace_entry_with. 
  || HashMap | `VacantEntry::insert` / `insert_entry` / `into_key` / `key` / `into_map` | PARTIAL | Step 2: insert/insert_entry/key on the unified Entry; no into_key/into_map. 
- || HashMap | `entry_ref` → `EntryRef` / `VacantEntryRef` (+ their methods) | MISSING | Borrowed-key entry. Step 3+. |
+ || HashMap | `entry_ref` → `EntryRef` / `VacantEntryRef` (+ their methods) | PARTIAL | Step 3: `hashmap_entry_ref(&bodlano map, &key)` + `StrHashMap::entry_ref(&lekha)` return the unified Entry; no EntryRef/VacantEntryRef type split. |
 | HashMap | `get_key_value` / `get_key_value_mut` | PARTIAL | Step 2: `get_key_value` via out-params (HB4 tuple limit); `get_key_value_mut` missing (HB5). |
  || HashMap | `get_disjoint_mut` / `get_many_mut` | MISSING | Multi-key mutable lookup. Step 3+. |
 | HashMap | `get_disjoint_unchecked_mut` / `get_many_unchecked_mut` (unsafe) | MISSING | Unsafe variants. Later step, if ever. |
 | HashMap | `get_disjoint_key_value_mut` / `get_many_key_value_mut` (+ unchecked forms) | MISSING | Step 3+. |
 | HashMap | `insert_unique_unchecked` (unsafe) | MISSING | Later step, if ever. |
-| HashMap | `try_insert` → `Result<&mut V, OccupiedError>`; `OccupiedError` type | PARTIAL | Step 2: `folafol<V, V>` — thik(inserted) / bhul(existing); no OccupiedError type or &mut return (HB5). |
+| HashMap | `try_insert` → `Result<&mut V, OccupiedError>`; `OccupiedError` type | PARTIAL | Step 2 `folafol<V, V>` plus Step 3 `hashmap_try_insert_entry -> folafol<V, OccupiedError<K, V>>`; no &mut return (HB5). |
  || HashMap | `remove_entry` → `Option<(K, V)>` | PARTIAL | Step 2: out-param form returning `bul` (HB4 tuple limit); semantics exact. 
  || HashMap | `reserve` | DONE | |
 | HashMap | `try_reserve` → `Result<(), TryReserveError>` | PARTIAL | Step 2: `folafol<bul, TryReserveError>`; alloc-failure size is approximate and unforced in tests. |
@@ -261,14 +270,14 @@ partial 1:1:1, not complete.
 
 | Area | Upstream item | Status | Notes / step |
 | --- | --- | --- | --- |
-| HashSet | `HashSet<T, S = DefaultHashBuilder, A = Global>` type | PARTIAL | Scalar `T` only; no `S`/`A` type parameters. |
+| HashSet | `HashSet<T, S = DefaultHashBuilder, A = Global>` type | PARTIAL | Scalar `T` incl. akkhor; no `S` (HB10) / `A` type parameters. |
 | HashSet | `new` | DONE | |
 | HashSet | `with_capacity` | DONE | Exact resulting `capacity()` may differ; see deviation 2. |
 | HashSet | `new_in` / `with_capacity_in` (allocator-api) | MISSING | Later step, if ever. |
-| HashSet | `with_hasher` / `with_capacity_and_hasher` | PARTIAL | Seed/selection hook only. Step 2+. |
+| HashSet | `with_hasher` / `with_capacity_and_hasher` | PARTIAL | Kind/seed hook + Step 3 `hashset_with_builder`; no `S` parameter (HB10). |
 | HashSet | `with_hasher_in` / `with_capacity_and_hasher_in` | MISSING | Later step. |
 | HashSet | `allocator()` | MISSING | Later step. |
-| HashSet | `hasher()` | PARTIAL | See `HashMap::hasher`. Step 2+. |
+| HashSet | `hasher()` | PARTIAL | Step 3: `hashset_hasher` returns a `HashBuilder` copy. |
 | HashSet | `capacity` | PARTIAL | See deviation 2. |
 | HashSet | `len` / `is_empty` | DONE | |
 | HashSet | `clear` | DONE | Keeps allocation, like upstream. |
@@ -277,7 +286,7 @@ partial 1:1:1, not complete.
 | HashSet | `remove` → `bool` | DONE | Tombstone deletion. |
 | HashSet | `get` → `Option<&T>` (canonical stored element) | DONE | Step 2 (scalar element returned by value). |
  || HashSet | `get_or_insert` / `get_or_insert_with` | PARTIAL | Step 2: get_or_insert done; get_or_insert_with takes only the closure (upstream takes value + closure). 
- || HashSet | `entry` → set `Entry` / `OccupiedEntry` / `VacantEntry` (+ methods) | MISSING | Set entry API not in Step 1. Step 3. |
+ || HashSet | `entry` → set `Entry` / `OccupiedEntry` / `VacantEntry` (+ methods) | PARTIAL | Step 3: unified `SetEntry`/`StrSetEntry` (is_occupied/is_vacant/key/get/insert/or_insert/remove) via `hashset_entry`/`hashset_entry_ref` free functions + Str methods; no Occupied/Vacant type split. |
 | HashSet | `replace` → `Option<T>` / `take` → `Option<T>` | DONE | Step 2. |
  || HashSet | `insert_unique_unchecked` (unsafe) | MISSING | Later step, if ever. |
 | HashSet | `reserve` | DONE | |
@@ -289,12 +298,12 @@ partial 1:1:1, not complete.
  || HashSet | `extract_if` → `ExtractIf` | DONE | Step 2: lazy next iterator. 
  || HashSet | `iter` → `Iter` | DONE | Order unspecified both sides. |
 | HashSet | Owned `IntoIter` | DONE | Step 2: into_iter transfers ownership. |
- || HashSet | `difference` → `Difference` | MISSING | Set algebra. Step 3. |
-| HashSet | `symmetric_difference` → `SymmetricDifference` | MISSING | Step 3. |
-| HashSet | `intersection` → `Intersection` | MISSING | Step 3. |
-| HashSet | `union` → `Union` | MISSING | Step 3. |
-| HashSet | `is_disjoint` | MISSING | Step 3. |
-| HashSet | `is_subset` / `is_superset` | MISSING | Step 3. |
+ || HashSet | `difference` → `Difference` | PARTIAL | Step 3: `hashset_difference` free function (HB7) + `StrHashSet::difference` method, one `SetAlgebra`/`StrSetAlgebra` handle for all four ops; exact remaining len (stronger than upstream size_hint). |
+| HashSet | `symmetric_difference` → `SymmetricDifference` | PARTIAL | Step 3: `hashset_symmetric_difference` + Str method; see `difference` row. |
+| HashSet | `intersection` → `Intersection` | PARTIAL | Step 3: `hashset_intersection` + Str method; see `difference` row. |
+| HashSet | `union` → `Union` | PARTIAL | Step 3: `hashset_union` + Str method; see `difference` row. |
+| HashSet | `is_disjoint` | PARTIAL | Step 3: `hashset_is_disjoint` free function + Str method; semantics exact incl. empty/self. |
+| HashSet | `is_subset` / `is_superset` | PARTIAL | Step 3: `hashset_is_subset`/`hashset_is_superset` free functions + Str methods; semantics exact incl. empty/self. |
 | HashSet | `allocation_size` | PARTIAL | Step 2; layout accounting differs. |
  || HashSet | Iterator trait guarantees (`ExactSizeIterator`, `FusedIterator`, `Clone`/`Debug`/`Default` on iterator and set-algebra types) | PARTIAL | Step 2: exact len()/size_hint()/is_empty(); no Iterator trait impl. 
  || HashSet | `Clone` | DONE | Step 2: deep copy. 
@@ -304,7 +313,7 @@ partial 1:1:1, not complete.
  || HashSet | `From<HashMap<T, (), S, A>>` | MISSING | Step 3+. |
 | HashSet | `From<[T; N]>` / `FromIterator<T>` | PARTIAL | Step 2: no from_iter (HB8); array form missing. |
  || HashSet | `Extend<T>` / `Extend<&T>` | PARTIAL | Step 2: extend(other set) only (HB8). 
- || HashSet | `BitOrAssign` / `BitAndAssign` / `BitXorAssign` / `SubAssign` (`\|=`, `&=`, `^=`, `-=`) | MISSING | In-place set algebra. Step 3. |
+ || HashSet | `BitOrAssign` / `BitAndAssign` / `BitXorAssign` / `SubAssign` (`\|=`, `&=`, `^=`, `-=`) | PARTIAL | Step 3: `hashset_*_assign` free functions + Str `*_assign` methods returning changed count; no operator overloading in Pirbaba. Self-assign exact. |
 | HashSet | `IntoIterator` for `&HashSet` / `HashSet` | PARTIAL | Step 2: iter/into_iter named methods; no for-loop protocol. |
  |
 ### `HashTable` (`table.rs`, re-exported as `hashbrown::HashTable` and `hash_table::*`)
@@ -356,11 +365,11 @@ is out of Step 1. Every row is missing; grouping is by function family.
 
 | Area | Upstream item | Status | Notes / step |
 | --- | --- | --- | --- |
-| Hasher | `DefaultHashBuilder` (foldhash `RandomState`, feature `default-hasher`) | PARTIAL | FxHash-style default instead; deterministic, different hashes. Exact foldhash algorithm: later step, if ever. |
+| Hasher | `DefaultHashBuilder` (foldhash `RandomState`, feature `default-hasher`) | PARTIAL | FxHash-style default, Step 3 random-seeded per instance (getrandom); different hashes. Exact foldhash: later step, if ever. |
 | Hasher | `DefaultHasher` (`Hasher` impl: `write`, `write_u8`…`write_i128`, `finish`; nightly `write_str`/`write_length_prefix`) | PARTIAL | Public Pirbaba hash functions for ints/strings; no `Hasher`-trait-shaped incremental writer. Step 2+. |
-| Hasher | Custom `S: BuildHasher` type parameter on `HashMap`/`HashSet` | PARTIAL | Selection/seed hook only. Step 2+. |
-| Hasher | Random per-builder seeding (foldhash `RandomState`) | MISSING | Step 1 hashing is deterministic unless the seed hook is used. Step 2+. |
-| Equivalent | `Equivalent<K>` trait (re-exported from `equivalent` crate; blanket `Borrow` impl) + borrowed `get<Q>`/`contains_key<Q>`/`remove<Q>`/`contains<Q>` | PARTIAL | Only as string-slice lookup inside `StrHashMap`/`StrHashSet`; no generic borrowed lookup. Step 3. |
+| Hasher | Custom `S: BuildHasher` type parameter on `HashMap`/`HashSet` | PARTIAL | Step 3: HashBuilder closures + `gun BuildHasher` trait; no `S` type parameter (HB10), user impls not installable into a table. |
+| Hasher | Random per-builder seeding (foldhash `RandomState`) | PARTIAL | Step 3: default constructors/`HashBuilder::new` seed from Linux getrandom (syscall 318, documented fallback); algorithm is FxHash-style, not foldhash. Deterministic `with_hasher(kind, seed)` stays. |
+| Equivalent | `Equivalent<K>` trait (re-exported from `equivalent` crate; blanket `Borrow` impl) + borrowed `get<Q>`/`contains_key<Q>`/`remove<Q>`/`contains<Q>` | PARTIAL | String-slice lookup in Str* types + Step 3 entry_ref by &K; generic get<Q> still inexpressible (HB11). |
 | Errors | `TryReserveError` (`CapacityOverflow` / `AllocError { layout }`, `Display` + `Error`) | PARTIAL | Step 2: enum with CapacityOverflow / AllocError(size) + is_* / alloc_size methods; no Display/Error trait. |
  |
 ### Rayon parallel iteration (`external_trait_impls/rayon/`, feature `rayon`, off by default)
@@ -384,7 +393,7 @@ is out of Step 1. Every row is missing; grouping is by function family.
 | Area | Upstream item | Status | Notes / step |
 | --- | --- | --- | --- |
 | Crate | Module layout: `hash_map` / `hash_set` / `hash_table` modules + crate-root re-exports | PARTIAL | Same type names at the top level; no module-for-module mirror. |
-| Crate | Generic `K: Hash + Eq`, any `V` (struct/tuple/`String` keys in the generic map) | PARTIAL | Scalar word types only; strings via `StrHashMap`/`StrHashSet`. Widening is a compiler-generics question. Step 3+. |
+| Crate | Generic `K: Hash + Eq`, any `V` (struct/tuple/`String` keys in the generic map) | PARTIAL | Scalar word types + akkhor char (Step 3); f64 truncates silently (HB9), struct/String keys blocked (HB11), tuple HB4. |
 | Crate | Allocator type parameter `A: Allocator` (`Global` default, `allocator-api2`) | MISSING | Later step, if ever. |
 | Crate | Macros | MISSING | Upstream exports no collection macro at 0.17.2 (only the internal `cfg_select!` fallback in `macros.rs`); nothing user-facing to copy yet. |
 | Crate | Feature flags (`default-hasher`, `inline-more`, `allocator-api2`, `equivalent`, `raw-entry`, `serde`, `rayon`, `nightly`, `rustc-internal-api`, `rustc-dep-of-std`) | MISSING | No feature system in Step 1; gated items inventoried above. |
@@ -401,7 +410,7 @@ is out of Step 1. Every row is missing; grouping is by function family.
   hasher-selection/seed hook.
 - Trilingual English/Banglish/Bangla aliases (counts in the summary).
 
-## Step 2 does NOT cover
+## Step 3 does NOT cover
 
 Everything marked MISSING or PARTIAL above, in plain terms:
 
@@ -412,60 +421,57 @@ Everything marked MISSING or PARTIAL above, in plain terms:
 - **No rayon** parallel iterators and **no serde** impls.
 - **No allocator API**: no `*_in` constructors, no `allocator()`, no
   allocator type parameter.
-- **No generic borrowed lookup** (`get<Q>` via `Equivalent`) outside the
-  string types; **no struct/tuple/`String` keys** in the generic map;
-  no set `entry` API, no `entry_ref`.
+- **No generic `get<Q>` borrowed lookup** (`Equivalent`) beyond
+  string-slice lookup in the Str* types and `entry_ref` by `&K`;
+  **no struct/tuple/`String` keys** in the generic map (HB4/HB11);
+  **no f64 keys/values** (HB9 silent truncation, unsupported).
 - **No SIMD** group probing (SSE2/NEON/LSX) and no word-parallel generic
   group; scalar scan only. No performance parity claim.
-- **No set algebra**: `union`, `intersection`, `difference`,
-  `symmetric_difference`, `is_subset`, `is_superset`, `is_disjoint`, or
-  the `|=`/`&=`/`^=`/`-=` operators.
-- **No `get_many`/`get_disjoint_mut`** family (no slice-of-keys /
-  array-of-`&mut V` return shape in Pirbaba; HB4/HB5), no
-  `get_key_value_mut`, no `and_replace_entry_with`, no
-  `OccupiedError`/`OccupiedEntry`/`VacantEntry` types, no
-  `bucket_index`/`find_bucket_index`.
-- **No trait impls** (named-method equivalents only, deviation 10),
-  no `From<[(K, V); N]>` array construction, no panicking `Index`.
+- **No `get_many`/`get_disjoint_mut`** family (HB4/HB5), no
+  `get_key_value_mut`, no `and_replace_entry_with`, no separate
+  `OccupiedEntry`/`VacantEntry`/`EntryRef` types (unified handles),
+  no `bucket_index`/`find_bucket_index`.
+- **No trait impls** for Clone/Eq/Debug/Default/Index/Extend
+  (named-method equivalents only, deviation 10), no
+  `From<[(K, V); N]>` array construction, no panicking `Index`,
+  no extend_iter/from_iter (HB8).
 - **No exact foldhash**: hash values, bucket placement, and iteration
-  order differ from upstream; no random seeding by default; no
-  `BuildHasher` trait shape.
+  order differ from upstream; random seeding matches upstream's
+  posture, not its algorithm. No `S: BuildHasher` type parameter
+  (HB10); user BuildHasher impls cannot be installed into a table.
+- **No trilingual generic methods** (HB7 cap); generic algebra/entry
+  are free functions with trilingual free-function aliases.
 - **No Drop**: explicit `free()` only (deviation 7).
 - **No macros and no feature flags.**
+- **No registry publish/signing** (separate user gate).
 
-## Proposed Step 3+ ordering
+## Proposed Step 4+ ordering
 
 Ordered by consumer pain first, upstream-completeness second. Each step
 is a gate: counted tests plus a differential check against real
 hashbrown for the newly covered rows, and this file updated in the same
 change.
 
-1. **Step 3 — generality.** Set algebra (`union`/`intersection`/
-   `difference`/`symmetric_difference`/`is_subset`/`is_superset`/
-   `is_disjoint` + assign equivalents) · set `entry` · generic
-   borrowed lookup (`Equivalent` equivalent) and `entry_ref` · array
-   construction · widen generic `K`/`V` beyond scalars as Pirbaba
-   generics allow (struct keys are the real unlock; the `Str*` types
-   then become conveniences, not necessities) · hasher trait shape
-   (`BuildHasher` equivalent) and optional random seeding ·
-   `get_many`/`get_disjoint_mut` if a shape emerges.
-2. **Step 4 — `HashTable`.** Caller-hash table with `find`/`find_entry`/
+1. **Step 4 — `HashTable`.** Caller-hash table with `find`/`find_entry`/
    `entry`, bucket access and `find_bucket_index`, `iter_hash` family,
    `retain`/`drain`/`extract_if`, disjoint-mut lookups. This is also
    where a public raw-table surface would be decided.
-3. **Step 5 — performance and exactness.** SIMD group probing
-   (SSE2 first on x86_64, then NEON) with mirrored control bytes and
-   `BitMask` iteration · exact upstream probe sequence if benchmarks
-   justify it · foldhash-compatible default hasher if hash-value
+2. **Freeze + registry publish/signing** (user gate; needs signing seed).
+3. **Performance and exactness.** SIMD group probing (SSE2 first on
+   x86_64, then NEON) with mirrored control bytes and `BitMask`
+   iteration · exact upstream probe sequence if benchmarks justify
+   it · foldhash-compatible default hasher if hash-value
    compatibility ever becomes a requirement (it is not one today) ·
    bench vs upstream.
-4. **Later / only if a consumer appears.** Allocator API (`*_in`,
+4. **Generality remainder if HB fixes land in a release** — trilingual
+   generic aliases after an HB7 fix, assoc constructors / `gopon`
+   fields after HB1/HB2, struct/String keys after HB11, `S` parameter
+   after HB10, f64 after HB9.
+5. **Later / only if a consumer appears.** Allocator API (`*_in`,
    `allocator()`) · raw entry API (deprecated upstream — prefer
    `HashTable`) · rustc-internal entry API · rayon parallel iteration ·
-   serde impls · unsafe unchecked variants
-   (`insert_unique_unchecked`, `get_disjoint_unchecked_mut`, …) ·
-   feature-flag system · `no_std` story. Registry publish/signing is a
-   separate user gate, not a parity step.
+   serde impls · unsafe unchecked variants · feature-flag system ·
+   `no_std` story.
 
 ## Maintenance rule
 
@@ -473,5 +479,5 @@ When a step lands, flip its rows in this file in the same change and
 recompute the summary from the rows. A row moves to DONE only when a
 counted test exercises the upstream-shaped semantics; "written" is not
 "done", and grouped rows move only when every named item in the row is
-covered (otherwise split the row). Step 2 kept the Step 1 denominator
+covered (otherwise split the row). Steps 2-3 kept the Step 1 denominator
 (154) with no row splits, so fractions stay comparable.

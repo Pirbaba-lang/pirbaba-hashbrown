@@ -970,6 +970,536 @@ kaj str_seq_step2(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: so
   ferot 0;
 }
 
+kaj set_checksum_dump(set: &HashSet<songkhya>) -> songkhya {
+  dhoro bodlano it: HashSetIter<songkhya> = set.iter();
+  dhoro bodlano ksum: songkhya = 0;
+  dhoro bodlano done: songkhya = 0;
+  jotokkhon done == 0 {
+    milao it.next() {
+      kichu(v) => { ksum = ksum + v; }
+      nei => { done = 1; }
+    }
+  }
+  dhoro f: songkhya = it.free();
+  ferot ksum;
+}
+kaj algebra_sum_dump(a: &HashSet<songkhya>, b: &HashSet<songkhya>, mode: songkhya, count_out: &bodlano songkhya) -> songkhya {
+  dhoro bodlano alg: SetAlgebra<songkhya> = hashset_union::<songkhya>(a, b);
+  jodi mode == 1 { alg = hashset_intersection::<songkhya>(a, b); }
+  jodi mode == 2 { alg = hashset_difference::<songkhya>(a, b); }
+  jodi mode == 3 { alg = hashset_symmetric_difference::<songkhya>(a, b); }
+  dhoro bodlano sum: songkhya = 0;
+  dhoro bodlano count: songkhya = 0;
+  dhoro bodlano done: songkhya = 0;
+  jotokkhon done == 0 {
+    milao alg.next() {
+      kichu(v) => { sum = sum + v; count = count + 1; }
+      nei => { done = 1; }
+    }
+  }
+  dhoro f: songkhya = alg.free();
+  count_out = count;
+  ferot sum;
+}
+kaj set_algebra_seq_step3(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: songkhya) -> songkhya {
+  dhoro h: songkhya = print_header(letter, ops, keyspace);
+  dhoro s: songkhya = rng_seed(seed);
+  dhoro bodlano a: HashSet<songkhya> = hashset_new::<songkhya>();
+  dhoro bodlano b: HashSet<songkhya> = hashset_new::<songkhya>();
+  dhoro bodlano op: songkhya = 0;
+  jotokkhon op < ops {
+    dhoro r1: osongkhya64 = rng_next();
+    dhoro r2: osongkhya64 = rng_next();
+    dhoro r3: osongkhya64 = rng_next();
+    dhoro kind: songkhya = rupantor::<songkhya>(r1 % 100);
+    dhoro bodlano key: songkhya = rupantor::<songkhya>(r2 % rupantor::<osongkhya64>(keyspace));
+    jodi r2 % 7 == 0 { key = 0 - key; }
+    dhoro val: songkhya = rupantor::<songkhya>(r3 % 100000);
+    jodi kind < 30 {
+      dhoro newv: bul = a.insert(key);
+      dhoro p1: songkhya = chhapao("insA ");
+      dhoro p2: songkhya = print_num(key);
+      dhoro p3: songkhya = chhapao(" new=");
+      dhoro p4: songkhya = print_bool(newv);
+      dhoro p5: songkhya = chhapao(" len=");
+      dhoro p6: songkhya = print_num(a.len());
+      dhoro p7: songkhya = chhapao_line("");
+    } nahole jodi kind < 50 {
+      dhoro newv: bul = b.insert(key);
+      dhoro p1: songkhya = chhapao("insB ");
+      dhoro p2: songkhya = print_num(key);
+      dhoro p3: songkhya = chhapao(" new=");
+      dhoro p4: songkhya = print_bool(newv);
+      dhoro p5: songkhya = chhapao(" len=");
+      dhoro p6: songkhya = print_num(b.len());
+      dhoro p7: songkhya = chhapao_line("");
+    } nahole jodi kind < 60 {
+      dhoro had: bul = a.remove(key);
+      dhoro p1: songkhya = chhapao("remA ");
+      dhoro p2: songkhya = print_num(key);
+      dhoro p3: songkhya = chhapao(" had=");
+      dhoro p4: songkhya = print_bool(had);
+      dhoro p5: songkhya = chhapao(" len=");
+      dhoro p6: songkhya = print_num(a.len());
+      dhoro p7: songkhya = chhapao_line("");
+    } nahole jodi kind < 70 {
+      dhoro p1: songkhya = chhapao("has ");
+      dhoro p2: songkhya = print_num(key);
+      dhoro p3: songkhya = chhapao(" a=");
+      dhoro p4: songkhya = print_bool(a.contains(key));
+      dhoro p5: songkhya = chhapao(" b=");
+      dhoro p6: songkhya = print_bool(b.contains(key));
+      dhoro p7: songkhya = chhapao_line("");
+    } nahole jodi kind < 75 {
+      dhoro bodlano uc: songkhya = 0;
+      dhoro us: songkhya = algebra_sum_dump(&a, &b, 0, &bodlano uc);
+      dhoro bodlano ic: songkhya = 0;
+      dhoro isum: songkhya = algebra_sum_dump(&a, &b, 1, &bodlano ic);
+      dhoro p1: songkhya = chhapao("alg1 union=");
+      dhoro p2: songkhya = print_num(uc);
+      dhoro p3: songkhya = chhapao("/");
+      dhoro p4: songkhya = print_num(us);
+      dhoro p5: songkhya = chhapao(" inter=");
+      dhoro p6: songkhya = print_num(ic);
+      dhoro p7: songkhya = chhapao("/");
+      dhoro p8: songkhya = print_num(isum);
+      dhoro p9: songkhya = chhapao_line("");
+    } nahole jodi kind < 80 {
+      dhoro bodlano dc: songkhya = 0;
+      dhoro ds: songkhya = algebra_sum_dump(&a, &b, 2, &bodlano dc);
+      dhoro bodlano xc: songkhya = 0;
+      dhoro xs: songkhya = algebra_sum_dump(&a, &b, 3, &bodlano xc);
+      dhoro p1: songkhya = chhapao("alg2 diff=");
+      dhoro p2: songkhya = print_num(dc);
+      dhoro p3: songkhya = chhapao("/");
+      dhoro p4: songkhya = print_num(ds);
+      dhoro p5: songkhya = chhapao(" sym=");
+      dhoro p6: songkhya = print_num(xc);
+      dhoro p7: songkhya = chhapao("/");
+      dhoro p8: songkhya = print_num(xs);
+      dhoro p9: songkhya = chhapao_line("");
+    } nahole jodi kind < 85 {
+      dhoro p1: songkhya = chhapao("pred subset=");
+      dhoro p2: songkhya = print_bool(hashset_is_subset::<songkhya>(&a, &b));
+      dhoro p3: songkhya = chhapao(" superset=");
+      dhoro p4: songkhya = print_bool(hashset_is_superset::<songkhya>(&a, &b));
+      dhoro p5: songkhya = chhapao(" disjoint=");
+      dhoro p6: songkhya = print_bool(hashset_is_disjoint::<songkhya>(&a, &b));
+      dhoro p7: songkhya = chhapao_line("");
+    } nahole jodi kind < 90 {
+      dhoro mode: songkhya = val % 4;
+      dhoro bodlano changed: songkhya = 0;
+      jodi mode == 0 { changed = hashset_union_assign::<songkhya>(&bodlano a, &b); }
+      jodi mode == 1 { changed = hashset_intersection_assign::<songkhya>(&bodlano a, &b); }
+      jodi mode == 2 { changed = hashset_difference_assign::<songkhya>(&bodlano a, &b); }
+      jodi mode == 3 { changed = hashset_symmetric_difference_assign::<songkhya>(&bodlano a, &b); }
+      dhoro p1: songkhya = chhapao("assign mode=");
+      dhoro p2: songkhya = print_num(mode);
+      dhoro p3: songkhya = chhapao(" changed=");
+      dhoro p4: songkhya = print_num(changed);
+      dhoro p5: songkhya = chhapao(" len=");
+      dhoro p6: songkhya = print_num(a.len());
+      dhoro p7: songkhya = chhapao(" ksum=");
+      dhoro p8: songkhya = print_num(set_checksum_dump(&a));
+      dhoro p9: songkhya = chhapao_line("");
+    } nahole jodi kind < 95 {
+      dhoro bodlano e1: SetEntry<songkhya> = hashset_entry::<songkhya>(&bodlano a, key);
+      dhoro occ: bul = e1.is_occupied();
+      jodi val % 2 == 0 {
+        jodi occ { dhoro rm: bul = e1.remove(); } nahole { dhoro ins: bul = e1.insert(); }
+      } nahole {
+        dhoro got: songkhya = set_entry_or_insert::<songkhya>(&bodlano e1);
+      }
+      dhoro ef: songkhya = e1.free();
+      dhoro p1: songkhya = chhapao("sentry ");
+      dhoro p2: songkhya = print_num(key);
+      dhoro p3: songkhya = chhapao(" occ=");
+      dhoro p4: songkhya = print_bool(occ);
+      dhoro p5: songkhya = chhapao(" len=");
+      dhoro p6: songkhya = print_num(a.len());
+      dhoro p7: songkhya = chhapao_line("");
+    } nahole {
+      dhoro p1: songkhya = chhapao("iter alen=");
+      dhoro p2: songkhya = print_num(a.len());
+      dhoro p3: songkhya = chhapao(" asum=");
+      dhoro p4: songkhya = print_num(set_checksum_dump(&a));
+      dhoro p5: songkhya = chhapao(" blen=");
+      dhoro p6: songkhya = print_num(b.len());
+      dhoro p7: songkhya = chhapao(" bsum=");
+      dhoro p8: songkhya = print_num(set_checksum_dump(&b));
+      dhoro p9: songkhya = chhapao_line("");
+    }
+    op = op + 1;
+  }
+  dhoro p1: songkhya = chhapao("end ");
+  dhoro p2: songkhya = chhapao(letter);
+  dhoro p3: songkhya = chhapao(" alen=");
+  dhoro p4: songkhya = print_num(a.len());
+  dhoro p5: songkhya = chhapao(" asum=");
+  dhoro p6: songkhya = print_num(set_checksum_dump(&a));
+  dhoro p7: songkhya = chhapao(" blen=");
+  dhoro p8: songkhya = print_num(b.len());
+  dhoro p9: songkhya = chhapao(" bsum=");
+  dhoro p10: songkhya = print_num(set_checksum_dump(&b));
+  dhoro p11: songkhya = chhapao_line("");
+  dhoro af: songkhya = a.free();
+  dhoro bf: songkhya = b.free();
+  ferot 0;
+}
+kaj str_set_checksum_dump(set: &StrHashSet) -> songkhya {
+  dhoro bodlano it: StrHashSetIter = set.iter();
+  dhoro bodlano kout: nijlekha = nijlekha_notun();
+  dhoro ka: songkhya = nijlekha_shuru(&bodlano kout);
+  dhoro bodlano ksum: songkhya = 0;
+  dhoro bodlano more: bul = sotto;
+  jotokkhon more {
+    dhoro kc: songkhya = nijlekha_khali(&bodlano kout);
+    more = it.next(&bodlano kout);
+    jodi more { ksum = ksum + str_key_sum_dump(&kout); }
+  }
+  dhoro f: songkhya = it.free();
+  ferot ksum;
+}
+kaj str_algebra_sum_dump(a: &StrHashSet, b: &StrHashSet, mode: songkhya, count_out: &bodlano songkhya) -> songkhya {
+  dhoro bodlano alg: StrSetAlgebra = a.union(b);
+  jodi mode == 1 { alg = a.intersection(b); }
+  jodi mode == 2 { alg = a.difference(b); }
+  jodi mode == 3 { alg = a.symmetric_difference(b); }
+  dhoro bodlano kout: nijlekha = nijlekha_notun();
+  dhoro ka: songkhya = nijlekha_shuru(&bodlano kout);
+  dhoro bodlano sum: songkhya = 0;
+  dhoro bodlano count: songkhya = 0;
+  dhoro bodlano more: bul = sotto;
+  jotokkhon more {
+    dhoro kc: songkhya = nijlekha_khali(&bodlano kout);
+    more = alg.next(&bodlano kout);
+    jodi more { sum = sum + str_key_sum_dump(&kout); count = count + 1; }
+  }
+  dhoro f: songkhya = alg.free();
+  count_out = count;
+  ferot sum;
+}
+kaj str_set_algebra_seq_step3(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: songkhya) -> songkhya {
+  dhoro h: songkhya = print_header(letter, ops, keyspace);
+  dhoro s: songkhya = rng_seed(seed);
+  dhoro bodlano a: StrHashSet = StrHashSet::new();
+  dhoro bodlano b: StrHashSet = StrHashSet::new();
+  dhoro bodlano key_buf: nijlekha = nijlekha_notun();
+  dhoro ka: songkhya = nijlekha_shuru(&bodlano key_buf);
+  dhoro bodlano op: songkhya = 0;
+  jotokkhon op < ops {
+    dhoro r1: osongkhya64 = rng_next();
+    dhoro r2: osongkhya64 = rng_next();
+    dhoro r3: osongkhya64 = rng_next();
+    dhoro kind: songkhya = rupantor::<songkhya>(r1 % 100);
+    dhoro knum: songkhya = rupantor::<songkhya>(r2 % rupantor::<osongkhya64>(keyspace));
+    dhoro val: songkhya = rupantor::<songkhya>(r3 % 100000);
+    dhoro kc: songkhya = nijlekha_khali(&bodlano key_buf);
+    dhoro mk: songkhya = make_key(knum, &bodlano key_buf);
+    dhoro key: &lekha = nijlekha_lekha(&key_buf);
+    jodi kind < 35 {
+      dhoro newv: bul = a.insert(key);
+      dhoro p1: songkhya = chhapao("insA ");
+      dhoro p2: songkhya = chhapao(key);
+      dhoro p3: songkhya = chhapao(" new=");
+      dhoro p4: songkhya = print_bool(newv);
+      dhoro p5: songkhya = chhapao(" len=");
+      dhoro p6: songkhya = print_num(a.len());
+      dhoro p7: songkhya = chhapao_line("");
+    } nahole jodi kind < 60 {
+      dhoro newv: bul = b.insert(key);
+      dhoro p1: songkhya = chhapao("insB ");
+      dhoro p2: songkhya = chhapao(key);
+      dhoro p3: songkhya = chhapao(" new=");
+      dhoro p4: songkhya = print_bool(newv);
+      dhoro p5: songkhya = chhapao(" len=");
+      dhoro p6: songkhya = print_num(b.len());
+      dhoro p7: songkhya = chhapao_line("");
+    } nahole jodi kind < 70 {
+      dhoro had: bul = a.remove(key);
+      dhoro p1: songkhya = chhapao("remA ");
+      dhoro p2: songkhya = chhapao(key);
+      dhoro p3: songkhya = chhapao(" had=");
+      dhoro p4: songkhya = print_bool(had);
+      dhoro p5: songkhya = chhapao(" len=");
+      dhoro p6: songkhya = print_num(a.len());
+      dhoro p7: songkhya = chhapao_line("");
+    } nahole jodi kind < 80 {
+      dhoro bodlano uc: songkhya = 0;
+      dhoro us: songkhya = str_algebra_sum_dump(&a, &b, 0, &bodlano uc);
+      dhoro bodlano ic: songkhya = 0;
+      dhoro isum: songkhya = str_algebra_sum_dump(&a, &b, 1, &bodlano ic);
+      dhoro bodlano dc: songkhya = 0;
+      dhoro ds: songkhya = str_algebra_sum_dump(&a, &b, 2, &bodlano dc);
+      dhoro bodlano xc: songkhya = 0;
+      dhoro xs: songkhya = str_algebra_sum_dump(&a, &b, 3, &bodlano xc);
+      dhoro p1: songkhya = chhapao("alg union=");
+      dhoro p2: songkhya = print_num(uc);
+      dhoro p3: songkhya = chhapao("/");
+      dhoro p4: songkhya = print_num(us);
+      dhoro p5: songkhya = chhapao(" inter=");
+      dhoro p6: songkhya = print_num(ic);
+      dhoro p7: songkhya = chhapao("/");
+      dhoro p8: songkhya = print_num(isum);
+      dhoro p9: songkhya = chhapao(" diff=");
+      dhoro p10: songkhya = print_num(dc);
+      dhoro p11: songkhya = chhapao("/");
+      dhoro p12: songkhya = print_num(ds);
+      dhoro p13: songkhya = chhapao(" sym=");
+      dhoro p14: songkhya = print_num(xc);
+      dhoro p15: songkhya = chhapao("/");
+      dhoro p16: songkhya = print_num(xs);
+      dhoro p17: songkhya = chhapao_line("");
+    } nahole jodi kind < 85 {
+      dhoro p1: songkhya = chhapao("pred subset=");
+      dhoro p2: songkhya = print_bool(a.is_subset(&b));
+      dhoro p3: songkhya = chhapao(" superset=");
+      dhoro p4: songkhya = print_bool(a.is_superset(&b));
+      dhoro p5: songkhya = chhapao(" disjoint=");
+      dhoro p6: songkhya = print_bool(a.is_disjoint(&b));
+      dhoro p7: songkhya = chhapao_line("");
+    } nahole jodi kind < 90 {
+      dhoro mode: songkhya = val % 4;
+      dhoro bodlano changed: songkhya = 0;
+      jodi mode == 0 { changed = a.union_assign(&b); }
+      jodi mode == 1 { changed = a.intersection_assign(&b); }
+      jodi mode == 2 { changed = a.difference_assign(&b); }
+      jodi mode == 3 { changed = a.symmetric_difference_assign(&b); }
+      dhoro p1: songkhya = chhapao("assign mode=");
+      dhoro p2: songkhya = print_num(mode);
+      dhoro p3: songkhya = chhapao(" changed=");
+      dhoro p4: songkhya = print_num(changed);
+      dhoro p5: songkhya = chhapao(" len=");
+      dhoro p6: songkhya = print_num(a.len());
+      dhoro p7: songkhya = chhapao(" ksum=");
+      dhoro p8: songkhya = print_num(str_set_checksum_dump(&a));
+      dhoro p9: songkhya = chhapao_line("");
+    } nahole jodi kind < 95 {
+      dhoro bodlano e1: StrSetEntry = a.entry(key);
+      dhoro occ: bul = e1.is_occupied();
+      jodi val % 2 == 0 {
+        jodi occ { dhoro rm: bul = e1.remove(); } nahole { dhoro ins: bul = e1.insert(); }
+      } nahole {
+        dhoro got: bul = e1.or_insert();
+      }
+      dhoro ef: songkhya = e1.free();
+      dhoro p1: songkhya = chhapao("sentry ");
+      dhoro p2: songkhya = chhapao(key);
+      dhoro p3: songkhya = chhapao(" occ=");
+      dhoro p4: songkhya = print_bool(occ);
+      dhoro p5: songkhya = chhapao(" len=");
+      dhoro p6: songkhya = print_num(a.len());
+      dhoro p7: songkhya = chhapao_line("");
+    } nahole {
+      dhoro p1: songkhya = chhapao("iter alen=");
+      dhoro p2: songkhya = print_num(a.len());
+      dhoro p3: songkhya = chhapao(" asum=");
+      dhoro p4: songkhya = print_num(str_set_checksum_dump(&a));
+      dhoro p5: songkhya = chhapao(" blen=");
+      dhoro p6: songkhya = print_num(b.len());
+      dhoro p7: songkhya = chhapao(" bsum=");
+      dhoro p8: songkhya = print_num(str_set_checksum_dump(&b));
+      dhoro p9: songkhya = chhapao_line("");
+    }
+    op = op + 1;
+  }
+  dhoro p1: songkhya = chhapao("end ");
+  dhoro p2: songkhya = chhapao(letter);
+  dhoro p3: songkhya = chhapao(" alen=");
+  dhoro p4: songkhya = print_num(a.len());
+  dhoro p5: songkhya = chhapao(" asum=");
+  dhoro p6: songkhya = print_num(str_set_checksum_dump(&a));
+  dhoro p7: songkhya = chhapao(" blen=");
+  dhoro p8: songkhya = print_num(b.len());
+  dhoro p9: songkhya = chhapao(" bsum=");
+  dhoro p10: songkhya = print_num(str_set_checksum_dump(&b));
+  dhoro p11: songkhya = chhapao_line("");
+  dhoro af: songkhya = a.free();
+  dhoro bf: songkhya = b.free();
+  ferot 0;
+}
+kaj dump_word_hash(seed: songkhya, x: songkhya) -> songkhya {
+  ferot seed ^ (x * 2654435761);
+}
+kaj dump_str_hash(s: &lekha) -> songkhya {
+  dhoro bodlano h: songkhya = 5381;
+  dhoro bodlano i: songkhya = 0;
+  jotokkhon i < s.doirgho() {
+    onirapod { h = h * 33 + poro8(lekha_thikana(s), i); }
+    i = i + 1;
+  }
+  ferot h;
+}
+kaj custom_char_seq_step3(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: songkhya) -> songkhya {
+  dhoro h: songkhya = print_header(letter, ops, keyspace);
+  dhoro s: songkhya = rng_seed(seed);
+  dhoro bodlano builder: HashBuilder = HashBuilder::custom(dump_word_hash, dump_str_hash, 42);
+  dhoro bodlano map: HashMap<songkhya, songkhya> = hashmap_with_builder::<songkhya, songkhya>(&builder);
+  dhoro bodlano chars: HashMap<akkhor, songkhya> = hashmap_new::<akkhor, songkhya>();
+  dhoro bodlano op: songkhya = 0;
+  jotokkhon op < ops {
+    dhoro r1: osongkhya64 = rng_next();
+    dhoro r2: osongkhya64 = rng_next();
+    dhoro r3: osongkhya64 = rng_next();
+    dhoro kind: songkhya = rupantor::<songkhya>(r1 % 100);
+    dhoro bodlano key: songkhya = rupantor::<songkhya>(r2 % rupantor::<osongkhya64>(keyspace));
+    jodi r2 % 7 == 0 { key = 0 - key; }
+    dhoro val: songkhya = rupantor::<songkhya>(r3 % 100000);
+    dhoro bodlano code: songkhya = 97;
+    dhoro ch_idx: songkhya = rupantor::<songkhya>(r2 % 6);
+    jodi ch_idx == 1 { code = 98; }
+    jodi ch_idx == 2 { code = 99; }
+    jodi ch_idx == 3 { code = 100; }
+    jodi ch_idx == 4 { code = 2309; }
+    jodi ch_idx == 5 { code = 122; }
+    dhoro ch: akkhor = akkhor_hote(code);
+    jodi kind < 40 {
+      dhoro bodlano has: bul = mittha;
+      dhoro bodlano oldv: songkhya = 0;
+      milao map.insert(key, val) {
+        kichu(v) => { has = sotto; oldv = v; }
+        nei => { has = mittha; }
+      }
+      dhoro p1: songkhya = chhapao("ins ");
+      dhoro p2: songkhya = print_num(key);
+      dhoro p3: songkhya = chhapao(" ");
+      dhoro p4: songkhya = print_num(val);
+      dhoro p5: songkhya = chhapao(" old=");
+      dhoro p6: songkhya = print_opt_val(has, oldv);
+      dhoro p7: songkhya = chhapao(" len=");
+      dhoro p8: songkhya = print_num(map.len());
+      dhoro p9: songkhya = chhapao(" hash=");
+      dhoro p10: songkhya = print_num(builder.hash_word(key));
+      dhoro p11: songkhya = chhapao_line("");
+    } nahole jodi kind < 55 {
+      dhoro bodlano has: bul = mittha;
+      dhoro bodlano gv: songkhya = 0;
+      milao map.get(key) {
+        kichu(v) => { has = sotto; gv = v; }
+        nei => { has = mittha; }
+      }
+      dhoro p1: songkhya = chhapao("get ");
+      dhoro p2: songkhya = print_num(key);
+      dhoro p3: songkhya = chhapao(" -> ");
+      dhoro p4: songkhya = print_opt_val(has, gv);
+      dhoro p5: songkhya = chhapao_line("");
+    } nahole jodi kind < 65 {
+      dhoro bodlano e1: Entry<songkhya, songkhya> = hashmap_entry_ref::<songkhya, songkhya>(&bodlano map, &key);
+      dhoro v: songkhya = e1.or_insert(val);
+      dhoro ef: songkhya = e1.free();
+      dhoro p1: songkhya = chhapao("eref ");
+      dhoro p2: songkhya = print_num(key);
+      dhoro p3: songkhya = chhapao(" ");
+      dhoro p4: songkhya = print_num(val);
+      dhoro p5: songkhya = chhapao(" -> ");
+      dhoro p6: songkhya = print_num(v);
+      dhoro p7: songkhya = chhapao(" len=");
+      dhoro p8: songkhya = print_num(map.len());
+      dhoro p9: songkhya = chhapao_line("");
+    } nahole jodi kind < 75 {
+      dhoro p1: songkhya = chhapao("try ");
+      dhoro p2: songkhya = print_num(key);
+      dhoro p3: songkhya = chhapao(" ");
+      dhoro p4: songkhya = print_num(val);
+      milao hashmap_try_insert_entry::<songkhya, songkhya>(&bodlano map, key, val) {
+        thik(v) => {
+          dhoro p5: songkhya = chhapao(" ok=");
+          dhoro p6: songkhya = print_num(v);
+        }
+        bhul(e2) => {
+          dhoro p5: songkhya = chhapao(" err=");
+          dhoro p6: songkhya = print_num(occupied_error_value::<songkhya, songkhya>(&e2));
+          dhoro ef2: songkhya = occupied_error_free::<songkhya, songkhya>(&bodlano e2);
+        }
+      }
+      dhoro p7: songkhya = chhapao(" len=");
+      dhoro p8: songkhya = print_num(map.len());
+      dhoro p9: songkhya = chhapao_line("");
+    } nahole jodi kind < 85 {
+      dhoro bodlano has: bul = mittha;
+      dhoro bodlano oldv: songkhya = 0;
+      milao chars.insert(ch, val) {
+        kichu(v) => { has = sotto; oldv = v; }
+        nei => { has = mittha; }
+      }
+      dhoro p1: songkhya = chhapao("cins ");
+      dhoro p2: songkhya = print_num(code);
+      dhoro p3: songkhya = chhapao(" ");
+      dhoro p4: songkhya = print_num(val);
+      dhoro p5: songkhya = chhapao(" old=");
+      dhoro p6: songkhya = print_opt_val(has, oldv);
+      dhoro p7: songkhya = chhapao(" len=");
+      dhoro p8: songkhya = print_num(chars.len());
+      dhoro p9: songkhya = chhapao_line("");
+    } nahole jodi kind < 95 {
+      dhoro bodlano has: bul = mittha;
+      dhoro bodlano gv: songkhya = 0;
+      milao chars.get(ch) {
+        kichu(v) => { has = sotto; gv = v; }
+        nei => { has = mittha; }
+      }
+      dhoro p1: songkhya = chhapao("cget ");
+      dhoro p2: songkhya = print_num(code);
+      dhoro p3: songkhya = chhapao(" -> ");
+      dhoro p4: songkhya = print_opt_val(has, gv);
+      dhoro p5: songkhya = chhapao_line("");
+    } nahole {
+      dhoro bodlano ksum: songkhya = 0;
+      dhoro bodlano vsum: songkhya = 0;
+      dhoro bodlano count: songkhya = 0;
+      dhoro cs: songkhya = int_checksum(&map, &bodlano ksum, &bodlano vsum, &bodlano count);
+      dhoro bodlano cit: HashMapIter<akkhor, songkhya> = chars.iter();
+      dhoro bodlano csum: songkhya = 0;
+      dhoro bodlano ck: akkhor = 'a';
+      dhoro bodlano cv: songkhya = 0;
+      jotokkhon cit.next_pair(&bodlano ck, &bodlano cv) {
+        csum = csum + akkhor_code(ck);
+      }
+      dhoro cf: songkhya = cit.free();
+      dhoro p1: songkhya = chhapao("iter len=");
+      dhoro p2: songkhya = print_num(map.len());
+      dhoro p3: songkhya = chhapao(" ksum=");
+      dhoro p4: songkhya = print_num(ksum);
+      dhoro p5: songkhya = chhapao(" vsum=");
+      dhoro p6: songkhya = print_num(vsum);
+      dhoro p7: songkhya = chhapao(" clen=");
+      dhoro p8: songkhya = print_num(chars.len());
+      dhoro p9: songkhya = chhapao(" csum=");
+      dhoro p10: songkhya = print_num(csum);
+      dhoro p11: songkhya = chhapao_line("");
+    }
+    op = op + 1;
+  }
+  dhoro bodlano ksum: songkhya = 0;
+  dhoro bodlano vsum: songkhya = 0;
+  dhoro bodlano count: songkhya = 0;
+  dhoro cs: songkhya = int_checksum(&map, &bodlano ksum, &bodlano vsum, &bodlano count);
+  dhoro bodlano cit: HashMapIter<akkhor, songkhya> = chars.iter();
+  dhoro bodlano csum: songkhya = 0;
+  dhoro bodlano ck: akkhor = 'a';
+  dhoro bodlano cv: songkhya = 0;
+  jotokkhon cit.next_pair(&bodlano ck, &bodlano cv) {
+    csum = csum + akkhor_code(ck);
+  }
+  dhoro cf: songkhya = cit.free();
+  dhoro p1: songkhya = chhapao("end ");
+  dhoro p2: songkhya = chhapao(letter);
+  dhoro p3: songkhya = chhapao(" len=");
+  dhoro p4: songkhya = print_num(map.len());
+  dhoro p5: songkhya = chhapao(" ksum=");
+  dhoro p6: songkhya = print_num(ksum);
+  dhoro p7: songkhya = chhapao(" vsum=");
+  dhoro p8: songkhya = print_num(vsum);
+  dhoro p9: songkhya = chhapao(" clen=");
+  dhoro p10: songkhya = print_num(chars.len());
+  dhoro p11: songkhya = chhapao(" csum=");
+  dhoro p12: songkhya = print_num(csum);
+  dhoro p13: songkhya = chhapao_line("");
+  dhoro mf: songkhya = map.free();
+  dhoro chf: songkhya = chars.free();
+  dhoro bf: songkhya = builder.free();
+  ferot 0;
+}
 kaj mul() -> songkhya {
   dhoro a: songkhya = int_seq("A", 11400714819323198485, 3000, 64, sotto);
   dhoro b: songkhya = int_seq("B", 15111065706836454659, 5000, 100000, mittha);
@@ -979,6 +1509,9 @@ kaj mul() -> songkhya {
   dhoro f: songkhya = int_seq_step2("F", 11400714819323198486, 4000, 64);
   dhoro g: songkhya = set_seq_step2("G", 15111065706836454660, 3000, 96);
   dhoro h: songkhya = str_seq_step2("H", 11562461410679940128, 2000, 32);
-  dhoro t: songkhya = chhapao_line("TOTAL seqs=8 ops=27000");
+  dhoro i: songkhya = set_algebra_seq_step3("I", 11400714819323198487, 3000, 48);
+  dhoro j: songkhya = str_set_algebra_seq_step3("J", 15111065706836454661, 2000, 32);
+  dhoro k: songkhya = custom_char_seq_step3("K", 2685821657736338718, 2000, 64);
+  dhoro t: songkhya = chhapao_line("TOTAL seqs=11 ops=34000");
   ferot 0;
 }

@@ -10,21 +10,25 @@ compiler/std problem hit is logged in
 [docs/PIRBABA_PROBLEMS.md](docs/PIRBABA_PROBLEMS.md) and
 forwarded to the Pirbaba creator chat.
 
-**Status: Step 2 (package 0.2.0, requires Pirbaba >= 0.13.1)
-— core + everyday surface.** Own open-addressing table with SwissTable-
+**Status: Step 3 (package 0.3.0, requires Pirbaba >= 0.13.1)
+— core + everyday surface + generality/set algebra.** Own open-addressing table with SwissTable-
 spirit control bytes (7-bit h2 tag, EMPTY/DELETED), 16-wide
 group probing (scalar scan; SIMD probing is a later step),
 growth + rehash, tombstone deletion with same-size cleanup
 rehash, 7/8 load factor, `reserve`/`with_capacity`.
 `HashMap<K, V>` / `HashSet<K>` generic over scalar
-(word-sized) K/V, `StrHashMap` / `StrHashSet` for string
-keys, entry API with completion (or_insert_with/modify_entry/
-or_insert_default), drain/retain/extract_if, clone/eq/debug_format,
+(word-sized) K/V incl. `akkhor` char keys/values,
+`StrHashMap` / `StrHashSet` for string keys, entry API
+with completion, set entry + entry_ref + OccupiedError,
+set algebra (union/intersection/difference/
+symmetric_difference, predicates, assign equivalents),
+drain/retain/extract_if, clone/eq/debug_format,
 try_reserve with TryReserveError, iteration (order
-unspecified), FxHash-style default hasher with kind+seed
-selection. This is not full hashbrown parity: no `HashTable`,
-raw entry, rayon, serde, allocator API, set algebra, or
-SIMD yet —
+unspecified), FxHash-style default hasher with random
+per-instance seeding (getrandom), `HashBuilder` custom
+hasher closures + `gun BuildHasher` trait shape. This is
+not full hashbrown parity: no `HashTable`, raw entry,
+rayon, serde, allocator API, or SIMD yet —
 see [docs/PARITY.md](docs/PARITY.md) for the honest
 have/partial/missing matrix and [docs/API.md](docs/API.md)
 for the API reference.
@@ -41,13 +45,18 @@ exact, mismatched 0, allowlisted 0** (8 sequences,
 of 154. Problems HB1-HB8 in
 docs/PIRBABA_PROBLEMS.md.
 
+Step 3 verdict: pending CI on the Step 3 commit
+(cases 426 counted, run_tests 12 checks, differential
+11 sequences / 34,000 ops planned; numbers land here
+only when CI proves them).
 Verification is CI-only (GitHub Actions): in-binary counted
 cases, demo + consumer exact-output checks, a clean-HOME
 consumer proof, and a differential job against real
-hashbrown 0.17.2 — 8 seeded operation sequences, 27,000 ops
-(core ops plus get_mut/update, try_insert, entry chains,
-clone/eq, retain/extract_if/drain, set get/replace/take),
-transcripts compared byte-for-byte, allowlist 0. Iteration
+hashbrown 0.17.2 — 11 seeded operation sequences, 34,000 ops
+(Steps 1-2 core/everyday plus set algebra, assign ops,
+predicates, set entry, entry_ref, OccupiedError, custom
+hasher, char keys), transcripts compared byte-for-byte,
+allowlist 0. Iteration
 order and hash values are never compared (both differ by
 design).
 
@@ -91,20 +100,22 @@ itself imports only `alloc` + `string`.
 ## Trilingual API (1:1:1 law, measured)
 
 Type names stay English (clap CL1). Method counts in
-`src/lib.prr`, Step 2: **238 English, 102 Banglish, 101
-Bangla** impl methods (441 total; Step 1: 108/60/34),
-plus 38 public free functions (12 Bangla) and hasher-kind
-constants 3/3/3. Generic types are English-only: the
-129th generic impl method is a bare syntax error on
-0.13.1 (HB7), so trilingual aliases live on the concrete
-Str* types and free functions — partial 1:1:1, counted
-honestly.
+`src/lib.prr`, Step 3: **297 English, 138 Banglish, 137
+Bangla** impl methods (572 total; Step 2: 238/102/101),
+plus 108 public free functions (30 Bangla; Step 2: 38/12)
+and hasher-kind constants 4/4/4. Generic types are
+English-only: the 129th generic impl method is a bare
+syntax error on 0.13.1 (HB7; Step 3 uses 126/128), so
+trilingual aliases live on the concrete Str* types and
+free functions — partial 1:1:1, counted honestly.
+Generic set algebra/entry are free functions for the
+same reason.
 
 ```pirbaba
-dhoro o1: bikolpo<songkhya> = map.dhokao(1, 10);   // Banglish
-dhoro o2: bikolpo<songkhya> = map.ঢোকাও(2, 20);    // Bangla
-dhoro v: bikolpo<songkhya> = map.pao(1);
-dhoro w: bikolpo<songkhya> = map.পাও(2);
+dhoro o1: bikolpo<songkhya> = words.dhokao("a", 1);  // Banglish (Str*)
+dhoro o2: bikolpo<songkhya> = words.ঢোকাও("b", 2);   // Bangla (Str*)
+dhoro bodlano uni: SetAlgebra<songkhya> = hashset_milon::<songkhya>(&sa, &sb);
+dhoro bodlano uni2: SetAlgebra<songkhya> = হ্যাশসেট_মিলন::<songkhya>(&sa, &sb);
 ```
 
 ## Design notes
@@ -117,8 +128,13 @@ dhoro w: bikolpo<songkhya> = map.পাও(2);
   is the point.
 - Default hasher is FxHash-style (rotate-xor-multiply),
   not upstream's foldhash: hash values and iteration order
-  are not compatible with upstream. `with_hasher(kind,
-  seed)` selects FX / splitmix64 / simple (identity/FNV).
+  are not compatible with upstream. Default constructors
+  random-seed per instance from Linux getrandom (syscall
+  318, documented fallback); `with_hasher(kind, seed)`
+  stays deterministic and selects FX / splitmix64 /
+  simple (identity/FNV); `HashBuilder::custom` installs
+  user hash closures. Neither FxHash nor foldhash is
+  HashDoS-resistant.
 - `capacity()` = `buckets*7/8 - tombstones`; exact values
   may differ from upstream for the same op sequence.
 - Allocation failure: insert returns `nei` / set insert

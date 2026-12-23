@@ -62,6 +62,44 @@ kaj keep_short_key(key: &lekha) -> bul {
   jodi key.doirgho() <= 3 { ferot sotto; }
   ferot mittha;
 }
+kaj my_word_hash(seed: songkhya, x: songkhya) -> songkhya {
+  ferot seed ^ (x * 2654435761);
+}
+kaj my_str_hash(s: &lekha) -> songkhya {
+  dhoro bodlano h: songkhya = 5381;
+  dhoro bodlano i: songkhya = 0;
+  jotokkhon i < s.doirgho() {
+    onirapod { h = h * 33 + poro8(lekha_thikana(s), i); }
+    i = i + 1;
+  }
+  ferot h;
+}
+kathamo MyHasher { seed: songkhya }
+bastobayon BuildHasher jonno MyHasher {
+  kaj hash_word(&ami, x: songkhya) -> songkhya { ferot ami.seed ^ (x * 31); }
+  kaj hash_str(&ami, s: &lekha) -> songkhya { ferot ami.seed + s.doirgho(); }
+}
+kaj use_build_hasher<S: BuildHasher>(h: &S, x: songkhya) -> songkhya {
+  ferot h.hash_word(x);
+}
+kaj make_key_cases(n: songkhya, out: &bodlano nijlekha) -> songkhya {
+  dhoro ok: bul = lekha_jog(out, "k");
+  dhoro bodlano x: songkhya = n;
+  jodi x == 0 {
+    dhoro ok0: bul = bait_jog(out, 48);
+    ferot 0;
+  }
+  dhoro bodlano rev: songkhya = 0;
+  dhoro bodlano digits: songkhya = 0;
+  jotokkhon x > 0 { rev = rev * 10 + (x % 10); digits = digits + 1; x = x / 10; }
+  dhoro bodlano i: songkhya = 0;
+  jotokkhon i < digits {
+    dhoro okb: bul = bait_jog(out, 48 + (rev % 10));
+    rev = rev / 10;
+    i = i + 1;
+  }
+  ferot 0;
+}
 kaj make_word(out: &bodlano nijlekha) -> bul {
   dhoro ok: bul = lekha_jog(out, "made");
   ferot sotto;
@@ -1132,6 +1170,422 @@ kaj mul() -> songkhya {
   dhoro tamf: songkhya = tam.mukto_koro();
   dhoro tamcf: songkhya = tamc.মুক্ত_করো();
   dhoro tamc2f: songkhya = tamc2.free();
+  // ---- Step 3 set algebra (generic) ----
+  dhoro bodlano sa: HashSet<songkhya> = hashset_with_hasher::<songkhya>(HASHER_FX, 7);
+  dhoro bodlano sb: HashSet<songkhya> = hashset_with_hasher::<songkhya>(HASHER_FX, 7);
+  dhoro sai1: bul = sa.insert(1);
+  dhoro sai2: bul = sa.insert(2);
+  dhoro sai3: bul = sa.insert(3);
+  dhoro sai5: bul = sa.insert(5);
+  dhoro sbi3: bul = sb.insert(3);
+  dhoro sbi4: bul = sb.insert(4);
+  dhoro sbi5: bul = sb.insert(5);
+  dhoro sbi6: bul = sb.insert(6);
+  dhoro bodlano uni: SetAlgebra<songkhya> = hashset_union::<songkhya>(&sa, &sb);
+  total = total + 1; pass = pass + eq_num("union len", hashset_algebra_len::<songkhya>(&uni), 6);
+  dhoro bodlano uni_sum: songkhya = 0;
+  dhoro bodlano uni_n: songkhya = 0;
+  dhoro bodlano uni_done: songkhya = 0;
+  jotokkhon uni_done == 0 {
+    milao uni.next() {
+      kichu(v) => { uni_sum = uni_sum + v; uni_n = uni_n + 1; }
+      nei => { uni_done = 1; }
+    }
+  }
+  total = total + 1; pass = pass + eq_num("union count", uni_n, 6);
+  total = total + 1; pass = pass + eq_num("union sum", uni_sum, 21);
+  total = total + 1; pass = pass + eq_bool("union empty after", hashset_algebra_is_empty::<songkhya>(&uni), sotto);
+  dhoro unif: songkhya = uni.free();
+  dhoro bodlano inter: SetAlgebra<songkhya> = hashset_intersection::<songkhya>(&sa, &sb);
+  dhoro bodlano inter_sum: songkhya = 0;
+  dhoro bodlano inter_n: songkhya = 0;
+  dhoro bodlano inter_done: songkhya = 0;
+  jotokkhon inter_done == 0 {
+    milao inter.next() {
+      kichu(v) => { inter_sum = inter_sum + v; inter_n = inter_n + 1; }
+      nei => { inter_done = 1; }
+    }
+  }
+  total = total + 1; pass = pass + eq_num("intersection count", inter_n, 2);
+  total = total + 1; pass = pass + eq_num("intersection sum", inter_sum, 8);
+  dhoro interf: songkhya = inter.free();
+  dhoro bodlano diff: SetAlgebra<songkhya> = hashset_difference::<songkhya>(&sa, &sb);
+  dhoro bodlano diff_sum: songkhya = 0;
+  dhoro bodlano diff_n: songkhya = 0;
+  dhoro bodlano diff_done: songkhya = 0;
+  jotokkhon diff_done == 0 {
+    milao diff.next() {
+      kichu(v) => { diff_sum = diff_sum + v; diff_n = diff_n + 1; }
+      nei => { diff_done = 1; }
+    }
+  }
+  total = total + 1; pass = pass + eq_num("difference count", diff_n, 2);
+  total = total + 1; pass = pass + eq_num("difference sum", diff_sum, 3);
+  dhoro difff: songkhya = diff.free();
+  dhoro bodlano sym: SetAlgebra<songkhya> = hashset_symmetric_difference::<songkhya>(&sa, &sb);
+  dhoro bodlano sym_sum: songkhya = 0;
+  dhoro bodlano sym_n: songkhya = 0;
+  dhoro bodlano sym_done: songkhya = 0;
+  jotokkhon sym_done == 0 {
+    milao sym.next() {
+      kichu(v) => { sym_sum = sym_sum + v; sym_n = sym_n + 1; }
+      nei => { sym_done = 1; }
+    }
+  }
+  total = total + 1; pass = pass + eq_num("symdiff count", sym_n, 4);
+  total = total + 1; pass = pass + eq_num("symdiff sum", sym_sum, 13);
+  dhoro symf: songkhya = sym.free();
+  total = total + 1; pass = pass + eq_bool("a not subset b", hashset_is_subset::<songkhya>(&sa, &sb), mittha);
+  total = total + 1; pass = pass + eq_bool("a not superset b", hashset_is_superset::<songkhya>(&sa, &sb), mittha);
+  total = total + 1; pass = pass + eq_bool("a not disjoint b", hashset_is_disjoint::<songkhya>(&sa, &sb), mittha);
+  dhoro bodlano sub: HashSet<songkhya> = hashset_new::<songkhya>();
+  dhoro subi1: bul = sub.insert(1);
+  dhoro subi2: bul = sub.insert(2);
+  total = total + 1; pass = pass + eq_bool("sub subset a", hashset_is_subset::<songkhya>(&sub, &sa), sotto);
+  total = total + 1; pass = pass + eq_bool("a superset sub", hashset_is_superset::<songkhya>(&sa, &sub), sotto);
+  total = total + 1; pass = pass + eq_bool("sub not superset a", hashset_is_superset::<songkhya>(&sub, &sa), mittha);
+  dhoro bodlano dis: HashSet<songkhya> = hashset_new::<songkhya>();
+  dhoro disi1: bul = dis.insert(7);
+  dhoro disi2: bul = dis.insert(8);
+  total = total + 1; pass = pass + eq_bool("dis disjoint a", hashset_is_disjoint::<songkhya>(&dis, &sa), sotto);
+  total = total + 1; pass = pass + eq_bool("banglish uposet", hashset_uposet_ki::<songkhya>(&sub, &sa), sotto);
+  total = total + 1; pass = pass + eq_bool("bangla bichhinno", হ্যাশসেট_বিচ্ছিন্ন_কি::<songkhya>(&dis, &sa), sotto);
+  // empty + self algebra
+  dhoro bodlano emp: HashSet<songkhya> = hashset_new::<songkhya>();
+  dhoro bodlano eu: SetAlgebra<songkhya> = hashset_union::<songkhya>(&emp, &sa);
+  total = total + 1; pass = pass + eq_num("empty union len", hashset_algebra_len::<songkhya>(&eu), 4);
+  dhoro euf: songkhya = eu.free();
+  dhoro bodlano ei: SetAlgebra<songkhya> = hashset_intersection::<songkhya>(&emp, &sa);
+  total = total + 1; pass = pass + eq_num("empty intersection len", hashset_algebra_len::<songkhya>(&ei), 0);
+  dhoro eif: songkhya = ei.free();
+  dhoro bodlano ed: SetAlgebra<songkhya> = hashset_difference::<songkhya>(&sa, &emp);
+  total = total + 1; pass = pass + eq_num("diff empty len", hashset_algebra_len::<songkhya>(&ed), 4);
+  dhoro edf: songkhya = ed.free();
+  dhoro bodlano ed2: SetAlgebra<songkhya> = hashset_difference::<songkhya>(&emp, &sa);
+  total = total + 1; pass = pass + eq_num("empty diff len", hashset_algebra_len::<songkhya>(&ed2), 0);
+  dhoro ed2f: songkhya = ed2.free();
+  dhoro bodlano es: SetAlgebra<songkhya> = hashset_symmetric_difference::<songkhya>(&emp, &emp);
+  total = total + 1; pass = pass + eq_num("empty symdiff len", hashset_algebra_len::<songkhya>(&es), 0);
+  dhoro esf: songkhya = es.free();
+  total = total + 1; pass = pass + eq_bool("empty subset a", hashset_is_subset::<songkhya>(&emp, &sa), sotto);
+  total = total + 1; pass = pass + eq_bool("a not subset empty", hashset_is_subset::<songkhya>(&sa, &emp), mittha);
+  total = total + 1; pass = pass + eq_bool("empty disjoint a", hashset_is_disjoint::<songkhya>(&emp, &sa), sotto);
+  dhoro bodlano selfu: SetAlgebra<songkhya> = hashset_union::<songkhya>(&sa, &sa);
+  total = total + 1; pass = pass + eq_num("self union len", hashset_algebra_len::<songkhya>(&selfu), 4);
+  dhoro selfuf: songkhya = selfu.free();
+  dhoro bodlano selfi: SetAlgebra<songkhya> = hashset_intersection::<songkhya>(&sa, &sa);
+  total = total + 1; pass = pass + eq_num("self intersection len", hashset_algebra_len::<songkhya>(&selfi), 4);
+  dhoro selfif: songkhya = selfi.free();
+  dhoro bodlano selfd: SetAlgebra<songkhya> = hashset_difference::<songkhya>(&sa, &sa);
+  total = total + 1; pass = pass + eq_num("self difference len", hashset_algebra_len::<songkhya>(&selfd), 0);
+  dhoro selfdf: songkhya = selfd.free();
+  dhoro bodlano selfs: SetAlgebra<songkhya> = hashset_symmetric_difference::<songkhya>(&sa, &sa);
+  total = total + 1; pass = pass + eq_num("self symdiff len", hashset_algebra_len::<songkhya>(&selfs), 0);
+  dhoro selfsf: songkhya = selfs.free();
+  total = total + 1; pass = pass + eq_bool("self subset", hashset_is_subset::<songkhya>(&sa, &sa), sotto);
+  total = total + 1; pass = pass + eq_bool("self not disjoint", hashset_is_disjoint::<songkhya>(&sa, &sa), mittha);
+  // assign algebra
+  dhoro bodlano ua: HashSet<songkhya> = sa.clone();
+  total = total + 1; pass = pass + eq_num("union_assign changed", hashset_union_assign::<songkhya>(&bodlano ua, &sb), 2);
+  total = total + 1; pass = pass + eq_num("union_assign len", ua.len(), 6);
+  dhoro bodlano ia: HashSet<songkhya> = sa.clone();
+  total = total + 1; pass = pass + eq_num("intersection_assign changed", hashset_intersection_assign::<songkhya>(&bodlano ia, &sb), 2);
+  total = total + 1; pass = pass + eq_num("intersection_assign len", ia.len(), 2);
+  dhoro bodlano da: HashSet<songkhya> = sa.clone();
+  total = total + 1; pass = pass + eq_num("difference_assign changed", hashset_difference_assign::<songkhya>(&bodlano da, &sb), 2);
+  total = total + 1; pass = pass + eq_num("difference_assign len", da.len(), 2);
+  dhoro bodlano xa: HashSet<songkhya> = sa.clone();
+  total = total + 1; pass = pass + eq_num("symdiff_assign changed", hashset_symmetric_difference_assign::<songkhya>(&bodlano xa, &sb), 4);
+  total = total + 1; pass = pass + eq_num("symdiff_assign len", xa.len(), 4);
+  total = total + 1; pass = pass + eq_bool("symdiff_assign has 6", xa.contains(6), sotto);
+  total = total + 1; pass = pass + eq_bool("symdiff_assign lacks 3", xa.contains(3), mittha);
+  dhoro bodlano selfa: HashSet<songkhya> = sa.clone();
+  total = total + 1; pass = pass + eq_num("self union_assign", hashset_union_assign::<songkhya>(&bodlano selfa, &selfa), 0);
+  total = total + 1; pass = pass + eq_num("self intersection_assign", hashset_intersection_assign::<songkhya>(&bodlano selfa, &selfa), 0);
+  total = total + 1; pass = pass + eq_num("self symdiff_assign", hashset_symmetric_difference_assign::<songkhya>(&bodlano selfa, &selfa), 4);
+  total = total + 1; pass = pass + eq_num("self symdiff_assign len", selfa.len(), 0);
+  dhoro bodlano selfb: HashSet<songkhya> = sa.clone();
+  total = total + 1; pass = pass + eq_num("self difference_assign", hashset_difference_assign::<songkhya>(&bodlano selfb, &selfb), 4);
+  total = total + 1; pass = pass + eq_num("self difference_assign len", selfb.len(), 0);
+  dhoro uaf: songkhya = ua.free();
+  dhoro iaf: songkhya = ia.free();
+  dhoro daf: songkhya = da.free();
+  dhoro xaf: songkhya = xa.free();
+  dhoro selfaf: songkhya = selfa.free();
+  dhoro selfbf: songkhya = selfb.free();
+  dhoro subf: songkhya = sub.free();
+  dhoro disf: songkhya = dis.free();
+  dhoro empf: songkhya = emp.free();
+  // ---- Step 3 Str set algebra ----
+  dhoro bodlano ssa: StrHashSet = StrHashSet::with_hasher(HASHER_FX, 7);
+  dhoro bodlano ssb: StrHashSet = StrHashSet::with_hasher(HASHER_FX, 7);
+  dhoro ssai1: bul = ssa.insert("a");
+  dhoro ssai2: bul = ssa.insert("bb");
+  dhoro ssai3: bul = ssa.insert("ccc");
+  dhoro ssbi1: bul = ssb.insert("bb");
+  dhoro ssbi2: bul = ssb.insert("dddd");
+  dhoro bodlano suni: StrSetAlgebra = ssa.union(&ssb);
+  total = total + 1; pass = pass + eq_num("str union len", suni.len(), 4);
+  dhoro bodlano suni_out: nijlekha = nijlekha_notun();
+  dhoro sunia: songkhya = nijlekha_shuru(&bodlano suni_out);
+  dhoro bodlano suni_n: songkhya = 0;
+  dhoro bodlano suni_chars: songkhya = 0;
+  dhoro bodlano suni_more: bul = sotto;
+  jotokkhon suni_more {
+    dhoro kc: songkhya = nijlekha_khali(&bodlano suni_out);
+    suni_more = suni.next(&bodlano suni_out);
+    jodi suni_more {
+      suni_n = suni_n + 1;
+      suni_chars = suni_chars + nijlekha_doirgho(&suni_out);
+    }
+  }
+  total = total + 1; pass = pass + eq_num("str union count", suni_n, 4);
+  total = total + 1; pass = pass + eq_num("str union chars", suni_chars, 10);
+  dhoro sunif: songkhya = suni.free();
+  dhoro bodlano sinter: StrSetAlgebra = ssa.intersection(&ssb);
+  total = total + 1; pass = pass + eq_num("str intersection len", sinter.len(), 1);
+  dhoro sinterf: songkhya = sinter.free();
+  dhoro bodlano sdiff: StrSetAlgebra = ssa.difference(&ssb);
+  total = total + 1; pass = pass + eq_num("str difference len", sdiff.len(), 2);
+  dhoro sdifff: songkhya = sdiff.free();
+  dhoro bodlano ssym: StrSetAlgebra = ssa.symmetric_difference(&ssb);
+  total = total + 1; pass = pass + eq_num("str symdiff len", ssym.len(), 3);
+  dhoro ssymf: songkhya = ssym.free();
+  total = total + 1; pass = pass + eq_bool("str not subset", ssa.is_subset(&ssb), mittha);
+  total = total + 1; pass = pass + eq_bool("str not disjoint", ssa.is_disjoint(&ssb), mittha);
+  dhoro bodlano ssub: StrHashSet = StrHashSet::new();
+  dhoro ssubi: bul = ssub.insert("a");
+  total = total + 1; pass = pass + eq_bool("str subset", ssub.is_subset(&ssa), sotto);
+  total = total + 1; pass = pass + eq_bool("str superset", ssa.is_superset(&ssub), sotto);
+  dhoro bodlano bmilon: StrSetAlgebra = ssa.milon(&ssb);
+  total = total + 1; pass = pass + eq_num("banglish milon len", bmilon.len(), 4);
+  dhoro bmilonf: songkhya = bmilon.free();
+  dhoro bodlano smilon: StrSetAlgebra = ssa.মিলন(&ssb);
+  total = total + 1; pass = pass + eq_num("bangla milon len", smilon.len(), 4);
+  dhoro smilonf: songkhya = smilon.free();
+  dhoro bodlano sua: StrHashSet = ssa.clone();
+  total = total + 1; pass = pass + eq_num("str union_assign", sua.union_assign(&ssb), 1);
+  total = total + 1; pass = pass + eq_num("str union_assign len", sua.len(), 4);
+  dhoro bodlano sia: StrHashSet = ssa.clone();
+  total = total + 1; pass = pass + eq_num("str intersection_assign", sia.intersection_assign(&ssb), 2);
+  dhoro bodlano sda: StrHashSet = ssa.clone();
+  total = total + 1; pass = pass + eq_num("str difference_assign", sda.difference_assign(&ssb), 1);
+  dhoro bodlano sxa: StrHashSet = ssa.clone();
+  total = total + 1; pass = pass + eq_num("str symdiff_assign", sxa.symmetric_difference_assign(&ssb), 2);
+  total = total + 1; pass = pass + eq_num("str symdiff_assign len", sxa.len(), 3);
+  dhoro bodlano sself: StrHashSet = ssa.clone();
+  total = total + 1; pass = pass + eq_num("str self symdiff_assign", sself.symmetric_difference_assign(&sself), 3);
+  total = total + 1; pass = pass + eq_num("str self symdiff len", sself.len(), 0);
+  dhoro suaf: songkhya = sua.free();
+  dhoro siaf: songkhya = sia.free();
+  dhoro sdaf: songkhya = sda.free();
+  dhoro sxaf: songkhya = sxa.free();
+  dhoro sselff: songkhya = sself.free();
+  dhoro ssubf: songkhya = ssub.free();
+  // ---- Step 3 set entry + entry_ref ----
+  dhoro bodlano se1: SetEntry<songkhya> = hashset_entry::<songkhya>(&bodlano sa, 9);
+  total = total + 1; pass = pass + eq_bool("set entry vacant", set_entry_is_vacant::<songkhya>(&se1), sotto);
+  total = total + 1; pass = pass + eq_num("set entry key", se1.key(), 9);
+  total = total + 1; pass = pass + eq_bool("set entry insert new", se1.insert(), sotto);
+  total = total + 1; pass = pass + eq_bool("set entry occupied after", se1.is_occupied(), sotto);
+  total = total + 1; pass = pass + eq_bool("set has 9", sa.contains(9), sotto);
+  dhoro se1f: songkhya = se1.free();
+  dhoro bodlano se2: SetEntry<songkhya> = hashset_entry::<songkhya>(&bodlano sa, 9);
+  total = total + 1; pass = pass + eq_bool("set entry occupied", se2.is_occupied(), sotto);
+  total = total + 1; pass = pass + eq_bool("set entry insert dup", se2.insert(), mittha);
+  total = total + 1;
+  milao set_entry_get::<songkhya>(&se2) {
+    kichu(v) => { pass = pass + eq_num("set entry get", v, 9); }
+    nei => { pass = pass + eq_num("set entry get", 0 - 1, 9); }
+  }
+  total = total + 1; pass = pass + eq_bool("set entry remove", se2.remove(), sotto);
+  total = total + 1; pass = pass + eq_bool("set lacks 9", sa.contains(9), mittha);
+  dhoro se2f: songkhya = se2.free();
+  dhoro nine: songkhya = 9;
+  dhoro bodlano se3: SetEntry<songkhya> = hashset_entry_ref::<songkhya>(&bodlano sa, &nine);
+  total = total + 1; pass = pass + eq_num("set entry_ref or_insert", set_entry_or_insert::<songkhya>(&bodlano se3), 9);
+  total = total + 1; pass = pass + eq_bool("set has 9 again", sa.contains(9), sotto);
+  dhoro se3f: songkhya = se3.free();
+  dhoro bodlano sse1: StrSetEntry = ssa.entry("zz");
+  total = total + 1; pass = pass + eq_bool("str set entry vacant", sse1.is_vacant(), sotto);
+  total = total + 1; pass = pass + eq_bool("str set entry insert", sse1.insert(), sotto);
+  total = total + 1; pass = pass + eq_bool("str set has zz", ssa.contains("zz"), sotto);
+  dhoro sse1f: songkhya = sse1.free();
+  dhoro bodlano sse2: StrSetEntry = ssa.entry_ref("zz");
+  total = total + 1; pass = pass + eq_bool("str set entry_ref occupied", sse2.is_occupied(), sotto);
+  dhoro bodlano sse_out: nijlekha = nijlekha_notun();
+  dhoro ssea: songkhya = nijlekha_shuru(&bodlano sse_out);
+  total = total + 1; pass = pass + eq_bool("str set entry get", sse2.get(&bodlano sse_out), sotto);
+  total = total + 1; pass = pass + eq_nij("str set entry key", &sse_out, "zz");
+  total = total + 1; pass = pass + eq_bool("str set entry remove", sse2.remove(), sotto);
+  dhoro sse2f: songkhya = sse2.free();
+  // map entry_ref
+  dhoro bodlano erm: HashMap<songkhya, songkhya> = hashmap_new::<songkhya, songkhya>();
+  dhoro erkey: songkhya = 4;
+  dhoro bodlano ere: Entry<songkhya, songkhya> = hashmap_entry_ref::<songkhya, songkhya>(&bodlano erm, &erkey);
+  total = total + 1; pass = pass + eq_num("entry_ref or_insert", ere.or_insert(40), 40);
+  dhoro eref: songkhya = ere.free();
+  dhoro bodlano ere2: Entry<songkhya, songkhya> = hashmap_entry_ref::<songkhya, songkhya>(&bodlano erm, &erkey);
+  total = total + 1; pass = pass + eq_bool("entry_ref occupied", ere2.is_occupied(), sotto);
+  dhoro ere2f: songkhya = ere2.free();
+  dhoro bodlano serm: StrHashMap = StrHashMap::new();
+  dhoro bodlano sere: StrEntry = serm.entry_ref("k");
+  total = total + 1; pass = pass + eq_num("str entry_ref or_insert", sere.or_insert(3), 3);
+  dhoro seref: songkhya = sere.free();
+  // ---- Step 3 OccupiedError ----
+  total = total + 1;
+  milao hashmap_try_insert_entry::<songkhya, songkhya>(&bodlano erm, 5, 50) {
+    thik(v) => { pass = pass + eq_num("try_insert_entry vacant", v, 50); }
+    bhul(e) => { pass = pass + eq_num("try_insert_entry vacant", 0 - 1, 50); }
+  }
+  dhoro bodlano occ_err: OccupiedError<songkhya, songkhya> = OccupiedError { st: 0 };
+  dhoro bodlano occ_seen: songkhya = 0;
+  milao hashmap_try_insert_entry::<songkhya, songkhya>(&bodlano erm, 5, 99) {
+    thik(v) => { occ_seen = 0 - 1; }
+    bhul(e) => { occ_err = e; occ_seen = 1; }
+  }
+  total = total + 1; pass = pass + eq_num("try_insert_entry occupied", occ_seen, 1);
+  total = total + 1; pass = pass + eq_num("occupied key", occupied_error_key::<songkhya, songkhya>(&occ_err), 5);
+  total = total + 1; pass = pass + eq_num("occupied value", occupied_error_value::<songkhya, songkhya>(&occ_err), 50);
+  dhoro bodlano occ_entry: Entry<songkhya, songkhya> = occupied_error_entry::<songkhya, songkhya>(&occ_err);
+  total = total + 1; pass = pass + eq_num("occupied entry or_insert", occ_entry.or_insert(1), 50);
+  dhoro occ_entryf: songkhya = occ_entry.free();
+  dhoro occ_errf: songkhya = occupied_error_free::<songkhya, songkhya>(&bodlano occ_err);
+  dhoro bodlano socc_err: StrOccupiedError = StrOccupiedError { st: 0 };
+  dhoro bodlano socc_seen: songkhya = 0;
+  milao serm.try_insert_entry("k", 99) {
+    thik(v) => { socc_seen = 0 - 1; }
+    bhul(e) => { socc_err = e; socc_seen = 1; }
+  }
+  total = total + 1; pass = pass + eq_num("str try_insert_entry occupied", socc_seen, 1);
+  total = total + 1; pass = pass + eq_num("str occupied value", socc_err.value(), 3);
+  dhoro bodlano socc_out: nijlekha = nijlekha_notun();
+  dhoro socca: songkhya = nijlekha_shuru(&bodlano socc_out);
+  total = total + 1; pass = pass + eq_bool("str occupied key ok", socc_err.key(&bodlano socc_out), sotto);
+  total = total + 1; pass = pass + eq_nij("str occupied key", &socc_out, "k");
+  dhoro bodlano socc_entry: StrEntry = socc_err.entry();
+  total = total + 1; pass = pass + eq_num("str occupied entry or_insert", socc_entry.or_insert(1), 3);
+  dhoro socc_entryf: songkhya = socc_entry.free();
+  dhoro socc_errf: songkhya = socc_err.free();
+  dhoro ermf: songkhya = erm.free();
+  dhoro sermf: songkhya = serm.free();
+  // ---- Step 3 HashBuilder / custom hasher / random seed ----
+  dhoro bodlano builder: HashBuilder = HashBuilder::with_kind_seed(HASHER_SPLITMIX, 12345);
+  total = total + 1; pass = pass + eq_num("builder kind", builder.kind(), HASHER_SPLITMIX);
+  total = total + 1; pass = pass + eq_num("builder seed", builder.seed(), 12345);
+  dhoro bodlano bm: HashMap<songkhya, songkhya> = hashmap_with_builder::<songkhya, songkhya>(&builder);
+  dhoro bodlano bmk: songkhya = 0;
+  jotokkhon bmk < 200 {
+    dhoro bo: bikolpo<songkhya> = bm.insert(bmk, bmk * 2);
+    bmk = bmk + 1;
+  }
+  total = total + 1; pass = pass + eq_num("builder map len", bm.len(), 200);
+  dhoro bodlano bm_got: songkhya = 0 - 1;
+  milao bm.get(199) { kichu(v) => { bm_got = v; } nei => { bm_got = 0 - 2; } }
+  total = total + 1; pass = pass + eq_num("builder map get", bm_got, 398);
+  dhoro bodlano bm_hasher: HashBuilder = hashmap_hasher::<songkhya, songkhya>(&bm);
+  total = total + 1; pass = pass + eq_num("map hasher kind", bm_hasher.kind(), HASHER_SPLITMIX);
+  total = total + 1; pass = pass + eq_num("map hasher seed", bm_hasher.seed(), 12345);
+  dhoro bm_hasherf: songkhya = bm_hasher.free();
+  dhoro bmf: songkhya = bm.free();
+  dhoro builderf: songkhya = builder.free();
+  // custom word closure (capturing) + named str fn
+  dhoro bodlano hash_base: songkhya = 777;
+  dhoro bodlano custom_builder: HashBuilder = HashBuilder::custom(
+    |seed: songkhya, x: songkhya| -> songkhya { ferot hash_base ^ seed ^ (x * 2654435761); },
+    my_str_hash, 42);
+  total = total + 1; pass = pass + eq_num("custom builder kind", custom_builder.kind(), HASHER_CUSTOM);
+  total = total + 1; pass = pass + eq_num("custom hash_word", custom_builder.hash_word(3), 777 ^ 42 ^ (3 * 2654435761));
+  dhoro bodlano cm: HashMap<songkhya, songkhya> = hashmap_with_capacity_and_builder::<songkhya, songkhya>(64, &custom_builder);
+  dhoro bodlano cmk: songkhya = 0 - 100;
+  jotokkhon cmk < 100 {
+    dhoro co: bikolpo<songkhya> = cm.insert(cmk, cmk + 1000);
+    cmk = cmk + 1;
+  }
+  total = total + 1; pass = pass + eq_num("custom map len", cm.len(), 200);
+  dhoro bodlano cm_got: songkhya = 0 - 1;
+  milao cm.get(0 - 100) { kichu(v) => { cm_got = v; } nei => { cm_got = 0 - 2; } }
+  total = total + 1; pass = pass + eq_num("custom map get", cm_got, 900);
+  dhoro bodlano cm_clone: HashMap<songkhya, songkhya> = cm.clone();
+  dhoro cco: bikolpo<songkhya> = cm_clone.insert(500, 1500);
+  dhoro bodlano cc_got: songkhya = 0 - 1;
+  milao cm_clone.get(500) { kichu(v) => { cc_got = v; } nei => { cc_got = 0 - 2; } }
+  total = total + 1; pass = pass + eq_num("custom clone insert/get", cc_got, 1500);
+  total = total + 1; pass = pass + eq_bool("custom clone eq before", cm_clone.len() == 201, sotto);
+  dhoro cm_clonef: songkhya = cm_clone.free();
+  dhoro cmf: songkhya = cm.free();
+  dhoro bodlano csm: StrHashMap = StrHashMap::with_builder(&custom_builder);
+  dhoro bodlano csmk: songkhya = 0;
+  dhoro bodlano csm_key: nijlekha = nijlekha_notun();
+  dhoro csma: songkhya = nijlekha_shuru(&bodlano csm_key);
+  jotokkhon csmk < 100 {
+    dhoro kc: songkhya = nijlekha_khali(&bodlano csm_key);
+    dhoro mk: songkhya = make_key_cases(csmk, &bodlano csm_key);
+    dhoro ckey: &lekha = nijlekha_lekha(&csm_key);
+    dhoro co2: bikolpo<songkhya> = csm.insert(ckey, csmk);
+    csmk = csmk + 1;
+  }
+  total = total + 1; pass = pass + eq_num("custom str map len", csm.len(), 100);
+  dhoro bodlano csm_got: songkhya = 0 - 1;
+  milao csm.get("k99") { kichu(v) => { csm_got = v; } nei => { csm_got = 0 - 2; } }
+  total = total + 1; pass = pass + eq_num("custom str map get", csm_got, 99);
+  dhoro bodlano csm_hasher: HashBuilder = csm.hasher();
+  total = total + 1; pass = pass + eq_num("str map hasher kind", csm_hasher.kind(), HASHER_CUSTOM);
+  dhoro csm_hasherf: songkhya = csm_hasher.free();
+  dhoro csmf: songkhya = csm.free();
+  dhoro custom_builderf: songkhya = custom_builder.free();
+  // BuildHasher trait: user type + dyn + HashBuilder itself
+  dhoro my_hasher: MyHasher = MyHasher { seed: 5 };
+  total = total + 1; pass = pass + eq_num("trait bound hash", use_build_hasher(&my_hasher, 2), 59);
+  dhoro dyn_hasher: &choloman BuildHasher = &my_hasher;
+  total = total + 1; pass = pass + eq_num("trait dyn hash_str", dyn_hasher.hash_str("abc"), 8);
+  dhoro bodlano trait_builder: HashBuilder = HashBuilder::with_kind_seed(HASHER_FX, 9);
+  total = total + 1; pass = pass + eq_num("builder trait hash", use_build_hasher(&trait_builder, 3), hashbrown_hash_i64(9, 3));
+  dhoro trait_builderf: songkhya = trait_builder.free();
+  // random default seeding
+  total = total + 1; pass = pass + eq_bool("random seed nonzero", hashbrown_random_seed() != 0, sotto);
+  dhoro bodlano rb1: HashBuilder = HashBuilder::new();
+  dhoro bodlano rb2: HashBuilder = HashBuilder::new();
+  total = total + 1; pass = pass + eq_num("random builder kind", rb1.kind(), HASHER_FX);
+  total = total + 1; pass = pass + eq_bool("random builder seeds differ", rb1.seed() != rb2.seed(), sotto);
+  dhoro rb1f: songkhya = rb1.free();
+  dhoro rb2f: songkhya = rb2.free();
+  dhoro bodlano rm1: HashMap<songkhya, songkhya> = hashmap_new::<songkhya, songkhya>();
+  dhoro bodlano rm1_hasher: HashBuilder = hashmap_hasher::<songkhya, songkhya>(&rm1);
+  total = total + 1; pass = pass + eq_bool("default map seed nonzero", rm1_hasher.seed() != 0, sotto);
+  dhoro rm1_hasherf: songkhya = rm1_hasher.free();
+  dhoro rm1f: songkhya = rm1.free();
+  // ---- Step 3 char keys/values ----
+  dhoro bodlano chm: HashMap<akkhor, songkhya> = hashmap_new::<akkhor, songkhya>();
+  dhoro cho1: bikolpo<songkhya> = chm.insert('a', 1);
+  dhoro cho2: bikolpo<songkhya> = chm.insert('অ', 2);
+  dhoro cho3: bikolpo<songkhya> = chm.insert('a', 3);
+  total = total + 1; pass = pass + eq_num("char map len", chm.len(), 2);
+  dhoro bodlano ch_got: songkhya = 0 - 1;
+  milao chm.get('অ') { kichu(v) => { ch_got = v; } nei => { ch_got = 0 - 2; } }
+  total = total + 1; pass = pass + eq_num("char map get bangla", ch_got, 2);
+  dhoro bodlano chv: HashMap<songkhya, akkhor> = hashmap_new::<songkhya, akkhor>();
+  dhoro chvo: bikolpo<akkhor> = chv.insert(1, 'x');
+  dhoro bodlano chv_got: songkhya = 0;
+  milao chv.get(1) { kichu(v) => { jodi v == 'x' { chv_got = 1; } } nei => { chv_got = 0; } }
+  total = total + 1; pass = pass + eq_num("char value get", chv_got, 1);
+  dhoro bodlano chs: HashSet<akkhor> = hashset_new::<akkhor>();
+  dhoro chs1: bul = chs.insert('a');
+  dhoro chs2: bul = chs.insert('b');
+  dhoro bodlano chs_b: HashSet<akkhor> = hashset_new::<akkhor>();
+  dhoro chsb1: bul = chs_b.insert('b');
+  dhoro chsb2: bul = chs_b.insert('c');
+  dhoro bodlano ch_union: SetAlgebra<akkhor> = hashset_union::<akkhor>(&chs, &chs_b);
+  total = total + 1; pass = pass + eq_num("char union len", hashset_algebra_len::<akkhor>(&ch_union), 3);
+  dhoro ch_unionf: songkhya = ch_union.free();
+  dhoro chmf: songkhya = chm.free();
+  dhoro chvf: songkhya = chv.free();
+  dhoro chsf: songkhya = chs.free();
+  dhoro chs_bf: songkhya = chs_b.free();
+  dhoro saf: songkhya = sa.free();
+  dhoro sbf: songkhya = sb.free();
+  dhoro ssaf: songkhya = ssa.free();
+  dhoro ssbf: songkhya = ssb.free();
   // ---- verdict ----
   jodi pass == total {
     dhoro a: songkhya = chhapao("PASS ");

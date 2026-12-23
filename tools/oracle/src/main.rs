@@ -146,7 +146,7 @@ fn run_int_map<W: Write>(
     writeln!(out, "end {letter} len={} ksum={ksum} vsum={vsum}", map.len())
 }
 
-fn int_map_checksum(map: &HashMap<i64, i64>) -> (usize, i64, i64) {
+fn int_map_checksum<S>(map: &HashMap<i64, i64, S>) -> (usize, i64, i64) {
     let mut count = 0usize;
     let mut ksum: i64 = 0;
     let mut vsum: i64 = 0;
@@ -601,6 +601,409 @@ fn run_string_map_step2<W: Write>(
     writeln!(out, "end {letter} len={} ksum={ksum} vsum={vsum}", map.len())
 }
 
+/// Step 3 sequence I: int set algebra (union/intersection/
+/// difference/symmetric_difference, predicates, assign ops,
+/// set entry / entry_ref) over two sets.
+fn run_set_algebra_step3<W: Write>(
+    out: &mut W,
+    letter: char,
+    seed: u64,
+    ops: u64,
+    keyspace: u64,
+) -> io::Result<()> {
+    writeln!(out, "seq {letter} ops={ops} keyspace={keyspace}")?;
+    let mut rng = Rng::new(seed);
+    let mut a: HashSet<i64> = HashSet::new();
+    let mut b: HashSet<i64> = HashSet::new();
+    for _ in 0..ops {
+        let d = draw(&mut rng);
+        let key = int_key(&d, keyspace);
+        match d.kind {
+            0..=29 => {
+                let new = a.insert(key);
+                writeln!(out, "insA {key} new={} len={}", bit(new), a.len())?;
+            }
+            30..=49 => {
+                let new = b.insert(key);
+                writeln!(out, "insB {key} new={} len={}", bit(new), b.len())?;
+            }
+            50..=59 => {
+                let had = a.remove(&key);
+                writeln!(out, "remA {key} had={} len={}", bit(had), a.len())?;
+            }
+            60..=69 => {
+                writeln!(
+                    out,
+                    "has {key} a={} b={}",
+                    bit(a.contains(&key)),
+                    bit(b.contains(&key))
+                )?;
+            }
+            70..=74 => {
+                let uni: Vec<i64> = a.union(&b).copied().collect();
+                let inter: Vec<i64> = a.intersection(&b).copied().collect();
+                writeln!(
+                    out,
+                    "alg1 union={}/{} inter={}/{}",
+                    uni.len(),
+                    uni.iter().sum::<i64>(),
+                    inter.len(),
+                    inter.iter().sum::<i64>()
+                )?;
+            }
+            75..=79 => {
+                let diff: Vec<i64> = a.difference(&b).copied().collect();
+                let sym: Vec<i64> = a.symmetric_difference(&b).copied().collect();
+                writeln!(
+                    out,
+                    "alg2 diff={}/{} sym={}/{}",
+                    diff.len(),
+                    diff.iter().sum::<i64>(),
+                    sym.len(),
+                    sym.iter().sum::<i64>()
+                )?;
+            }
+            80..=84 => {
+                writeln!(
+                    out,
+                    "pred subset={} superset={} disjoint={}",
+                    bit(a.is_subset(&b)),
+                    bit(a.is_superset(&b)),
+                    bit(a.is_disjoint(&b))
+                )?;
+            }
+            85..=89 => {
+                let mode = d.val % 4;
+                let changed = match mode {
+                    0 => {
+                        let c = b.difference(&a).count();
+                        a |= &b;
+                        c
+                    }
+                    1 => {
+                        let c = a.len() - a.intersection(&b).count();
+                        a &= &b;
+                        c
+                    }
+                    2 => {
+                        let c = a.intersection(&b).count();
+                        a -= &b;
+                        c
+                    }
+                    _ => {
+                        let c = b.difference(&a).count() + a.intersection(&b).count();
+                        a ^= &b;
+                        c
+                    }
+                };
+                let (_, ksum) = set_checksum(&a);
+                writeln!(
+                    out,
+                    "assign mode={mode} changed={changed} len={} ksum={ksum}",
+                    a.len()
+                )?;
+            }
+            90..=94 => {
+                use hashbrown::hash_set::Entry;
+                let occupied = matches!(a.entry(key), Entry::Occupied(_));
+                if d.val % 2 == 0 {
+                    match a.entry(key) {
+                        Entry::Occupied(mut e) => {
+                            e.remove();
+                        }
+                        Entry::Vacant(e) => {
+                            e.insert();
+                        }
+                    }
+                } else {
+                    a.entry(key).or_insert();
+                }
+                writeln!(
+                    out,
+                    "sentry {key} occ={} len={}",
+                    bit(occupied),
+                    a.len()
+                )?;
+            }
+            _ => {
+                let (_, asum) = set_checksum(&a);
+                let (_, bsum) = set_checksum(&b);
+                writeln!(
+                    out,
+                    "iter alen={} asum={asum} blen={} bsum={bsum}",
+                    a.len(),
+                    b.len()
+                )?;
+            }
+        }
+    }
+    let (_, asum) = set_checksum(&a);
+    let (_, bsum) = set_checksum(&b);
+    writeln!(
+        out,
+        "end {letter} alen={} asum={asum} blen={} bsum={bsum}",
+        a.len(),
+        b.len()
+    )
+}
+
+/// Step 3 sequence J: string set algebra over two sets.
+fn run_string_set_algebra_step3<W: Write>(
+    out: &mut W,
+    letter: char,
+    seed: u64,
+    ops: u64,
+    keyspace: u64,
+) -> io::Result<()> {
+    writeln!(out, "seq {letter} ops={ops} keyspace={keyspace}")?;
+    let mut rng = Rng::new(seed);
+    let mut a: HashSet<String> = HashSet::new();
+    let mut b: HashSet<String> = HashSet::new();
+    let sum = |set: &HashSet<String>| -> i64 { set.iter().map(|k| string_key_sum(k)).sum() };
+    for _ in 0..ops {
+        let d = draw(&mut rng);
+        let key = format!("k{}", d.r2 % keyspace);
+        match d.kind {
+            0..=34 => {
+                let new = a.insert(key.clone());
+                writeln!(out, "insA {key} new={} len={}", bit(new), a.len())?;
+            }
+            35..=59 => {
+                let new = b.insert(key.clone());
+                writeln!(out, "insB {key} new={} len={}", bit(new), b.len())?;
+            }
+            60..=69 => {
+                let had = a.remove(&key);
+                writeln!(out, "remA {key} had={} len={}", bit(had), a.len())?;
+            }
+            70..=79 => {
+                let uni: Vec<&String> = a.union(&b).collect();
+                let inter: Vec<&String> = a.intersection(&b).collect();
+                let diff: Vec<&String> = a.difference(&b).collect();
+                let sym: Vec<&String> = a.symmetric_difference(&b).collect();
+                let s = |v: &Vec<&String>| -> i64 {
+                    v.iter().map(|k| string_key_sum(k)).sum()
+                };
+                writeln!(
+                    out,
+                    "alg union={}/{} inter={}/{} diff={}/{} sym={}/{}",
+                    uni.len(),
+                    s(&uni),
+                    inter.len(),
+                    s(&inter),
+                    diff.len(),
+                    s(&diff),
+                    sym.len(),
+                    s(&sym)
+                )?;
+            }
+            80..=84 => {
+                writeln!(
+                    out,
+                    "pred subset={} superset={} disjoint={}",
+                    bit(a.is_subset(&b)),
+                    bit(a.is_superset(&b)),
+                    bit(a.is_disjoint(&b))
+                )?;
+            }
+            85..=89 => {
+                let mode = d.val % 4;
+                let changed = match mode {
+                    0 => {
+                        let c = b.difference(&a).count();
+                        a |= &b;
+                        c
+                    }
+                    1 => {
+                        let c = a.len() - a.intersection(&b).count();
+                        a &= &b;
+                        c
+                    }
+                    2 => {
+                        let c = a.intersection(&b).count();
+                        a -= &b;
+                        c
+                    }
+                    _ => {
+                        let c = b.difference(&a).count() + a.intersection(&b).count();
+                        a ^= &b;
+                        c
+                    }
+                };
+                writeln!(
+                    out,
+                    "assign mode={mode} changed={changed} len={} ksum={}",
+                    a.len(),
+                    sum(&a)
+                )?;
+            }
+            90..=94 => {
+                use hashbrown::hash_set::Entry;
+                let occupied = matches!(a.entry(key.clone()), Entry::Occupied(_));
+                if d.val % 2 == 0 {
+                    match a.entry(key.clone()) {
+                        Entry::Occupied(mut e) => {
+                            e.remove();
+                        }
+                        Entry::Vacant(e) => {
+                            e.insert();
+                        }
+                    }
+                } else {
+                    a.entry(key.clone()).or_insert();
+                }
+                writeln!(
+                    out,
+                    "sentry {key} occ={} len={}",
+                    bit(occupied),
+                    a.len()
+                )?;
+            }
+            _ => {
+                writeln!(
+                    out,
+                    "iter alen={} asum={} blen={} bsum={}",
+                    a.len(),
+                    sum(&a),
+                    b.len(),
+                    sum(&b)
+                )?;
+            }
+        }
+    }
+    writeln!(
+        out,
+        "end {letter} alen={} asum={} blen={} bsum={}",
+        a.len(),
+        sum(&a),
+        b.len(),
+        sum(&b)
+    )
+}
+
+/// Custom BuildHasher for sequence K: hash = 42 ^ key*2654435761,
+/// the same formula the Pirbaba custom closure uses.
+#[derive(Clone, Default)]
+struct CustomBuilder;
+struct CustomHasher {
+    hash: u64,
+}
+impl std::hash::Hasher for CustomHasher {
+    fn finish(&self) -> u64 {
+        self.hash
+    }
+    fn write(&mut self, bytes: &[u8]) {
+        let mut h = 42u64;
+        for &byte in bytes {
+            h = h.wrapping_mul(33) ^ byte as u64;
+        }
+        self.hash = h;
+    }
+    fn write_i64(&mut self, i: i64) {
+        self.hash = (42i64 ^ i.wrapping_mul(2_654_435_761)) as u64;
+    }
+}
+impl std::hash::BuildHasher for CustomBuilder {
+    type Hasher = CustomHasher;
+    fn build_hasher(&self) -> CustomHasher {
+        CustomHasher { hash: 0 }
+    }
+}
+
+/// Step 3 sequence K: custom hasher map + entry_ref +
+/// try_insert_entry (OccupiedError) + char map.
+fn run_custom_char_step3<W: Write>(
+    out: &mut W,
+    letter: char,
+    seed: u64,
+    ops: u64,
+    keyspace: u64,
+) -> io::Result<()> {
+    writeln!(out, "seq {letter} ops={ops} keyspace={keyspace}")?;
+    let mut rng = Rng::new(seed);
+    let mut map: HashMap<i64, i64, CustomBuilder> =
+        HashMap::with_hasher(CustomBuilder);
+    let mut chars: HashMap<char, i64> = HashMap::new();
+    let alphabet: [char; 6] = ['a', 'b', 'c', 'd', 'অ', 'z'];
+    for _ in 0..ops {
+        let d = draw(&mut rng);
+        let key = int_key(&d, keyspace);
+        let ch = alphabet[(d.r2 % 6) as usize];
+        match d.kind {
+            0..=39 => {
+                let old = map.insert(key, d.val);
+                writeln!(
+                    out,
+                    "ins {key} {} old={} len={} hash={}",
+                    d.val,
+                    opt(old),
+                    map.len(),
+                    42i64 ^ key.wrapping_mul(2_654_435_761)
+                )?;
+            }
+            40..=54 => {
+                let v = map.get(&key).copied();
+                writeln!(out, "get {key} -> {}", opt(v))?;
+            }
+            55..=64 => {
+                let v = *map.entry_ref(&key).or_insert(d.val);
+                writeln!(out, "eref {key} {} -> {v} len={}", d.val, map.len())?;
+            }
+            65..=74 => {
+                match map.try_insert(key, d.val) {
+                    Ok(v) => writeln!(
+                        out,
+                        "try {key} {} ok={} len={}",
+                        d.val,
+                        *v,
+                        map.len()
+                    )?,
+                    Err(e) => writeln!(
+                        out,
+                        "try {key} {} err={} len={}",
+                        d.val,
+                        e.entry.get(),
+                        map.len()
+                    )?,
+                }
+            }
+            75..=84 => {
+                let old = chars.insert(ch, d.val);
+                writeln!(
+                    out,
+                    "cins {} {} old={} len={}",
+                    ch as u32,
+                    d.val,
+                    opt(old),
+                    chars.len()
+                )?;
+            }
+            85..=94 => {
+                let v = chars.get(&ch).copied();
+                writeln!(out, "cget {} -> {}", ch as u32, opt(v))?;
+            }
+            _ => {
+                let (_, ksum, vsum) = int_map_checksum(&map);
+                let csum: i64 = chars.keys().map(|c| *c as i64).sum();
+                writeln!(
+                    out,
+                    "iter len={} ksum={ksum} vsum={vsum} clen={} csum={csum}",
+                    map.len(),
+                    chars.len()
+                )?;
+            }
+        }
+    }
+    let (_, ksum, vsum) = int_map_checksum(&map);
+    let csum: i64 = chars.keys().map(|c| *c as i64).sum();
+    writeln!(
+        out,
+        "end {letter} len={} ksum={ksum} vsum={vsum} clen={} csum={csum}",
+        map.len(),
+        chars.len()
+    )
+}
+
 fn main() -> io::Result<()> {
     let stdout = io::stdout();
     let lock = stdout.lock();
@@ -621,6 +1024,10 @@ fn main() -> io::Result<()> {
     run_set_step2(&mut out, 'G', 0xD1B5_4A32_D192_ED04, 3000, 96)?;
     run_string_map_step2(&mut out, 'H', 0xA076_1D64_78BD_6420, 2000, 32)?;
 
-    writeln!(out, "TOTAL seqs=8 ops=27000")?;
+    run_set_algebra_step3(&mut out, 'I', 0x9E37_79B9_7F4A_7C17, 3000, 48)?;
+    run_string_set_algebra_step3(&mut out, 'J', 0xD1B5_4A32_D192_ED05, 2000, 32)?;
+    run_custom_char_step3(&mut out, 'K', 0x2545_F491_4F6C_DD1E, 2000, 64)?;
+
+    writeln!(out, "TOTAL seqs=11 ops=34000")?;
     out.flush()
 }

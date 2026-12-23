@@ -1,5 +1,5 @@
 #!/bin/sh
-# pirbaba-hashbrown Step 2 tests: build demo + consumer +
+# pirbaba-hashbrown Step 3 tests: build demo + consumer +
 # in-binary cases, then assert stdout / exit codes.
 # Usage: PIRBABA=/path/to/pirbaba PIRBABA_HOME=/path/to/pirbaba-lang \
 #        sh scripts/run_tests.sh
@@ -43,7 +43,8 @@ check "demo iter"   0 "iter ksum=10 vsum=105" - examples/demo/demo
 check "demo set"    0 "set len=2 dup_new=0 has8=1 cap>=1" - examples/demo/demo
 check "demo str"    0 "str len=2 apple=4 banana=6 cherry=-" - examples/demo/demo
 check "demo step2"  0 "step2 upd=26 try_err=26 clone_eq=1 retain_removed=1 len=2 debug={7: 8} drain=1" - examples/demo/demo
-check "consumer"    0 "consumer pirbaba=3 words=2 seen=1 clone_eq=1" - examples/consumer/consumer
+check "demo step3"  0 "step3 union=6 subset=1 custom=42 char=2 seed_nz=1" - examples/demo/demo
+check "consumer"    0 "consumer pirbaba=3 words=2 seen=1 clone_eq=1 union=2" - examples/consumer/consumer
 
 echo "run_tests: $pass passed, $fail failed"
 [ "$fail" = 0 ]
