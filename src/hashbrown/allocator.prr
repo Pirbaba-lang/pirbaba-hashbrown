@@ -72,7 +72,9 @@ bastobayon HbAllocator {
   }
   kaj free(&bodlano ami) -> songkhya {
     dhoro buf: songkhya = hb_allocator_buf(ami);
-    dhoro z: songkhya = hb_allocator_zero(&bodlano ami);
+    // No zeroing: &bodlano ami cannot be re-borrowed
+    // (HB8 shape); free-once contract, clone aliases
+    // share the buffer anyway.
     jodi buf == 0 { ferot 0; }
     ferot mukto(buf);
   }
