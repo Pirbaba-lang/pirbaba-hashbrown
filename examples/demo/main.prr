@@ -254,6 +254,18 @@ kaj mul() -> songkhya {
   dhoro z7: songkhya = chhapao_line("");
   dhoro ref_: songkhya = re.free();
   dhoro rbf: songkhya = rb.free();
+  // Step 7: rustc entry + insert_unique + tiny capacity
+  dhoro bodlano e7: RustcEntry = hashmap_rustc_entry(&bodlano am, 8);
+  dhoro rustc_v: songkhya = e7.or_insert(80);
+  dhoro uniq_ok: bul = hashmap_insert_unique_unchecked(&bodlano am, 9, 90);
+  dhoro z8: songkhya = chhapao("step7 rustc=");
+  dhoro z9: songkhya = print_num(rustc_v);
+  dhoro z10: songkhya = chhapao(" uniq=");
+  dhoro z11: songkhya = print_bool(uniq_ok);
+  dhoro z12: songkhya = chhapao(" cap=");
+  dhoro z13: songkhya = print_num(am.capacity());
+  dhoro z14: songkhya = chhapao_line("");
+  dhoro e7f: songkhya = e7.free();
   dhoro amf: songkhya = am.free();
   dhoro allocf: songkhya = alloc.free();
   dhoro htf: songkhya = hashtable_free(&bodlano ht);

@@ -1,6 +1,6 @@
 [package]
 name = "hashbrown"
-version = "0.6.0"
+version = "0.7.0"
 description = "hashbrown (SwissTable hash map) clone in Pirbaba; trilingual API"
 license = "MIT OR Apache-2.0"
 entry = "src/lib.prr"

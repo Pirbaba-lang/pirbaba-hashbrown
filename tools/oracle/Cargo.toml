@@ -12,5 +12,5 @@ name = "hashbrown-bench-oracle"
 path = "src/bin/bench.rs"
 
 [dependencies]
-hashbrown = "=0.17.2"
+hashbrown = { version = "=0.17.2", features = ["rustc-internal-api"] }
 allocator-api2 = "=0.2.9"

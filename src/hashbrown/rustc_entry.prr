@@ -1,0 +1,518 @@
+// pirbaba-hashbrown internal module: rustc_entry
+// Step 7 rustc-internal entry-shaped surface (upstream
+// rustc_entry.rs, feature rustc-internal-api, off by
+// default upstream; exists to back std's entry API) on
+// word map + Str map forms. Semantics mirrored: vacant
+// entry creation reserves room for one more entry
+// (upstream reserve(1) in rustc_entry, so capacity can
+// grow before any insert), rustc_try_insert returns the
+// occupied entry + rejected key/value on conflict and
+// inserts otherwise. Shape deviations (HB4/HB5/HB7/HB13):
+// word-typed free constructors, unified handle buffer,
+// copy-out values + out-params instead of &mut V /
+// (K, V) tuples, and_modify returns bul instead of Self
+// (closure-param chain shape, HB8), or_insert_with's
+// maker receives the key (upstream FnOnce() -> V; the
+// key-passing form is or_insert_with_key upstream).
+// Entry buffer: 0 table, 1 hash, 2 bucket idx (-1
+// none), 3 state (1 occupied, 0 vacant), 4 key word or
+// owned key ptr (Str forms), 5 key len (Str forms),
+// 6 rejected value (RustcOccupiedError only).
+
+kathamo RustcEntry { st: songkhya }
+kathamo RustcOccupiedEntry { st: songkhya }
+kathamo RustcVacantEntry { st: songkhya }
+kathamo RustcOccupiedError { st: songkhya }
+kathamo StrRustcEntry { st: songkhya }
+kathamo StrRustcOccupiedEntry { st: songkhya }
+kathamo StrRustcVacantEntry { st: songkhya }
+kathamo StrRustcOccupiedError { st: songkhya }
+
+kaj hb_rustc_buf(table: songkhya, hash: songkhya, idx: songkhya, state: songkhya, key_word: songkhya, key_len: songkhya, val: songkhya) -> songkhya {
+  dhoro buf: songkhya = hb_buf(7);
+  jodi buf == 0 { ferot 0; }
+  dhoro z0: songkhya = hb_wset(buf, 0, table);
+  dhoro z1: songkhya = hb_wset(buf, 1, hash);
+  dhoro z2: songkhya = hb_wset(buf, 2, idx);
+  dhoro z3: songkhya = hb_wset(buf, 3, state);
+  dhoro z4: songkhya = hb_wset(buf, 4, key_word);
+  dhoro z5: songkhya = hb_wset(buf, 5, key_len);
+  dhoro z6: songkhya = hb_wset(buf, 6, val);
+  ferot buf;
+}
+kaj hb_rustc_state(buf: songkhya) -> songkhya {
+  jodi buf == 0 { ferot 0; }
+  ferot hb_w(buf, 3);
+}
+// Word lookup with upstream vacant-reserve: on a miss,
+// reserve(1) runs before the vacant handle is returned.
+kaj hb_rustc_lookup_word(st: songkhya, key: songkhya) -> songkhya {
+  jodi st == 0 { ferot hb_rustc_buf(0, 0, 0 - 1, 0, key, 0, 0); }
+  dhoro hash: songkhya = rupantor::<songkhya>(hb_hash_word_st(st, key));
+  dhoro r: songkhya = hb_probe(st, rupantor::<osongkhya64>(hash), key, 0, 0);
+  jodi r >= 0 { ferot hb_rustc_buf(st, hash, r, 1, key, 0, 0); }
+  dhoro res: bul = hb_reserve(st, 1);
+  ferot hb_rustc_buf(st, hash, 0 - 1, 0, key, 0, 0);
+}
+kaj hb_rustc_lookup_str(st: songkhya, key_p: songkhya, key_len: songkhya) -> songkhya {
+  dhoro copy: songkhya = hb_dup(key_p, key_len);
+  jodi st == 0 { ferot hb_rustc_buf(0, 0, 0 - 1, 0, copy, key_len, 0); }
+  dhoro hash: songkhya = rupantor::<songkhya>(hb_hash_bytes_st(st, key_p, key_len));
+  dhoro r: songkhya = hb_probe(st, rupantor::<osongkhya64>(hash), 0, key_p, key_len);
+  jodi r >= 0 { ferot hb_rustc_buf(st, hash, r, 1, copy, key_len, 0); }
+  dhoro res: bul = hb_reserve(st, 1);
+  ferot hb_rustc_buf(st, hash, 0 - 1, 0, copy, key_len, 0);
+}
+kaj hb_rustc_place_word(buf: songkhya, val: songkhya) -> songkhya {
+  dhoro st: songkhya = hb_w(buf, 0);
+  dhoro idx: songkhya = hb_raw_place_word(st, hb_w(buf, 1), hb_w(buf, 4), val, 0, 0, 0);
+  jodi idx >= 0 {
+    dhoro z2: songkhya = hb_wset(buf, 2, idx);
+    dhoro z3: songkhya = hb_wset(buf, 3, 1);
+  }
+  ferot val;
+}
+kaj hb_rustc_place_str(buf: songkhya, val: songkhya) -> songkhya {
+  dhoro st: songkhya = hb_w(buf, 0);
+  dhoro idx: songkhya = hb_raw_place_str(st, hb_w(buf, 1), hb_w(buf, 4), hb_w(buf, 5), val, 0, 0, 0);
+  jodi idx >= 0 {
+    dhoro z2: songkhya = hb_wset(buf, 2, idx);
+    dhoro z3: songkhya = hb_wset(buf, 3, 1);
+  }
+  ferot val;
+}
+kaj hb_rustc_str_key_out(buf: songkhya, key_out: &bodlano nijlekha) -> bul {
+  dhoro st: songkhya = hb_w(buf, 0);
+  dhoro bodlano kp: songkhya = hb_w(buf, 4);
+  dhoro bodlano kl: songkhya = hb_w(buf, 5);
+  jodi hb_rustc_state(buf) == 1 {
+    kp = hb_w(hb_w(st, 1), hb_w(buf, 2) * 2);
+    kl = hb_w(hb_w(st, 1), hb_w(buf, 2) * 2 + 1);
+  }
+  dhoro bodlano i: songkhya = 0;
+  jotokkhon i < kl {
+    dhoro ok: bul = bait_jog(key_out, hb_b(kp, i));
+    i = i + 1;
+  }
+  ferot sotto;
+}
+kaj hb_rustc_str_free_buf(buf: songkhya) -> songkhya {
+  jodi buf == 0 { ferot 0; }
+  dhoro f: songkhya = mukto(hb_w(buf, 4));
+  ferot mukto(buf);
+}
+
+// ================= word rustc entry =================
+kaj hashmap_rustc_entry(map: &bodlano HashMap<songkhya, songkhya>, key: songkhya) -> RustcEntry {
+  ferot RustcEntry { st: hb_rustc_lookup_word(map.st, key) };
+}
+kaj hashmap_rustc_entry_ref(map: &bodlano HashMap<songkhya, songkhya>, key: &songkhya) -> RustcEntry {
+  ferot RustcEntry { st: hb_rustc_lookup_word(map.st, *key) };
+}
+kaj hashmap_rustc_try_insert(map: &bodlano HashMap<songkhya, songkhya>, key: songkhya, val: songkhya) -> folafol<songkhya, RustcOccupiedError> {
+  dhoro buf: songkhya = hb_rustc_lookup_word(map.st, key);
+  jodi hb_rustc_state(buf) == 1 {
+    dhoro z6: songkhya = hb_wset(buf, 6, val);
+    ferot bhul(RustcOccupiedError { st: buf });
+  }
+  dhoro placed: songkhya = hb_rustc_place_word(buf, val);
+  dhoro f: songkhya = mukto(buf);
+  ferot thik(val);
+}
+kaj hashmap_rustc_entry_banglish(map: &bodlano HashMap<songkhya, songkhya>, key: songkhya) -> RustcEntry { ferot hashmap_rustc_entry(map, key); }
+kaj hashmap_rustc_chesta_dhokao(map: &bodlano HashMap<songkhya, songkhya>, key: songkhya, val: songkhya) -> folafol<songkhya, RustcOccupiedError> { ferot hashmap_rustc_try_insert(map, key, val); }
+কাজ হ্যাশম্যাপ_রাস্টসি_এন্ট্রি(map: &bodlano HashMap<songkhya, songkhya>, key: songkhya) -> RustcEntry { ফেরত hashmap_rustc_entry(map, key); }
+কাজ হ্যাশম্যাপ_রাস্টসি_চেষ্টা_ঢোকাও(map: &bodlano HashMap<songkhya, songkhya>, key: songkhya, val: songkhya) -> folafol<songkhya, RustcOccupiedError> { ফেরত hashmap_rustc_try_insert(map, key, val); }
+
+bastobayon RustcEntry {
+  kaj is_occupied(&ami) -> bul {
+    jodi hb_rustc_state(ami.st) == 1 { ferot sotto; }
+    ferot mittha;
+  }
+  kaj is_vacant(&ami) -> bul {
+    jodi hb_rustc_state(ami.st) == 0 { ferot sotto; }
+    ferot mittha;
+  }
+  kaj key(&ami) -> songkhya {
+    jodi hb_rustc_state(ami.st) == 1 {
+      ferot hb_w(hb_w(hb_w(ami.st, 0), 1), hb_w(ami.st, 2));
+    }
+    ferot hb_w(ami.st, 4);
+  }
+  kaj get(&ami, val_out: &bodlano songkhya) -> bul {
+    jodi hb_rustc_state(ami.st) != 1 { ferot mittha; }
+    val_out = hb_w(hb_w(hb_w(ami.st, 0), 2), hb_w(ami.st, 2));
+    ferot sotto;
+  }
+  kaj or_insert(&bodlano ami, val: songkhya) -> songkhya {
+    jodi hb_rustc_state(ami.st) == 1 {
+      ferot hb_w(hb_w(hb_w(ami.st, 0), 2), hb_w(ami.st, 2));
+    }
+    ferot hb_rustc_place_word(ami.st, val);
+  }
+  kaj or_insert_with(&bodlano ami, f: kaj(songkhya) -> songkhya) -> songkhya {
+    jodi hb_rustc_state(ami.st) == 1 {
+      ferot hb_w(hb_w(hb_w(ami.st, 0), 2), hb_w(ami.st, 2));
+    }
+    ferot ami.or_insert(f(hb_w(ami.st, 4)));
+  }
+  kaj or_insert_with_key(&bodlano ami, f: kaj(songkhya) -> songkhya) -> songkhya {
+    ferot ami.or_insert_with(f);
+  }
+  kaj or_default(&bodlano ami) -> songkhya {
+    ferot ami.or_insert(0);
+  }
+  kaj and_modify(&bodlano ami, f: kaj(songkhya, songkhya) -> songkhya) -> bul {
+    jodi hb_rustc_state(ami.st) != 1 { ferot mittha; }
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro idx: songkhya = hb_w(ami.st, 2);
+    dhoro nv: songkhya = f(hb_w(hb_w(st, 1), idx), hb_w(hb_w(st, 2), idx));
+    dhoro zv: songkhya = hb_wset(hb_w(st, 2), idx, nv);
+    ferot sotto;
+  }
+  kaj insert(&bodlano ami, val: songkhya) -> RustcOccupiedEntry {
+    jodi hb_rustc_state(ami.st) == 1 {
+      dhoro st: songkhya = hb_w(ami.st, 0);
+      dhoro zv: songkhya = hb_wset(hb_w(st, 2), hb_w(ami.st, 2), val);
+      ferot RustcOccupiedEntry { st: ami.st };
+    }
+    dhoro placed: songkhya = hb_rustc_place_word(ami.st, val);
+    ferot RustcOccupiedEntry { st: ami.st };
+  }
+  kaj split(&ami) -> folafol<RustcOccupiedEntry, RustcVacantEntry> {
+    jodi hb_rustc_state(ami.st) == 1 {
+      ferot thik(RustcOccupiedEntry { st: ami.st });
+    }
+    ferot bhul(RustcVacantEntry { st: ami.st });
+  }
+  kaj rustc_iter(&ami) -> HashMapIter<songkhya, songkhya> {
+    ferot HashMapIter { st: hb_iter_new(hb_w(ami.st, 0), 0) };
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = mukto(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+  kaj dokhol_ache(&ami) -> bul { ferot ami.is_occupied(); }
+  kaj khali_ache(&ami) -> bul { ferot ami.is_vacant(); }
+  kaj nahole_dhokao(&bodlano ami, val: songkhya) -> songkhya { ferot ami.or_insert(val); }
+  kaj ar_bodlao(&bodlano ami, f: kaj(songkhya, songkhya) -> songkhya) -> bul { ferot ami.and_modify(f); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ দখল_আছে(&আমি) -> bul { ফেরত আমি.is_occupied(); }
+  কাজ খালি_আছে(&আমি) -> bul { ফেরত আমি.is_vacant(); }
+  কাজ নাহলে_ঢোকাও(&বদলানো আমি, val: songkhya) -> songkhya { ফেরত আমি.or_insert(val); }
+  কাজ আর_বদলাও(&বদলানো আমি, f: kaj(songkhya, songkhya) -> songkhya) -> bul { ফেরত আমি.and_modify(f); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}
+bastobayon RustcOccupiedEntry {
+  kaj key(&ami) -> songkhya {
+    ferot hb_w(hb_w(hb_w(ami.st, 0), 1), hb_w(ami.st, 2));
+  }
+  kaj get(&ami) -> songkhya {
+    ferot hb_w(hb_w(hb_w(ami.st, 0), 2), hb_w(ami.st, 2));
+  }
+  kaj get_mut(&bodlano ami, val_out: &bodlano songkhya) -> bul {
+    val_out = ami.get();
+    ferot sotto;
+  }
+  kaj into_mut(&bodlano ami, val_out: &bodlano songkhya) -> bul {
+    val_out = ami.get();
+    ferot sotto;
+  }
+  kaj insert(&bodlano ami, val: songkhya) -> songkhya {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro old: songkhya = hb_w(hb_w(st, 2), hb_w(ami.st, 2));
+    dhoro zv: songkhya = hb_wset(hb_w(st, 2), hb_w(ami.st, 2), val);
+    ferot old;
+  }
+  kaj remove(&bodlano ami) -> songkhya {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro old: songkhya = ami.get();
+    dhoro r: songkhya = hb_remove_at(st, hb_w(ami.st, 2));
+    dhoro z2: songkhya = hb_wset(ami.st, 2, 0 - 1);
+    dhoro z3: songkhya = hb_wset(ami.st, 3, 0);
+    ferot old;
+  }
+  kaj remove_entry(&bodlano ami, key_out: &bodlano songkhya, val_out: &bodlano songkhya) -> bul {
+    key_out = ami.key();
+    val_out = ami.remove();
+    ferot sotto;
+  }
+  kaj rustc_iter(&ami) -> HashMapIter<songkhya, songkhya> {
+    ferot HashMapIter { st: hb_iter_new(hb_w(ami.st, 0), 0) };
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = mukto(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+  kaj chabi(&ami) -> songkhya { ferot ami.key(); }
+  kaj pao(&ami) -> songkhya { ferot ami.get(); }
+  kaj dhokao(&bodlano ami, val: songkhya) -> songkhya { ferot ami.insert(val); }
+  kaj sorao(&bodlano ami) -> songkhya { ferot ami.remove(); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ চাবি(&আমি) -> songkhya { ফেরত আমি.key(); }
+  কাজ পাও(&আমি) -> songkhya { ফেরত আমি.get(); }
+  কাজ ঢোকাও(&বদলানো আমি, val: songkhya) -> songkhya { ফেরত আমি.insert(val); }
+  কাজ সরাও(&বদলানো আমি) -> songkhya { ফেরত আমি.remove(); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}
+bastobayon RustcVacantEntry {
+  kaj key(&ami) -> songkhya {
+    ferot hb_w(ami.st, 4);
+  }
+  kaj into_key(&ami, key_out: &bodlano songkhya) -> bul {
+    key_out = hb_w(ami.st, 4);
+    ferot sotto;
+  }
+  kaj insert(&bodlano ami, val: songkhya) -> songkhya {
+    ferot hb_rustc_place_word(ami.st, val);
+  }
+  kaj insert_entry(&bodlano ami, val: songkhya) -> RustcOccupiedEntry {
+    dhoro placed: songkhya = hb_rustc_place_word(ami.st, val);
+    ferot RustcOccupiedEntry { st: ami.st };
+  }
+  kaj rustc_iter(&ami) -> HashMapIter<songkhya, songkhya> {
+    ferot HashMapIter { st: hb_iter_new(hb_w(ami.st, 0), 0) };
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = mukto(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+  kaj chabi(&ami) -> songkhya { ferot ami.key(); }
+  kaj dhokao(&bodlano ami, val: songkhya) -> songkhya { ferot ami.insert(val); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ চাবি(&আমি) -> songkhya { ফেরত আমি.key(); }
+  কাজ ঢোকাও(&বদলানো আমি, val: songkhya) -> songkhya { ফেরত আমি.insert(val); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}
+bastobayon RustcOccupiedError {
+  kaj entry(&ami) -> RustcOccupiedEntry {
+    ferot RustcOccupiedEntry { st: ami.st };
+  }
+  kaj key(&ami) -> songkhya {
+    ferot hb_w(ami.st, 4);
+  }
+  kaj value(&ami) -> songkhya {
+    ferot hb_w(ami.st, 6);
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = mukto(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+  kaj chabi(&ami) -> songkhya { ferot ami.key(); }
+  kaj man(&ami) -> songkhya { ferot ami.value(); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ চাবি(&আমি) -> songkhya { ফেরত আমি.key(); }
+  কাজ মান(&আমি) -> songkhya { ফেরত আমি.value(); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}
+
+// ================= Str rustc entry =================
+kaj strhashmap_rustc_entry(map: &bodlano StrHashMap, key: &lekha) -> StrRustcEntry {
+  ferot StrRustcEntry { st: hb_rustc_lookup_str(hb_strmap_st(map), hb_lekha_ptr(key), key.doirgho()) };
+}
+kaj strhashmap_rustc_try_insert(map: &bodlano StrHashMap, key: &lekha, val: songkhya) -> folafol<songkhya, StrRustcOccupiedError> {
+  dhoro buf: songkhya = hb_rustc_lookup_str(hb_strmap_st(map), hb_lekha_ptr(key), key.doirgho());
+  jodi hb_rustc_state(buf) == 1 {
+    dhoro z6: songkhya = hb_wset(buf, 6, val);
+    ferot bhul(StrRustcOccupiedError { st: buf });
+  }
+  dhoro placed: songkhya = hb_rustc_place_str(buf, val);
+  dhoro f: songkhya = hb_rustc_str_free_buf(buf);
+  ferot thik(val);
+}
+kaj strhashmap_rustc_chesta_dhokao(map: &bodlano StrHashMap, key: &lekha, val: songkhya) -> folafol<songkhya, StrRustcOccupiedError> { ferot strhashmap_rustc_try_insert(map, key, val); }
+কাজ স্ট্রহ্যাশম্যাপ_রাস্টসি_এন্ট্রি(map: &bodlano StrHashMap, key: &lekha) -> StrRustcEntry { ফেরত strhashmap_rustc_entry(map, key); }
+কাজ স্ট্রহ্যাশম্যাপ_রাস্টসি_চেষ্টা_ঢোকাও(map: &bodlano StrHashMap, key: &lekha, val: songkhya) -> folafol<songkhya, StrRustcOccupiedError> { ফেরত strhashmap_rustc_try_insert(map, key, val); }
+
+bastobayon StrRustcEntry {
+  kaj is_occupied(&ami) -> bul {
+    jodi hb_rustc_state(ami.st) == 1 { ferot sotto; }
+    ferot mittha;
+  }
+  kaj is_vacant(&ami) -> bul {
+    jodi hb_rustc_state(ami.st) == 0 { ferot sotto; }
+    ferot mittha;
+  }
+  kaj key(&ami, key_out: &bodlano nijlekha) -> bul {
+    ferot hb_rustc_str_key_out(ami.st, key_out);
+  }
+  kaj get(&ami, val_out: &bodlano songkhya) -> bul {
+    jodi hb_rustc_state(ami.st) != 1 { ferot mittha; }
+    val_out = hb_w(hb_w(hb_w(ami.st, 0), 2), hb_w(ami.st, 2));
+    ferot sotto;
+  }
+  kaj or_insert(&bodlano ami, val: songkhya) -> songkhya {
+    jodi hb_rustc_state(ami.st) == 1 {
+      ferot hb_w(hb_w(hb_w(ami.st, 0), 2), hb_w(ami.st, 2));
+    }
+    ferot hb_rustc_place_str(ami.st, val);
+  }
+  kaj or_insert_with(&bodlano ami, f: kaj(&lekha) -> songkhya) -> songkhya {
+    jodi hb_rustc_state(ami.st) == 1 {
+      ferot hb_w(hb_w(hb_w(ami.st, 0), 2), hb_w(ami.st, 2));
+    }
+    dhoro bodlano key_str: nijlekha = nijlekha_notun();
+    dhoro ka: songkhya = nijlekha_shuru(&bodlano key_str);
+    dhoro kb: bul = hb_rustc_str_key_out(ami.st, &bodlano key_str);
+    ferot ami.or_insert(f(nijlekha_lekha(&key_str)));
+  }
+  kaj or_insert_with_key(&bodlano ami, f: kaj(&lekha) -> songkhya) -> songkhya {
+    ferot ami.or_insert_with(f);
+  }
+  kaj or_default(&bodlano ami) -> songkhya {
+    ferot ami.or_insert(0);
+  }
+  kaj and_modify(&bodlano ami, f: kaj(&lekha, songkhya) -> songkhya) -> bul {
+    jodi hb_rustc_state(ami.st) != 1 { ferot mittha; }
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro idx: songkhya = hb_w(ami.st, 2);
+    dhoro bodlano key_str: nijlekha = nijlekha_notun();
+    dhoro ka: songkhya = nijlekha_shuru(&bodlano key_str);
+    dhoro kb: bul = hb_rustc_str_key_out(ami.st, &bodlano key_str);
+    dhoro nv: songkhya = f(nijlekha_lekha(&key_str), hb_w(hb_w(st, 2), idx));
+    dhoro zv: songkhya = hb_wset(hb_w(st, 2), idx, nv);
+    ferot sotto;
+  }
+  kaj insert(&bodlano ami, val: songkhya) -> StrRustcOccupiedEntry {
+    jodi hb_rustc_state(ami.st) == 1 {
+      dhoro st: songkhya = hb_w(ami.st, 0);
+      dhoro zv: songkhya = hb_wset(hb_w(st, 2), hb_w(ami.st, 2), val);
+      ferot StrRustcOccupiedEntry { st: ami.st };
+    }
+    dhoro placed: songkhya = hb_rustc_place_str(ami.st, val);
+    ferot StrRustcOccupiedEntry { st: ami.st };
+  }
+  kaj split(&ami) -> folafol<StrRustcOccupiedEntry, StrRustcVacantEntry> {
+    jodi hb_rustc_state(ami.st) == 1 {
+      ferot thik(StrRustcOccupiedEntry { st: ami.st });
+    }
+    ferot bhul(StrRustcVacantEntry { st: ami.st });
+  }
+  kaj rustc_iter(&ami) -> StrHashMapIter {
+    ferot StrHashMapIter { st: hb_iter_new(hb_w(ami.st, 0), 0) };
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = hb_rustc_str_free_buf(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+  kaj dokhol_ache(&ami) -> bul { ferot ami.is_occupied(); }
+  kaj khali_ache(&ami) -> bul { ferot ami.is_vacant(); }
+  kaj nahole_dhokao(&bodlano ami, val: songkhya) -> songkhya { ferot ami.or_insert(val); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ দখল_আছে(&আমি) -> bul { ফেরত আমি.is_occupied(); }
+  কাজ খালি_আছে(&আমি) -> bul { ফেরত আমি.is_vacant(); }
+  কাজ নাহলে_ঢোকাও(&বদলানো আমি, val: songkhya) -> songkhya { ফেরত আমি.or_insert(val); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}
+bastobayon StrRustcOccupiedEntry {
+  kaj key(&ami, key_out: &bodlano nijlekha) -> bul {
+    ferot hb_rustc_str_key_out(ami.st, key_out);
+  }
+  kaj get(&ami) -> songkhya {
+    ferot hb_w(hb_w(hb_w(ami.st, 0), 2), hb_w(ami.st, 2));
+  }
+  kaj get_mut(&bodlano ami, val_out: &bodlano songkhya) -> bul {
+    val_out = ami.get();
+    ferot sotto;
+  }
+  kaj into_mut(&bodlano ami, val_out: &bodlano songkhya) -> bul {
+    val_out = ami.get();
+    ferot sotto;
+  }
+  kaj insert(&bodlano ami, val: songkhya) -> songkhya {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro old: songkhya = hb_w(hb_w(st, 2), hb_w(ami.st, 2));
+    dhoro zv: songkhya = hb_wset(hb_w(st, 2), hb_w(ami.st, 2), val);
+    ferot old;
+  }
+  kaj remove(&bodlano ami) -> songkhya {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro old: songkhya = ami.get();
+    dhoro r: songkhya = hb_remove_at(st, hb_w(ami.st, 2));
+    dhoro z2: songkhya = hb_wset(ami.st, 2, 0 - 1);
+    dhoro z3: songkhya = hb_wset(ami.st, 3, 0);
+    ferot old;
+  }
+  kaj remove_entry(&bodlano ami, key_out: &bodlano nijlekha, val_out: &bodlano songkhya) -> bul {
+    dhoro kb: bul = ami.key(key_out);
+    val_out = ami.remove();
+    ferot sotto;
+  }
+  kaj rustc_iter(&ami) -> StrHashMapIter {
+    ferot StrHashMapIter { st: hb_iter_new(hb_w(ami.st, 0), 0) };
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = hb_rustc_str_free_buf(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+  kaj pao(&ami) -> songkhya { ferot ami.get(); }
+  kaj dhokao(&bodlano ami, val: songkhya) -> songkhya { ferot ami.insert(val); }
+  kaj sorao(&bodlano ami) -> songkhya { ferot ami.remove(); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ পাও(&আমি) -> songkhya { ফেরত আমি.get(); }
+  কাজ ঢোকাও(&বদলানো আমি, val: songkhya) -> songkhya { ফেরত আমি.insert(val); }
+  কাজ সরাও(&বদলানো আমি) -> songkhya { ফেরত আমি.remove(); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}
+bastobayon StrRustcVacantEntry {
+  kaj key(&ami, key_out: &bodlano nijlekha) -> bul {
+    ferot hb_rustc_str_key_out(ami.st, key_out);
+  }
+  kaj into_key(&ami, key_out: &bodlano nijlekha) -> bul {
+    ferot hb_rustc_str_key_out(ami.st, key_out);
+  }
+  kaj insert(&bodlano ami, val: songkhya) -> songkhya {
+    ferot hb_rustc_place_str(ami.st, val);
+  }
+  kaj insert_entry(&bodlano ami, val: songkhya) -> StrRustcOccupiedEntry {
+    dhoro placed: songkhya = hb_rustc_place_str(ami.st, val);
+    ferot StrRustcOccupiedEntry { st: ami.st };
+  }
+  kaj rustc_iter(&ami) -> StrHashMapIter {
+    ferot StrHashMapIter { st: hb_iter_new(hb_w(ami.st, 0), 0) };
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = hb_rustc_str_free_buf(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+  kaj dhokao(&bodlano ami, val: songkhya) -> songkhya { ferot ami.insert(val); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ ঢোকাও(&বদলানো আমি, val: songkhya) -> songkhya { ফেরত আমি.insert(val); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}
+bastobayon StrRustcOccupiedError {
+  kaj entry(&ami) -> StrRustcOccupiedEntry {
+    ferot StrRustcOccupiedEntry { st: ami.st };
+  }
+  kaj key(&ami, key_out: &bodlano nijlekha) -> bul {
+    // Rejected key (the owned copy), not the stored key:
+    // same bytes here, upstream keeps them distinct.
+    dhoro kp: songkhya = hb_w(ami.st, 4);
+    dhoro kl: songkhya = hb_w(ami.st, 5);
+    dhoro bodlano i: songkhya = 0;
+    jotokkhon i < kl {
+      dhoro ok: bul = bait_jog(key_out, hb_b(kp, i));
+      i = i + 1;
+    }
+    ferot sotto;
+  }
+  kaj value(&ami) -> songkhya {
+    ferot hb_w(ami.st, 6);
+  }
+  kaj free(&bodlano ami) -> songkhya {
+    dhoro r: songkhya = hb_rustc_str_free_buf(ami.st);
+    ami.st = 0;
+    ferot r;
+  }
+  kaj man(&ami) -> songkhya { ferot ami.value(); }
+  kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
+  কাজ মান(&আমি) -> songkhya { ফেরত আমি.value(); }
+  কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
+}

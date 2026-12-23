@@ -129,7 +129,7 @@ kaj hb_clone_from_table(dst: songkhya, src: songkhya) -> bul {
   // allocated through it above).
   dhoro dst_buckets: songkhya = hb_w(dst, 3);
   dhoro c: songkhya = hb_clear(dst);
-  dhoro f0: songkhya = hb_free_st(dst, hb_w(dst, 0), dst_buckets);
+  dhoro f0: songkhya = hb_free_st(dst, hb_w(dst, 0), hb_ctrl_bytes(dst_buckets));
   dhoro f1: songkhya = hb_free_st(dst, hb_w(dst, 1), hb_key_words(dst, dst_buckets) * 8);
   dhoro f2: songkhya = hb_free_st(dst, hb_w(dst, 2), dst_buckets * 8);
   dhoro bodlano w: songkhya = 0;
@@ -340,4 +340,244 @@ bastobayon StrHashTable {
   }
   kaj klon_theke(&bodlano ami, src: &StrHashTable) -> bul { ferot ami.clone_from(src); }
   কাজ ক্লোন_থেকে(&বদলানো আমি, src: &StrHashTable) -> bul { ফেরত আমি.clone_from(src); }
+}
+
+// ================= Step 7 remainder =================
+// Disjoint key-value arity-2 forms, insert_unique_
+// unchecked equivalents (checked-safe: no UB surface,
+// duplicate keys are stored twice like upstream's
+// contract violation outcome, never memory-unsafe),
+// and From<HashMap<T, ()>> set equivalents (copying;
+// upstream adopts the table in O(1) and consumes the
+// map — here the source map is left unchanged).
+kaj hashmap_get_disjoint_key_value_mut2(map: &bodlano HashMap<songkhya, songkhya>, k1: songkhya, k2: songkhya, key1_out: &bodlano songkhya, val1_out: &bodlano songkhya, key2_out: &bodlano songkhya, val2_out: &bodlano songkhya, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya {
+  dhoro cell: songkhya = hb_buf(2);
+  jodi cell == 0 { ferot 0; }
+  dhoro mask: songkhya = hb_disjoint2_word(map.st, k1, k2, 0, cell);
+  dhoro i1: songkhya = hb_w(cell, 0);
+  dhoro i2: songkhya = hb_w(cell, 1);
+  idx1 = i1;
+  idx2 = i2;
+  jodi i1 >= 0 {
+    key1_out = hb_w(hb_w(map.st, 1), i1);
+    val1_out = hb_w(hb_w(map.st, 2), i1);
+  }
+  jodi i2 >= 0 {
+    key2_out = hb_w(hb_w(map.st, 1), i2);
+    val2_out = hb_w(hb_w(map.st, 2), i2);
+  }
+  dhoro f: songkhya = mukto(cell);
+  ferot mask;
+}
+kaj hashmap_get_many_key_value_mut2(map: &bodlano HashMap<songkhya, songkhya>, k1: songkhya, k2: songkhya, key1_out: &bodlano songkhya, val1_out: &bodlano songkhya, key2_out: &bodlano songkhya, val2_out: &bodlano songkhya, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya {
+  ferot hashmap_get_disjoint_key_value_mut2(map, k1, k2, key1_out, val1_out, key2_out, val2_out, idx1, idx2);
+}
+kaj hashmap_get_disjoint_key_value_unchecked_mut2(map: &bodlano HashMap<songkhya, songkhya>, k1: songkhya, k2: songkhya, key1_out: &bodlano songkhya, val1_out: &bodlano songkhya, key2_out: &bodlano songkhya, val2_out: &bodlano songkhya, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya {
+  dhoro cell: songkhya = hb_buf(2);
+  jodi cell == 0 { ferot 0; }
+  dhoro mask: songkhya = hb_disjoint2_word(map.st, k1, k2, 1, cell);
+  dhoro i1: songkhya = hb_w(cell, 0);
+  dhoro i2: songkhya = hb_w(cell, 1);
+  idx1 = i1;
+  idx2 = i2;
+  jodi i1 >= 0 {
+    key1_out = hb_w(hb_w(map.st, 1), i1);
+    val1_out = hb_w(hb_w(map.st, 2), i1);
+  }
+  jodi i2 >= 0 {
+    key2_out = hb_w(hb_w(map.st, 1), i2);
+    val2_out = hb_w(hb_w(map.st, 2), i2);
+  }
+  dhoro f: songkhya = mukto(cell);
+  ferot mask;
+}
+kaj hashmap_get_many_key_value_unchecked_mut2(map: &bodlano HashMap<songkhya, songkhya>, k1: songkhya, k2: songkhya, key1_out: &bodlano songkhya, val1_out: &bodlano songkhya, key2_out: &bodlano songkhya, val2_out: &bodlano songkhya, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya {
+  ferot hashmap_get_disjoint_key_value_unchecked_mut2(map, k1, k2, key1_out, val1_out, key2_out, val2_out, idx1, idx2);
+}
+kaj hashmap_alada_chabi_man_pao_dui(map: &bodlano HashMap<songkhya, songkhya>, k1: songkhya, k2: songkhya, key1_out: &bodlano songkhya, val1_out: &bodlano songkhya, key2_out: &bodlano songkhya, val2_out: &bodlano songkhya, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya { ferot hashmap_get_disjoint_key_value_mut2(map, k1, k2, key1_out, val1_out, key2_out, val2_out, idx1, idx2); }
+কাজ হ্যাশম্যাপ_আলাদা_চাবি_মান_পাও_দুই(map: &bodlano HashMap<songkhya, songkhya>, k1: songkhya, k2: songkhya, key1_out: &bodlano songkhya, val1_out: &bodlano songkhya, key2_out: &bodlano songkhya, val2_out: &bodlano songkhya, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya { ফেরত hashmap_get_disjoint_key_value_mut2(map, k1, k2, key1_out, val1_out, key2_out, val2_out, idx1, idx2); }
+
+
+// Place a known-absent entry at its insertion slot
+// (surface-local: raw_entry.prr splices after this
+// module, so its hb_raw_place_* helpers are not yet
+// in scope here).
+kaj hb_place_unique_word(st: songkhya, hash: songkhya, key: songkhya, val: songkhya) -> songkhya {
+  jodi st == 0 { ferot 0 - 1; }
+  jodi hb_ensure_room(st) == mittha { ferot 0 - 1; }
+  dhoro r: songkhya = hb_probe_mode(st, rupantor::<osongkhya64>(hash), 0, 0, 0, 2, 0, 0);
+  jodi r == 0 - 1 { ferot 0 - 1; }
+  dhoro bodlano slot: songkhya = r;
+  jodi r < 0 { slot = 0 - r - 2; }
+  jodi hb_b(hb_w(st, 0), slot) == HB_DELETED {
+    dhoro zt: songkhya = hb_wset(st, 5, hb_w(st, 5) - 1);
+  }
+  dhoro zc: songkhya = hb_bset(hb_w(st, 0), slot, hb_h2(rupantor::<osongkhya64>(hash)));
+  dhoro zk: songkhya = hb_wset(hb_w(st, 1), slot, key);
+  dhoro zv: songkhya = hb_wset(hb_w(st, 2), slot, val);
+  dhoro zl: songkhya = hb_wset(st, 4, hb_w(st, 4) + 1);
+  ferot slot;
+}
+kaj hb_place_unique_str(st: songkhya, hash: songkhya, key_p: songkhya, key_len: songkhya, val: songkhya) -> songkhya {
+  jodi st == 0 { ferot 0 - 1; }
+  jodi hb_ensure_room(st) == mittha { ferot 0 - 1; }
+  dhoro r: songkhya = hb_probe_mode(st, rupantor::<osongkhya64>(hash), 0, 0, 0, 2, 0, 0);
+  jodi r == 0 - 1 { ferot 0 - 1; }
+  dhoro bodlano slot: songkhya = r;
+  jodi r < 0 { slot = 0 - r - 2; }
+  dhoro copy: songkhya = hb_dup_st(st, key_p, key_len);
+  jodi copy == 0 { jodi key_len > 0 { ferot 0 - 1; } }
+  jodi hb_b(hb_w(st, 0), slot) == HB_DELETED {
+    dhoro zt: songkhya = hb_wset(st, 5, hb_w(st, 5) - 1);
+  }
+  dhoro zc: songkhya = hb_bset(hb_w(st, 0), slot, hb_h2(rupantor::<osongkhya64>(hash)));
+  dhoro zk0: songkhya = hb_wset(hb_w(st, 1), slot * 2, copy);
+  dhoro zk1: songkhya = hb_wset(hb_w(st, 1), slot * 2 + 1, key_len);
+  dhoro zv: songkhya = hb_wset(hb_w(st, 2), slot, val);
+  dhoro zl: songkhya = hb_wset(st, 4, hb_w(st, 4) + 1);
+  ferot slot;
+}
+
+// Contract (upstream unsafe contract, safe here): the
+// key must be absent. No duplicate check runs; a
+// duplicate is stored as a second entry (len grows,
+// lookup finds one of them, resize keeps both) — a
+// logic error, never UB. Returns mittha only on
+// allocation failure (table unchanged).
+kaj hashmap_insert_unique_unchecked(map: &bodlano HashMap<songkhya, songkhya>, key: songkhya, val: songkhya) -> bul {
+  dhoro hash: songkhya = rupantor::<songkhya>(hb_hash_word_st(map.st, key));
+  dhoro idx: songkhya = hb_place_unique_word(map.st, hash, key, val);
+  jodi idx >= 0 { ferot sotto; }
+  ferot mittha;
+}
+kaj hashset_insert_unique_unchecked(set: &bodlano HashSet<songkhya>, val: songkhya) -> bul {
+  dhoro hash: songkhya = rupantor::<songkhya>(hb_hash_word_st(set.st, val));
+  dhoro idx: songkhya = hb_place_unique_word(set.st, hash, val, 0);
+  jodi idx >= 0 { ferot sotto; }
+  ferot mittha;
+}
+kaj hashmap_ononno_dhokao(map: &bodlano HashMap<songkhya, songkhya>, key: songkhya, val: songkhya) -> bul { ferot hashmap_insert_unique_unchecked(map, key, val); }
+kaj hashset_ononno_dhokao(set: &bodlano HashSet<songkhya>, val: songkhya) -> bul { ferot hashset_insert_unique_unchecked(set, val); }
+কাজ হ্যাশম্যাপ_অনন্য_ঢোকাও(map: &bodlano HashMap<songkhya, songkhya>, key: songkhya, val: songkhya) -> bul { ফেরত hashmap_insert_unique_unchecked(map, key, val); }
+কাজ হ্যাশসেট_অনন্য_ঢোকাও(set: &bodlano HashSet<songkhya>, val: songkhya) -> bul { ফেরত hashset_insert_unique_unchecked(set, val); }
+
+// From<HashMap<T, ()>> equivalent: set of the map's
+// keys (values ignored; upstream's V is ()). Copying
+// form — source map unchanged, hasher kind/seed copied.
+kaj hashset_from_map(map: &HashMap<songkhya, songkhya>) -> HashSet<songkhya> {
+  dhoro bodlano set: HashSet<songkhya> = HashSet { st: hb_table_new(1, hb_w(map.st, 6), hb_w(map.st, 7), hb_w(map.st, 4)) };
+  dhoro bodlano idx: songkhya = hb_next_occupied(map.st, 0);
+  jotokkhon idx >= 0 {
+    dhoro o: bul = set.insert(hb_w(hb_w(map.st, 1), idx));
+    idx = hb_next_occupied(map.st, idx + 1);
+  }
+  ferot set;
+}
+kaj hashset_map_theke(map: &HashMap<songkhya, songkhya>) -> HashSet<songkhya> { ferot hashset_from_map(map); }
+কাজ হ্যাশসেট_ম্যাপ_থেকে(map: &HashMap<songkhya, songkhya>) -> HashSet<songkhya> { ফেরত hashset_from_map(map); }
+
+bastobayon StrHashMap {
+  kaj get_disjoint_key_value_mut2(&bodlano ami, k1: &lekha, k2: &lekha, key1_out: &bodlano nijlekha, val1_out: &bodlano songkhya, key2_out: &bodlano nijlekha, val2_out: &bodlano songkhya, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya {
+    dhoro st: songkhya = hb_strmap_st(ami);
+    dhoro cell: songkhya = hb_buf(2);
+    jodi cell == 0 { ferot 0; }
+    dhoro mask: songkhya = hb_disjoint2_str(st, hb_lekha_ptr(k1), k1.doirgho(), hb_lekha_ptr(k2), k2.doirgho(), 0, cell);
+    dhoro i1: songkhya = hb_w(cell, 0);
+    dhoro i2: songkhya = hb_w(cell, 1);
+    idx1 = i1;
+    idx2 = i2;
+    jodi i1 >= 0 {
+      dhoro bodlano a: songkhya = 0;
+      jotokkhon a < hb_w(hb_w(st, 1), i1 * 2 + 1) {
+        dhoro ok: bul = bait_jog(key1_out, hb_b(hb_w(hb_w(st, 1), i1 * 2), a));
+        a = a + 1;
+      }
+      val1_out = hb_w(hb_w(st, 2), i1);
+    }
+    jodi i2 >= 0 {
+      dhoro bodlano b: songkhya = 0;
+      jotokkhon b < hb_w(hb_w(st, 1), i2 * 2 + 1) {
+        dhoro ok: bul = bait_jog(key2_out, hb_b(hb_w(hb_w(st, 1), i2 * 2), b));
+        b = b + 1;
+      }
+      val2_out = hb_w(hb_w(st, 2), i2);
+    }
+    dhoro f: songkhya = mukto(cell);
+    ferot mask;
+  }
+  kaj get_many_key_value_mut2(&bodlano ami, k1: &lekha, k2: &lekha, key1_out: &bodlano nijlekha, val1_out: &bodlano songkhya, key2_out: &bodlano nijlekha, val2_out: &bodlano songkhya, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya {
+    ferot ami.get_disjoint_key_value_mut2(k1, k2, key1_out, val1_out, key2_out, val2_out, idx1, idx2);
+  }
+  kaj get_disjoint_key_value_unchecked_mut2(&bodlano ami, k1: &lekha, k2: &lekha, key1_out: &bodlano nijlekha, val1_out: &bodlano songkhya, key2_out: &bodlano nijlekha, val2_out: &bodlano songkhya, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya {
+    dhoro st: songkhya = hb_strmap_st(ami);
+    dhoro cell: songkhya = hb_buf(2);
+    jodi cell == 0 { ferot 0; }
+    dhoro mask: songkhya = hb_disjoint2_str(st, hb_lekha_ptr(k1), k1.doirgho(), hb_lekha_ptr(k2), k2.doirgho(), 1, cell);
+    dhoro i1: songkhya = hb_w(cell, 0);
+    dhoro i2: songkhya = hb_w(cell, 1);
+    idx1 = i1;
+    idx2 = i2;
+    jodi i1 >= 0 {
+      dhoro bodlano a: songkhya = 0;
+      jotokkhon a < hb_w(hb_w(st, 1), i1 * 2 + 1) {
+        dhoro ok: bul = bait_jog(key1_out, hb_b(hb_w(hb_w(st, 1), i1 * 2), a));
+        a = a + 1;
+      }
+      val1_out = hb_w(hb_w(st, 2), i1);
+    }
+    jodi i2 >= 0 {
+      dhoro bodlano b: songkhya = 0;
+      jotokkhon b < hb_w(hb_w(st, 1), i2 * 2 + 1) {
+        dhoro ok: bul = bait_jog(key2_out, hb_b(hb_w(hb_w(st, 1), i2 * 2), b));
+        b = b + 1;
+      }
+      val2_out = hb_w(hb_w(st, 2), i2);
+    }
+    dhoro f: songkhya = mukto(cell);
+    ferot mask;
+  }
+  kaj get_many_key_value_unchecked_mut2(&bodlano ami, k1: &lekha, k2: &lekha, key1_out: &bodlano nijlekha, val1_out: &bodlano songkhya, key2_out: &bodlano nijlekha, val2_out: &bodlano songkhya, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya {
+    ferot ami.get_disjoint_key_value_unchecked_mut2(k1, k2, key1_out, val1_out, key2_out, val2_out, idx1, idx2);
+  }
+  kaj insert_unique_unchecked(&bodlano ami, key: &lekha, val: songkhya) -> bul {
+    dhoro st: songkhya = hb_strmap_st(ami);
+    dhoro hash: songkhya = rupantor::<songkhya>(hb_hash_bytes_st(st, hb_lekha_ptr(key), key.doirgho()));
+    dhoro idx: songkhya = hb_place_unique_str(st, hash, hb_lekha_ptr(key), key.doirgho(), val);
+    jodi idx >= 0 { ferot sotto; }
+    ferot mittha;
+  }
+  kaj alada_chabi_man_pao_dui(&bodlano ami, k1: &lekha, k2: &lekha, key1_out: &bodlano nijlekha, val1_out: &bodlano songkhya, key2_out: &bodlano nijlekha, val2_out: &bodlano songkhya, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya { ferot ami.get_disjoint_key_value_mut2(k1, k2, key1_out, val1_out, key2_out, val2_out, idx1, idx2); }
+  kaj ononno_dhokao(&bodlano ami, key: &lekha, val: songkhya) -> bul { ferot ami.insert_unique_unchecked(key, val); }
+  কাজ আলাদা_চাবি_মান_পাও_দুই(&বদলানো আমি, k1: &lekha, k2: &lekha, key1_out: &bodlano nijlekha, val1_out: &bodlano songkhya, key2_out: &bodlano nijlekha, val2_out: &bodlano songkhya, idx1: &bodlano songkhya, idx2: &bodlano songkhya) -> songkhya { ফেরত আমি.get_disjoint_key_value_mut2(k1, k2, key1_out, val1_out, key2_out, val2_out, idx1, idx2); }
+  কাজ অনন্য_ঢোকাও(&বদলানো আমি, key: &lekha, val: songkhya) -> bul { ফেরত আমি.insert_unique_unchecked(key, val); }
+}
+bastobayon StrHashSet {
+  kaj insert_unique_unchecked(&bodlano ami, val: &lekha) -> bul {
+    dhoro st: songkhya = hb_strset_st(ami);
+    dhoro hash: songkhya = rupantor::<songkhya>(hb_hash_bytes_st(st, hb_lekha_ptr(val), val.doirgho()));
+    dhoro idx: songkhya = hb_place_unique_str(st, hash, hb_lekha_ptr(val), val.doirgho(), 0);
+    jodi idx >= 0 { ferot sotto; }
+    ferot mittha;
+  }
+  kaj from_map(map: &StrHashMap) -> StrHashSet {
+    dhoro mst: songkhya = hb_strmap_st(map);
+    dhoro bodlano set: StrHashSet = hb_strset_wrap(hb_table_new(3, hb_w(mst, 6), hb_w(mst, 7), hb_w(mst, 4)));
+    dhoro bodlano idx: songkhya = hb_next_occupied(mst, 0);
+    jotokkhon idx >= 0 {
+      dhoro bodlano key_str: nijlekha = nijlekha_notun();
+      dhoro ka: songkhya = nijlekha_shuru(&bodlano key_str);
+      dhoro bodlano a: songkhya = 0;
+      jotokkhon a < hb_w(hb_w(mst, 1), idx * 2 + 1) {
+        dhoro ok: bul = bait_jog(&bodlano key_str, hb_b(hb_w(hb_w(mst, 1), idx * 2), a));
+        a = a + 1;
+      }
+      dhoro o: bul = set.insert(nijlekha_lekha(&key_str));
+      idx = hb_next_occupied(mst, idx + 1);
+    }
+    ferot set;
+  }
+  kaj ononno_dhokao(&bodlano ami, val: &lekha) -> bul { ferot ami.insert_unique_unchecked(val); }
+  kaj map_theke(map: &StrHashMap) -> StrHashSet { ferot StrHashSet::from_map(map); }
+  কাজ অনন্য_ঢোকাও(&বদলানো আমি, val: &lekha) -> bul { ফেরত আমি.insert_unique_unchecked(val); }
+  কাজ ম্যাপ_থেকে(map: &StrHashMap) -> StrHashSet { ফেরত StrHashSet::from_map(map); }
 }

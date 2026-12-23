@@ -1,4 +1,4 @@
-# pirbaba-hashbrown API (Step 6, package 0.6.0)
+# pirbaba-hashbrown API (Step 7, package 0.7.0)
 
 Requires Pirbaba >= 0.13.1. Import lean:
 `byabohar alloc; byabohar io; byabohar string; byabohar hashbrown;`
@@ -634,3 +634,56 @@ Additive; nothing deprecated. `hashmap_or_insert_lean`,
 no entry/iterator handle buffer, no capturing closure.
 Bench cases `int_entry_lean` / `str_entry_lean` /
 `table_lookup_lean` in docs/BENCH.md.
+
+## Step 7: rustc entry, remainder, exactness
+
+### Rustc entry (word + Str)
+
+`hashmap_rustc_entry(&bodlano map, key) -> RustcEntry`,
+`hashmap_rustc_entry_ref(&bodlano map, &key)`,
+`hashmap_rustc_try_insert(&bodlano map, key, val) ->
+folafol<songkhya, RustcOccupiedError>`; Str mirrors
+`strhashmap_rustc_entry` / `strhashmap_rustc_try_insert`.
+Vacant creation reserves room for one entry (upstream
+`reserve(1)`), so capacity can grow before any insert.
+`RustcEntry`: `is_occupied/is_vacant/key/get(out)/
+or_insert/or_insert_with(maker receives key)/
+or_insert_with_key/or_default/and_modify(f) -> bul/
+insert(val) -> RustcOccupiedEntry/split()/
+rustc_iter()/free`. Occupied: `key/get/get_mut(out)/
+into_mut(out)/insert/remove/remove_entry(outs)/
+rustc_iter/free`. Vacant: `key/into_key(out)/insert/
+insert_entry/rustc_iter/free`. `RustcOccupiedError`:
+`entry()/key()/value()/free` (rejected key/value).
+Str mirrors with `&lekha` keys, `nijlekha` key copy-out.
+Handles share one buffer after `insert`/`split`/`entry()`:
+free once. Trilingual aliases on main forms.
+
+### Remainder
+
+- Disjoint key-value arity-2:
+  `hashmap_get_disjoint_key_value_mut2` /
+  `get_many_key_value_mut2` / unchecked forms (+ Str
+  methods): key+value copy-out, bucket indices, found
+  mask, -1 on overlap (upstream panics); write back with
+  `hashmap_disjoint_set2`.
+- `hashmap_insert_unique_unchecked` /
+  `hashset_insert_unique_unchecked` (+ Str methods):
+  contract key absent; no duplicate check, checked-safe
+  (duplicate stored twice, logic error, never UB);
+  returns `bul` (mittha only on allocation failure).
+- `hashset_from_map(&map)` / `StrHashSet::from_map`:
+  set of the map's keys, copying (source unchanged;
+  upstream adopts and consumes).
+
+### Exactness (Step 7)
+
+Tiny tables match upstream (4 buckets/capacity 3,
+8/7, 16/14; ctrl padded to 16 bytes); erase-to-EMPTY
+when the aligned group already has an EMPTY;
+reserve/try_reserve upstream threshold (in-place only
+up to full_cap/2, else at-least-double); shrink no-op
+when bucket count would not shrink. Capacity/buckets
+exact vs upstream without deletions; after deletions
+formula-exact given equal tombstone count. See
+docs/BENCH.md exactness section.

@@ -1,6 +1,6 @@
 # pirbaba-hashbrown — parity with rust-lang/hashbrown
 
-Step 6 parity inventory (same 154-row denominator as Steps 1-2). This document is the honest ledger: what the
+Step 7 parity inventory (same 154-row denominator as Steps 1-2). This document is the honest ledger: what the
 Pirbaba reimplementation covers, what it only partly covers, and what it
 does not cover at all. It is not a claim of drop-in compatibility.
 
@@ -47,16 +47,33 @@ does not cover at all. It is not a claim of drop-in compatibility.
 - **MISSING** — not implemented. The Notes column suggests the step that
   should add it.
 
-## Summary (Step 6)
+## Summary (Step 7)
 
 Of the **154 inventoried rows** in the tables below (same denominator
 as Steps 1-3; no rows added, removed, or split):
 
-- **DONE: 42 / 154 (27%)** (Step 5: 42; Step 4: 42; Step 3: 42; Step 2: 42; Step 1: 25)
-- **PARTIAL: 92 / 154 (60%)** (Step 5: 79; Step 4: 76; Step 3: 58; Step 2: 48; Step 1: 21)
-- **MISSING: 20 / 154 (13%)** (Step 5: 33; Step 4: 36; Step 3: 54; Step 2: 64; Step 1: 108)
+- **DONE: 42 / 154 (27%)** (Step 6: 42; Step 5: 42; Step 4: 42; Step 3: 42; Step 2: 42; Step 1: 25)
+- **PARTIAL: 100 / 154 (65%)** (Step 6: 92; Step 5: 79; Step 4: 76; Step 3: 58; Step 2: 48; Step 1: 21)
+- **MISSING: 12 / 154 (8%)** (Step 6: 20; Step 5: 33; Step 4: 36; Step 3: 54; Step 2: 64; Step 1: 108)
 
-DONE + PARTIAL together: 134 / 154 (87%) (Step 5: 121 / 154, 79%).
+DONE + PARTIAL together: 142 / 154 (92%) (Step 6: 134 / 154, 87%).
+
+Step 7 flipped 8 rows MISSING -> PARTIAL (rustc entry
+4, disjoint key-value 1, map + set
+insert_unique_unchecked 2, From<HashMap> set form 1)
+and no rows to DONE: shapes differ (word/Str free
+constructors + unified handles, copy-out/out-params,
+checked-safe unchecked forms, copying from_map).
+Exactness hardening (no row flips; capacity rows stay
+PARTIAL): tiny 4/8-bucket tables now match upstream
+(capacity 3/7, padded ctrl), erase-to-EMPTY when the
+aligned group already has an EMPTY, reserve/try_reserve
+upstream threshold (in-place only up to full_cap/2,
+else at-least-double), shrink no-op when bucket count
+would not shrink. Capacity/buckets are now exact vs
+upstream for sequences without deletions; after
+deletions the formula matches given equal tombstone
+count, counts themselves differ by layout/hash.
 
 Step 6 flipped 13 rows MISSING -> PARTIAL (HashMap
 allocator constructors + allocator() 3, HashSet 3,
@@ -187,13 +204,17 @@ Steps 1-2 (below) plus generality / set algebra:
    how many elements fit without reallocating. The two agree in spirit
    (both are "fits without reallocating" numbers at 7/8 load) but exact
    values can differ for the same insert sequence, especially after
-   deletions leave tombstones. Step 5 exactness audit
-   (docs/BENCH.md): the formulas agree given equal buckets
-   and tombstone count; upstream erase can convert to EMPTY
-   and restore growth, here erase always leaves DELETED, and
-   small tables differ (upstream 4/8 buckets for cap < 15,
-   here minimum 16). Do not assert exact upstream capacity
-   numbers after deletions or for tiny tables.
+   deletions leave tombstones. Step 7 exactness hardening
+   (docs/BENCH.md): tiny tables match upstream (4 buckets /
+   capacity 3, 8 / 7, 16 / 14), reserve/shrink thresholds
+   match, and erase converts to EMPTY when the aligned
+   group already contains an EMPTY (upstream uses a
+   sliding 16-byte window). Formulas agree given equal
+   buckets and tombstone count; tombstone counts after
+   deletions can still differ (different hash/layout/
+   probe), so exact capacity after deletions is not
+   claimed. Bool-element tiny sizing differs (upstream
+   min capacity depends on element size; here word-typed).
 3. **Hash values are not compatible.** Upstream's default hasher is
    foldhash (`foldhash::fast::RandomState`, feature `default-hasher`),
    randomly seeded per builder. Step 3 random-seeds per instance from
@@ -314,8 +335,8 @@ Steps 1-2 (below) plus generality / set algebra:
 | HashMap | `get_key_value` / `get_key_value_mut` | PARTIAL | Step 2: `get_key_value` via out-params (HB4 tuple limit); `get_key_value_mut` missing (HB5). |
  || HashMap | `get_disjoint_mut` / `get_many_mut` | PARTIAL | Step 5: arity-2 word-map free fns + StrHashMap methods, copy-out + disjoint_set2 write-back; overlap -1 vs upstream panic. |
 | HashMap | `get_disjoint_unchecked_mut` / `get_many_unchecked_mut` (unsafe) | PARTIAL | Step 5: arity-2 checked-safe forms (no UB possible); overlap allowed like upstream unchecked. |
-| HashMap | `get_disjoint_key_value_mut` / `get_many_key_value_mut` (+ unchecked forms) | MISSING | Step 3+. |
-| HashMap | `insert_unique_unchecked` (unsafe) | MISSING | Later step, if ever. |
+| HashMap | `get_disjoint_key_value_mut` / `get_many_key_value_mut` (+ unchecked forms) | PARTIAL | Step 7: arity-2 word-map free fns + StrHashMap methods, key/value copy-out + bucket indices; overlap -1 vs upstream panic, unchecked checked-safe. |
+| HashMap | `insert_unique_unchecked` (unsafe) | PARTIAL | Step 7: `hashmap_insert_unique_unchecked` + Str method, checked-safe (duplicate stored twice, logic error, never UB); returns bul instead of (&K, &mut V). |
 | HashMap | `try_insert` → `Result<&mut V, OccupiedError>`; `OccupiedError` type | PARTIAL | Step 2 `folafol<V, V>` plus Step 3 `hashmap_try_insert_entry -> folafol<V, OccupiedError<K, V>>`; no &mut return (HB5). |
  || HashMap | `remove_entry` → `Option<(K, V)>` | PARTIAL | Step 2: out-param form returning `bul` (HB4 tuple limit); semantics exact. 
  || HashMap | `reserve` | DONE | |
@@ -363,7 +384,7 @@ Steps 1-2 (below) plus generality / set algebra:
  || HashSet | `get_or_insert` / `get_or_insert_with` | PARTIAL | Step 2: get_or_insert done; get_or_insert_with takes only the closure (upstream takes value + closure). 
  || HashSet | `entry` → set `Entry` / `OccupiedEntry` / `VacantEntry` (+ methods) | PARTIAL | Step 3: unified `SetEntry`/`StrSetEntry` (is_occupied/is_vacant/key/get/insert/or_insert/remove) via `hashset_entry`/`hashset_entry_ref` free functions + Str methods; no Occupied/Vacant type split. |
 | HashSet | `replace` → `Option<T>` / `take` → `Option<T>` | DONE | Step 2. |
- || HashSet | `insert_unique_unchecked` (unsafe) | MISSING | Later step, if ever. |
+ || HashSet | `insert_unique_unchecked` (unsafe) | PARTIAL | Step 7: `hashset_insert_unique_unchecked` + Str method, checked-safe like map form. |
 | HashSet | `reserve` | DONE | |
 | HashSet | `try_reserve` → `Result<(), TryReserveError>` | PARTIAL | Step 2: folafol<bul, TryReserveError>. |
  || HashSet | `shrink_to_fit` | DONE | Present since Step 1 (row was stale); verified Step 2. 
@@ -385,7 +406,7 @@ Steps 1-2 (below) plus generality / set algebra:
  || HashSet | `PartialEq` / `Eq` | DONE | Step 2: content eq(). 
  || HashSet | `Debug` | PARTIAL | Step 2: debug_format into nijlekha, bucket order. 
  || HashSet | `Default` | DONE | Step 2: assoc default_empty() + free hashset_default forms. 
- || HashSet | `From<HashMap<T, (), S, A>>` | MISSING | Step 3+. |
+ || HashSet | `From<HashMap<T, (), S, A>>` | PARTIAL | Step 7: `hashset_from_map` + `StrHashSet::from_map` copying forms (upstream adopts table O(1) and consumes map; source unchanged here). |
 | HashSet | `From<[T; N]>` / `FromIterator<T>` | PARTIAL | Step 2: no from_iter (HB8); array form missing. |
  || HashSet | `Extend<T>` / `Extend<&T>` | PARTIAL | Step 2: extend(other set) only (HB8). 
  || HashSet | `BitOrAssign` / `BitAndAssign` / `BitXorAssign` / `SubAssign` (`\|=`, `&=`, `^=`, `-=`) | PARTIAL | Step 3: `hashset_*_assign` free functions + Str `*_assign` methods returning changed count; no operator overloading in Pirbaba. Self-assign exact. |
@@ -435,10 +456,10 @@ named in a row below.
 
 | Area | Upstream item | Status | Notes / step |
 | --- | --- | --- | --- |
-| RustcEntry | `HashMap::rustc_entry` → `RustcEntry`; `rustc_try_insert` | MISSING | Exists to back `std`'s entry API; no Pirbaba consumer yet. Later step, if ever. |
-| RustcEntry | `RustcOccupiedEntry` / `RustcVacantEntry` (+ methods: `or_insert`, `or_insert_with`, `and_modify`, `or_insert_default`, `key`, `get`, `get_mut`, `into_mut`, `insert`, `insert_entry`, `remove`, `remove_entry`, `into_key`) | MISSING | Later step, if ever. |
-| RustcEntry | `RustcOccupiedError` type | MISSING | Later step, if ever. |
-| RustcEntry | `rustc_iter` on entry types | MISSING | Later step, if ever. |
+| RustcEntry | `HashMap::rustc_entry` → `RustcEntry`; `rustc_try_insert` | PARTIAL | Step 7: `hashmap_rustc_entry(_ref)`/`hashmap_rustc_try_insert` + Str mirrors; vacant creation reserves 1 like upstream. |
+| RustcEntry | `RustcOccupiedEntry` / `RustcVacantEntry` (+ methods: `or_insert`, `or_insert_with`, `and_modify`, `or_insert_default`, `key`, `get`, `get_mut`, `into_mut`, `insert`, `insert_entry`, `remove`, `remove_entry`, `into_key`) | PARTIAL | Step 7: word + Str unified handles + split(); copy-out/out-params (HB4/HB5), and_modify returns bul, or_insert_with maker receives key. |
+| RustcEntry | `RustcOccupiedError` type | PARTIAL | Step 7: word + Str error handles with entry()/key()/value(). |
+| RustcEntry | `rustc_iter` on entry types | PARTIAL | Step 7: rustc_iter on entry/occupied/vacant, word + Str. |
 
 ### Hasher, equivalence, errors (`hasher.rs`, `lib.rs`)
 
@@ -489,11 +510,10 @@ named in a row below.
   hasher-selection/seed hook.
 - Trilingual English/Banglish/Bangla aliases (counts in the summary).
 
-## Step 6 does NOT cover
+## Step 7 does NOT cover
 
 Everything marked MISSING or PARTIAL above, in plain terms:
 
-- **No rustc-internal entry API** (`rustc_entry`, `rustc_try_insert`).
 - **No rayon** parallel iterators and **no serde** impls (probe:
   no Pirbaba serde-equivalent / parallel story on 0.13.1).
 - **No allocator type parameter**: HbAllocator is a value object;

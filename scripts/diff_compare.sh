@@ -13,7 +13,7 @@ set -eu
 
 ORACLE=${ORACLE:-tools/oracle/target/release/hashbrown-oracle}
 PIRBABA_DUMP=${PIRBABA_DUMP:-tools/dump/hashbrown-dump}
-TOTAL_LINE='TOTAL seqs=17 ops=49000'
+TOTAL_LINE='TOTAL seqs=19 ops=53000'
 
 for bin in "$ORACLE" "$PIRBABA_DUMP"; do
     if [ ! -x "$bin" ]; then

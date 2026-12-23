@@ -20,3 +20,4 @@ byabohar hashbrown::table_aliases;
 byabohar hashbrown::surface;
 byabohar hashbrown::allocator;
 byabohar hashbrown::raw_entry;
+byabohar hashbrown::rustc_entry;

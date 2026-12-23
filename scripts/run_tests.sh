@@ -36,7 +36,7 @@ check() {
   fi
 }
 
-check "in-binary cases" 0 "PASS 675/675" - tests/cases/hashbrown-cases
+check "in-binary cases" 0 "PASS 736/736" - tests/cases/hashbrown-cases
 check "demo map"    0 "map len=3 old=20 get2=25 has9=0 rem1=10 len=2" - examples/demo/demo
 check "demo entry"  0 "entry v1=50 v2=50 occupied=1" - examples/demo/demo
 check "demo iter"   0 "iter ksum=10 vsum=105" - examples/demo/demo
@@ -46,6 +46,7 @@ check "demo step2"  0 "step2 upd=26 try_err=26 clone_eq=1 retain_removed=1 len=2
 check "demo step3"  0 "step3 union=6 subset=1 custom=42 char=2 seed_nz=1" - examples/demo/demo
 check "demo step4"  0 "step4 table_len=3 find_key=2 ihash=2 str=poney" - examples/demo/demo
 check "demo step6"  0 "step6 raw=70 lean=70 alloc_active=1" - examples/demo/demo
+check "demo step7"  0 "step7 rustc=80 uniq=1 cap=3" - examples/demo/demo
 check "consumer"    0 "consumer pirbaba=3 words=2 seen=1 clone_eq=1 union=2 table=2" - examples/consumer/consumer
 
 echo "run_tests: $pass passed, $fail failed"

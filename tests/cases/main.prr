@@ -1023,6 +1023,235 @@ kaj step6_cases(pass_out: &bodlano songkhya, total_out: &bodlano songkhya) -> so
   ferot 0;
 }
 
+// Step 7 cases: rustc entry, disjoint key-value,
+// insert_unique_unchecked, From<HashMap> set form,
+// exactness pins (capacity/growth/allocation numbers
+// measured against upstream in docs/BENCH.md).
+kaj step7_cases(pass_out: &bodlano songkhya, total_out: &bodlano songkhya) -> songkhya {
+  dhoro bodlano pass: songkhya = 0;
+  dhoro bodlano total: songkhya = 0;
+  // ---- rustc entry word ----
+  dhoro bodlano rm: HashMap<songkhya, songkhya> = hashmap_with_hasher::<songkhya, songkhya>(HASHER_FX, 42);
+  dhoro bodlano e1: RustcEntry = hashmap_rustc_entry(&bodlano rm, 7);
+  total = total + 1; pass = pass + eq_bool("rustc vacant", e1.is_vacant(), sotto);
+  total = total + 1; pass = pass + eq_num("rustc vacant key", e1.key(), 7);
+  total = total + 1; pass = pass + eq_num("rustc vacant reserve capacity", rm.capacity(), 3);
+  total = total + 1; pass = pass + eq_num("rustc or_insert vacant", e1.or_insert(70), 70);
+  total = total + 1; pass = pass + eq_bool("rustc now occupied", e1.is_occupied(), sotto);
+  total = total + 1; pass = pass + eq_num("rustc or_insert occupied keeps", e1.or_insert(71), 70);
+  total = total + 1; pass = pass + eq_bool("rustc and_modify", e1.and_modify(raw_modify), sotto);
+  dhoro bodlano rgot: songkhya = 0 - 1;
+  dhoro rhas: bul = e1.get(&bodlano rgot);
+  total = total + 1; pass = pass + eq_num("rustc and_modify value", rgot, 77);
+  dhoro e1f: songkhya = e1.free();
+  dhoro bodlano e2: RustcEntry = hashmap_rustc_entry(&bodlano rm, 8);
+  total = total + 1; pass = pass + eq_num("rustc or_insert_with vacant", e2.or_insert_with(raw_maker), 80);
+  dhoro e2f: songkhya = e2.free();
+  dhoro bodlano e3: RustcEntry = hashmap_rustc_entry(&bodlano rm, 9);
+  total = total + 1; pass = pass + eq_num("rustc or_default", e3.or_default(), 0);
+  dhoro e3f: songkhya = e3.free();
+  // split occupied/vacant
+  dhoro bodlano e4: RustcEntry = hashmap_rustc_entry(&bodlano rm, 7);
+  dhoro bodlano split_occ: songkhya = 0;
+  milao e4.split() {
+    thik(o0) => {
+      dhoro bodlano o: RustcOccupiedEntry = o0;
+      split_occ = 1;
+      total = total + 1; pass = pass + eq_num("rustc occupied key", o.key(), 7);
+      total = total + 1; pass = pass + eq_num("rustc occupied get", o.get(), 77);
+      total = total + 1; pass = pass + eq_num("rustc occupied insert old", o.insert(700), 77);
+      dhoro bodlano it: HashMapIter<songkhya, songkhya> = o.rustc_iter();
+      total = total + 1; pass = pass + eq_num("rustc_iter len", it.len(), 3);
+      dhoro itf: songkhya = it.free();
+      dhoro of: songkhya = o.free();
+    }
+    bhul(v0) => { dhoro bodlano v: RustcVacantEntry = v0; dhoro vf: songkhya = v.free(); }
+  }
+  total = total + 1; pass = pass + eq_num("rustc split occupied arm", split_occ, 1);
+  dhoro bodlano e5: RustcEntry = hashmap_rustc_entry(&bodlano rm, 10);
+  dhoro bodlano split_vac: songkhya = 0;
+  milao e5.split() {
+    thik(o0) => { dhoro bodlano o: RustcOccupiedEntry = o0; dhoro of: songkhya = o.free(); }
+    bhul(v0) => {
+      dhoro bodlano v: RustcVacantEntry = v0;
+      split_vac = 1;
+      total = total + 1; pass = pass + eq_num("rustc vacant insert", v.insert(100), 100);
+      dhoro vf: songkhya = v.free();
+    }
+  }
+  total = total + 1; pass = pass + eq_num("rustc split vacant arm", split_vac, 1);
+  // entry insert -> occupied; occupied remove_entry
+  dhoro bodlano e6: RustcEntry = hashmap_rustc_entry(&bodlano rm, 11);
+  dhoro bodlano o6: RustcOccupiedEntry = e6.insert(110);
+  total = total + 1; pass = pass + eq_num("rustc entry insert get", o6.get(), 110);
+  dhoro bodlano rk: songkhya = 0 - 1;
+  dhoro bodlano rv: songkhya = 0 - 1;
+  dhoro rre: bul = o6.remove_entry(&bodlano rk, &bodlano rv);
+  total = total + 1; pass = pass + eq_num("rustc remove_entry key", rk, 11);
+  total = total + 1; pass = pass + eq_num("rustc remove_entry val", rv, 110);
+  dhoro o6f: songkhya = o6.free();
+  // rustc_try_insert ok + occupied error
+  dhoro bodlano ti_ok: songkhya = 0 - 1;
+  milao hashmap_rustc_try_insert(&bodlano rm, 12, 120) {
+    thik(v) => { ti_ok = v; }
+    bhul(err0) => { dhoro bodlano err: RustcOccupiedError = err0; dhoro ef: songkhya = err.free(); }
+  }
+  total = total + 1; pass = pass + eq_num("rustc_try_insert ok", ti_ok, 120);
+  dhoro bodlano ti_err_key: songkhya = 0 - 1;
+  dhoro bodlano ti_err_val: songkhya = 0 - 1;
+  dhoro bodlano ti_entry_get: songkhya = 0 - 1;
+  milao hashmap_rustc_try_insert(&bodlano rm, 12, 121) {
+    thik(v) => { ti_ok = v; }
+    bhul(err0) => {
+      dhoro bodlano err: RustcOccupiedError = err0;
+      ti_err_key = err.key();
+      ti_err_val = err.value();
+      dhoro bodlano oe: RustcOccupiedEntry = err.entry();
+      ti_entry_get = oe.get();
+      dhoro ef: songkhya = err.free();
+    }
+  }
+  total = total + 1; pass = pass + eq_num("rustc_try_insert err key", ti_err_key, 12);
+  total = total + 1; pass = pass + eq_num("rustc_try_insert err value", ti_err_val, 121);
+  total = total + 1; pass = pass + eq_num("rustc_try_insert err entry get", ti_entry_get, 120);
+  dhoro rmf: songkhya = rm.free();
+  // ---- rustc entry Str ----
+  dhoro bodlano sm: StrHashMap = StrHashMap::with_hasher(HASHER_FX, 7);
+  dhoro bodlano se1: StrRustcEntry = strhashmap_rustc_entry(&bodlano sm, "apple");
+  total = total + 1; pass = pass + eq_bool("str rustc vacant", se1.is_vacant(), sotto);
+  total = total + 1; pass = pass + eq_num("str rustc or_insert", se1.or_insert(4), 4);
+  dhoro bodlano skey: nijlekha = nijlekha_notun();
+  dhoro ska: songkhya = nijlekha_shuru(&bodlano skey);
+  dhoro skb: bul = se1.key(&bodlano skey);
+  total = total + 1; pass = pass + eq_nij("str rustc key", &skey, "apple");
+  dhoro se1f: songkhya = se1.free();
+  dhoro bodlano sti_ok: songkhya = 0 - 1;
+  milao strhashmap_rustc_try_insert(&bodlano sm, "banana", 6) {
+    thik(v) => { sti_ok = v; }
+    bhul(err0) => { dhoro bodlano err: StrRustcOccupiedError = err0; dhoro ef: songkhya = err.free(); }
+  }
+  total = total + 1; pass = pass + eq_num("str rustc_try_insert ok", sti_ok, 6);
+  dhoro bodlano sti_err_val: songkhya = 0 - 1;
+  dhoro bodlano sti_entry_get: songkhya = 0 - 1;
+  milao strhashmap_rustc_try_insert(&bodlano sm, "banana", 7) {
+    thik(v) => { sti_ok = v; }
+    bhul(err0) => {
+      dhoro bodlano err: StrRustcOccupiedError = err0;
+      sti_err_val = err.value();
+      dhoro bodlano oe: StrRustcOccupiedEntry = err.entry();
+      sti_entry_get = oe.get();
+      dhoro ef: songkhya = err.free();
+    }
+  }
+  total = total + 1; pass = pass + eq_num("str rustc_try_insert err value", sti_err_val, 7);
+  total = total + 1; pass = pass + eq_num("str rustc_try_insert err entry get", sti_entry_get, 6);
+  dhoro smf: songkhya = sm.free();
+  // ---- disjoint key-value ----
+  dhoro bodlano dm: HashMap<songkhya, songkhya> = hashmap_with_hasher::<songkhya, songkhya>(HASHER_FX, 42);
+  dhoro d1: bikolpo<songkhya> = dm.insert(1, 10);
+  dhoro d2: bikolpo<songkhya> = dm.insert(2, 20);
+  dhoro bodlano dk1: songkhya = 0 - 1;
+  dhoro bodlano dv1: songkhya = 0 - 1;
+  dhoro bodlano dk2: songkhya = 0 - 1;
+  dhoro bodlano dv2: songkhya = 0 - 1;
+  dhoro bodlano di1: songkhya = 0 - 1;
+  dhoro bodlano di2: songkhya = 0 - 1;
+  dhoro dmask: songkhya = hashmap_get_disjoint_key_value_mut2(&bodlano dm, 1, 2, &bodlano dk1, &bodlano dv1, &bodlano dk2, &bodlano dv2, &bodlano di1, &bodlano di2);
+  total = total + 1; pass = pass + eq_num("disjoint kv mask", dmask, 3);
+  total = total + 1; pass = pass + eq_num("disjoint kv key1", dk1, 1);
+  total = total + 1; pass = pass + eq_num("disjoint kv val2", dv2, 20);
+  dhoro dmask2: songkhya = hashmap_get_disjoint_key_value_mut2(&bodlano dm, 1, 1, &bodlano dk1, &bodlano dv1, &bodlano dk2, &bodlano dv2, &bodlano di1, &bodlano di2);
+  total = total + 1; pass = pass + eq_num("disjoint kv overlap -1", dmask2, 0 - 1);
+  dhoro dmask3: songkhya = hashmap_get_disjoint_key_value_unchecked_mut2(&bodlano dm, 1, 1, &bodlano dk1, &bodlano dv1, &bodlano dk2, &bodlano dv2, &bodlano di1, &bodlano di2);
+  total = total + 1; pass = pass + eq_num("disjoint kv unchecked overlap mask", dmask3, 3);
+  dhoro dmask4: songkhya = hashmap_get_many_key_value_mut2(&bodlano dm, 1, 99, &bodlano dk1, &bodlano dv1, &bodlano dk2, &bodlano dv2, &bodlano di1, &bodlano di2);
+  total = total + 1; pass = pass + eq_num("disjoint kv missing mask", dmask4, 1);
+  dhoro dmf: songkhya = dm.free();
+  // ---- insert_unique_unchecked ----
+  dhoro bodlano um: HashMap<songkhya, songkhya> = hashmap_with_hasher::<songkhya, songkhya>(HASHER_FX, 42);
+  total = total + 1; pass = pass + eq_bool("insert_unique map", hashmap_insert_unique_unchecked(&bodlano um, 5, 50), sotto);
+  total = total + 1; pass = pass + eq_bool("insert_unique map 2", hashmap_insert_unique_unchecked(&bodlano um, 6, 60), sotto);
+  dhoro bodlano ugot: songkhya = 0 - 1;
+  milao um.get(6) { kichu(v) => { ugot = v; } nei => { ugot = 0 - 2; } }
+  total = total + 1; pass = pass + eq_num("insert_unique get", ugot, 60);
+  // contract violation shape: duplicate stored twice,
+  // len grows, no crash (documented logic error)
+  dhoro udup: bul = hashmap_insert_unique_unchecked(&bodlano um, 5, 51);
+  total = total + 1; pass = pass + eq_num("insert_unique dup len", um.len(), 3);
+  dhoro umf: songkhya = um.free();
+  dhoro bodlano us: HashSet<songkhya> = hashset_with_hasher::<songkhya>(HASHER_FX, 42);
+  total = total + 1; pass = pass + eq_bool("insert_unique set", hashset_insert_unique_unchecked(&bodlano us, 5), sotto);
+  total = total + 1; pass = pass + eq_bool("insert_unique set contains", us.contains(5), sotto);
+  dhoro usf: songkhya = us.free();
+  dhoro bodlano usm: StrHashMap = StrHashMap::with_hasher(HASHER_FX, 7);
+  total = total + 1; pass = pass + eq_bool("insert_unique str map", usm.insert_unique_unchecked("apple", 4), sotto);
+  dhoro usmf: songkhya = usm.free();
+  dhoro bodlano uss: StrHashSet = StrHashSet::with_hasher(HASHER_FX, 7);
+  total = total + 1; pass = pass + eq_bool("insert_unique str set", uss.insert_unique_unchecked("apple"), sotto);
+  total = total + 1; pass = pass + eq_bool("insert_unique str set contains", uss.contains("apple"), sotto);
+  dhoro ussf: songkhya = uss.free();
+  // ---- From<HashMap> set form ----
+  dhoro bodlano fm: HashMap<songkhya, songkhya> = hashmap_with_hasher::<songkhya, songkhya>(HASHER_FX, 42);
+  dhoro f1: bikolpo<songkhya> = fm.insert(1, 0);
+  dhoro f2: bikolpo<songkhya> = fm.insert(2, 0);
+  dhoro f3: bikolpo<songkhya> = fm.insert(3, 0);
+  dhoro bodlano fs: HashSet<songkhya> = hashset_from_map(&fm);
+  total = total + 1; pass = pass + eq_num("from_map len", fs.len(), 3);
+  total = total + 1; pass = pass + eq_bool("from_map contains", fs.contains(2), sotto);
+  total = total + 1; pass = pass + eq_num("from_map source unchanged", fm.len(), 3);
+  dhoro fsf: songkhya = fs.free();
+  dhoro fmf: songkhya = fm.free();
+  dhoro bodlano sfm: StrHashMap = StrHashMap::with_hasher(HASHER_FX, 7);
+  dhoro sf1: bikolpo<songkhya> = sfm.insert("apple", 0);
+  dhoro sf2: bikolpo<songkhya> = sfm.insert("banana", 0);
+  dhoro bodlano sfs: StrHashSet = StrHashSet::from_map(&sfm);
+  total = total + 1; pass = pass + eq_num("str from_map len", sfs.len(), 2);
+  total = total + 1; pass = pass + eq_bool("str from_map contains", sfs.contains("banana"), sotto);
+  dhoro sfsf: songkhya = sfs.free();
+  dhoro sfmf: songkhya = sfm.free();
+  // ---- exactness pins ----
+  dhoro bodlano xm: HashMap<songkhya, songkhya> = hashmap_with_hasher::<songkhya, songkhya>(HASHER_FX, 42);
+  total = total + 1; pass = pass + eq_num("exact empty capacity", xm.capacity(), 0);
+  total = total + 1; pass = pass + eq_num("exact empty allocation_size", xm.allocation_size(), 128);
+  dhoro x1: bikolpo<songkhya> = xm.insert(1, 10);
+  total = total + 1; pass = pass + eq_num("exact 1-item capacity", xm.capacity(), 3);
+  dhoro bodlano xi: songkhya = 2;
+  jotokkhon xi <= 14 {
+    dhoro xo: bikolpo<songkhya> = xm.insert(xi, xi * 10);
+    xi = xi + 1;
+  }
+  total = total + 1; pass = pass + eq_num("exact 14-item capacity", xm.capacity(), 14);
+  dhoro x15: bikolpo<songkhya> = xm.insert(15, 150);
+  total = total + 1; pass = pass + eq_num("exact 15-item capacity grows", xm.capacity(), 28);
+  dhoro xmf: songkhya = xm.free();
+  dhoro bodlano xcap: HashMap<songkhya, songkhya> = hashmap_with_capacity::<songkhya, songkhya>(100);
+  total = total + 1; pass = pass + eq_num("exact with_capacity(100)", xcap.capacity(), 112);
+  dhoro xcapf: songkhya = xcap.free();
+  dhoro bodlano xcap3: HashMap<songkhya, songkhya> = hashmap_with_capacity::<songkhya, songkhya>(3);
+  total = total + 1; pass = pass + eq_num("exact with_capacity(3) tiny", xcap3.capacity(), 3);
+  total = total + 1; pass = pass + eq_num("exact with_capacity(3) buckets", xcap3.buckets(), 4);
+  dhoro xcap3f: songkhya = xcap3.free();
+  dhoro bodlano xcap4: HashMap<songkhya, songkhya> = hashmap_with_capacity::<songkhya, songkhya>(4);
+  total = total + 1; pass = pass + eq_num("exact with_capacity(4) tiny", xcap4.capacity(), 7);
+  dhoro xcap4f: songkhya = xcap4.free();
+  dhoro bodlano xdel: HashMap<songkhya, songkhya> = hashmap_with_hasher::<songkhya, songkhya>(HASHER_FX, 42);
+  dhoro bodlano xdi: songkhya = 1;
+  jotokkhon xdi <= 14 {
+    dhoro xdo: bikolpo<songkhya> = xdel.insert(xdi, xdi);
+    xdi = xdi + 1;
+  }
+  dhoro bodlano xdr: songkhya = 1;
+  jotokkhon xdr <= 14 {
+    dhoro xdro: bikolpo<songkhya> = xdel.remove(xdr);
+    xdr = xdr + 1;
+  }
+  total = total + 1; pass = pass + eq_num("exact delete-all capacity restored", xdel.capacity(), 14);
+  total = total + 1; pass = pass + eq_num("exact delete-all len", xdel.len(), 0);
+  dhoro xdelf: songkhya = xdel.free();
+  pass_out = pass;
+  total_out = total;
+  ferot 0;
+}
 kaj mul() -> songkhya {
   dhoro bodlano pass: songkhya = 0;
   dhoro bodlano total: songkhya = 0;
@@ -2514,6 +2743,11 @@ kaj mul() -> songkhya {
   dhoro s6_rc: songkhya = step6_cases(&bodlano s6_pass, &bodlano s6_total);
   pass = pass + s6_pass;
   total = total + s6_total;
+  dhoro bodlano s7_pass: songkhya = 0;
+  dhoro bodlano s7_total: songkhya = 0;
+  dhoro s7_rc: songkhya = step7_cases(&bodlano s7_pass, &bodlano s7_total);
+  pass = pass + s7_pass;
+  total = total + s7_total;
   // ---- verdict ----
   jodi pass == total {
     dhoro a: songkhya = chhapao("PASS ");

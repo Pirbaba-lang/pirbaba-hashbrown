@@ -112,16 +112,27 @@ iterate/remaining. HB14 logged with probe evidence.
   capacity 112 both sides; 113th insert grows to 256
   buckets (cases-pinned here, upstream formula
   capacity_to_buckets agrees for cap >= 15).
-- Small tables diverge: upstream uses 4/8-bucket tables
-  for cap < 15 (layout-dependent); minimum here is always
-  16 buckets. capacity() at 16 buckets is 14 both sides.
-- capacity(): here buckets*7/8 - tombstones; upstream
-  items + growth_left. Algebraically the same given equal
-  buckets and tombstone count; counts can differ because
-  upstream erase converts a bucket to EMPTY (restoring
-  growth) when neighbouring groups have empties, here
-  erase always leaves DELETED. Exact capacity after
+- Small tables (Step 7, now matching): 4 buckets /
+  capacity 3 for cap 1-3, 8 / 7 for cap 4-7, 16 / 14 for
+  cap 8-14, both sides (ctrl padded to 16 bytes here).
+  Insert growth thresholds 1/4/8/15 identical. Residual:
+  upstream tiny sizing depends on element size (bool
+  elements get larger minimums); here word-typed.
+  Empty num_buckets: 0 here, 1 upstream (singleton).
+- capacity(): here buckets*7/8 - tombstones (tiny:
+  buckets-1-tombstones); upstream items + growth_left.
+  Algebraically the same given equal buckets and
+  tombstone count. Step 7 erase converts to EMPTY when
+  the aligned group already contains an EMPTY (upstream:
+  sliding 16-byte window), restoring growth in the common
+  case (insert 14, remove all: capacity 14 both sides,
+  cases-pinned). Tombstone counts after deletions can
+  still differ by hash/layout; exact capacity after
   deletions is not claimed identical.
+- reserve/shrink (Step 7, now matching): reserve rehashes
+  in place only when need <= full_cap/2, else resizes to
+  at least double; shrink is a no-op when the bucket
+  count would not shrink (tombstones stay).
 - Probe sequence diverges: upstream unaligned group start
   (h1 & mask) with mirrored trailing ctrl bytes and
   triangular bucket strides; here group-aligned home group

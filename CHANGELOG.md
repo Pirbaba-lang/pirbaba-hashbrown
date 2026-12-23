@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.7.0 — Step 7: rustc entry + remainder + exactness (2026-12-23)
+
+- Rustc-internal entry word + Str: hashmap_rustc_entry
+  (_ref) / hashmap_rustc_try_insert + Str mirrors,
+  RustcEntry/Occupied/Vacant/OccupiedError handles,
+  split(), rustc_iter. Vacant creation reserves 1 like
+  upstream. Copy-out/out-params (HB4/HB5); and_modify
+  returns bul; or_insert_with maker receives the key.
+- Remainder: disjoint key-value arity-2 (+ many /
+  unchecked, word + Str), insert_unique_unchecked
+  map/set/Str (checked-safe duplicate contract),
+  hashset_from_map / StrHashSet::from_map (copying).
+- Exactness hardening: tiny 4/8-bucket tables match
+  upstream (capacity 3/7; ctrl padded to 16 bytes),
+  erase-to-EMPTY when the aligned group already has an
+  EMPTY, reserve/try_reserve upstream threshold
+  (in-place only up to full_cap/2, else at-least-double),
+  shrink no-op when bucket count would not shrink.
+  Capacity/buckets exact without deletions; allocation_
+  size layout accounting unchanged (documented).
+- Cases 675 -> 736, run_tests 14 -> 15 (demo step7),
+  differential 17 -> 19 sequences / 49,000 -> 53,000 ops
+  (seq R word rustc/disjoint-kv/insert_unique/from_map,
+  seq S Str; oracle gains rustc-internal-api feature),
+  parity 42/92/20 -> 42/100/12 of 154. Zero new generic
+  definitions; no new compiler problems (HB1-HB15 still
+  unreleased on 0.13.1, latest release re-checked).
+- No registry publish/signing in Step 7 (main-chat gate).
+
 ## 0.6.0 — Step 6: allocator + raw entry + lean forms (2026-12-23)
 
 - `HbAllocator` value object (global / counting-limiting

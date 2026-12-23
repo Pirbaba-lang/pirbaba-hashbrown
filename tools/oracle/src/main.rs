@@ -1629,6 +1629,193 @@ fn run_str_raw_step6<W: Write>(
 }
 
 
+/// Step 7 sequence R: rustc entry + disjoint key-value +
+/// insert_unique_unchecked + From<HashMap> set form.
+fn run_rustc_step7<W: Write>(
+    out: &mut W,
+    letter: char,
+    seed: u64,
+    ops: u64,
+    keyspace: u64,
+) -> io::Result<()> {
+    use hashbrown::hash_map::RustcEntry;
+    writeln!(out, "seq {letter} ops={ops} keyspace={keyspace}")?;
+    let mut rng = Rng::new(seed);
+    let mut map: HashMap<i64, i64> = HashMap::new();
+    for _ in 0..ops {
+        let d = draw(&mut rng);
+        let key = int_key(&d, keyspace);
+        match d.kind {
+            0..=29 => {
+                let (occ, got) = match map.rustc_entry(key) {
+                    RustcEntry::Occupied(e) => (1, *e.into_mut()),
+                    RustcEntry::Vacant(e) => (0, *e.insert(d.val)),
+                };
+                writeln!(out, "rustc_entry {key} occ={occ} got={got} len={}", map.len())?;
+            }
+            30..=49 => {
+                let (ok_val, err_key, err_val, entry_get) = match map.rustc_try_insert(key, d.val) {
+                    Ok(v) => (*v, -1, -1, -1),
+                    Err(e) => (-1, e.key, e.value, *e.entry.get()),
+                };
+                writeln!(
+                    out,
+                    "rustc_try {key} ok={ok_val} err_key={err_key} err_val={err_val} entry_get={entry_get} len={}",
+                    map.len()
+                )?;
+            }
+            50..=64 => {
+                let key2 = key + 1;
+                let [a, b] = map.get_disjoint_key_value_mut([&key, &key2]);
+                let (mask, k1, v1, k2, v2) = match (a, b) {
+                    (Some((ka, va)), Some((kb, vb))) => (3, *ka, *va, *kb, *vb),
+                    (Some((ka, va)), None) => (1, *ka, *va, -1_000_000, -1_000_000),
+                    (None, Some((kb, vb))) => (2, -1_000_000, -1_000_000, *kb, *vb),
+                    (None, None) => (0, -1_000_000, -1_000_000, -1_000_000, -1_000_000),
+                };
+                writeln!(
+                    out,
+                    "disjoint_kv {key} mask={mask} k1={k1} v1={v1} k2={k2} v2={v2}"
+                )?;
+            }
+            65..=79 => {
+                let present = map.contains_key(&key);
+                let mut placed = false;
+                if !present {
+                    // SAFETY: key checked absent above.
+                    unsafe { map.insert_unique_unchecked(key, d.val) };
+                    placed = true;
+                }
+                writeln!(
+                    out,
+                    "insert_unique {key} present={} placed={} len={}",
+                    bit(present),
+                    bit(placed),
+                    map.len()
+                )?;
+            }
+            80..=89 => {
+                // From<HashMap<T, ()>>: build the unit map
+                // from current keys, convert, compare.
+                let unit: HashMap<i64, ()> = map.keys().map(|k| (*k, ())).collect();
+                let set: HashSet<i64> = HashSet::from(unit);
+                writeln!(
+                    out,
+                    "from_map len={} contains={}",
+                    set.len(),
+                    bit(set.contains(&key))
+                )?;
+            }
+            _ => {
+                let (count, ksum, vsum) = int_map_checksum(&map);
+                writeln!(out, "iter count={count} ksum={ksum} vsum={vsum}")?;
+            }
+        }
+    }
+    let (_, ksum, vsum) = int_map_checksum(&map);
+    writeln!(out, "end {letter} len={} ksum={ksum} vsum={vsum}", map.len())
+}
+
+/// Step 7 sequence S: String rustc entry + disjoint
+/// key-value + insert_unique_unchecked + from_map.
+fn run_str_rustc_step7<W: Write>(
+    out: &mut W,
+    letter: char,
+    seed: u64,
+    ops: u64,
+    keyspace: u64,
+) -> io::Result<()> {
+    use hashbrown::hash_map::RustcEntry;
+    writeln!(out, "seq {letter} ops={ops} keyspace={keyspace}")?;
+    let mut rng = Rng::new(seed);
+    let mut map: HashMap<String, i64> = HashMap::new();
+    for _ in 0..ops {
+        let d = draw(&mut rng);
+        let n = d.r2 % keyspace;
+        let key = format!("k{n}");
+        match d.kind {
+            0..=34 => {
+                let (occ, got) = match map.rustc_entry(key.clone()) {
+                    RustcEntry::Occupied(e) => (1, *e.into_mut()),
+                    RustcEntry::Vacant(e) => (0, *e.insert(d.val)),
+                };
+                writeln!(out, "str_rustc {key} occ={occ} got={got} len={}", map.len())?;
+            }
+            35..=54 => {
+                let (ok_val, err_val, entry_get) =
+                    match map.rustc_try_insert(key.clone(), d.val) {
+                        Ok(v) => (*v, -1, -1),
+                        Err(e) => (-1, e.value, *e.entry.get()),
+                    };
+                writeln!(
+                    out,
+                    "str_rustc_try {key} ok={ok_val} err_val={err_val} entry_get={entry_get} len={}",
+                    map.len()
+                )?;
+            }
+            55..=69 => {
+                let key2 = format!("k{}", (n + 1) % keyspace);
+                let [a, b] = map.get_disjoint_key_value_mut([key.as_str(), key2.as_str()]);
+                let (mask, k1, v1, k2, v2) = match (a, b) {
+                    (Some((ka, va)), Some((kb, vb))) => {
+                        (3, ka.clone(), *va, kb.clone(), *vb)
+                    }
+                    (Some((ka, va)), None) => (1, ka.clone(), *va, String::new(), -1_000_000),
+                    (None, Some((kb, vb))) => (2, String::new(), -1_000_000, kb.clone(), *vb),
+                    (None, None) => (0, String::new(), -1_000_000, String::new(), -1_000_000),
+                };
+                writeln!(
+                    out,
+                    "str_disjoint_kv {key} mask={mask} k1={k1} v1={v1} k2={k2} v2={v2}"
+                )?;
+            }
+            70..=84 => {
+                let present = map.contains_key(key.as_str());
+                let mut placed = false;
+                if !present {
+                    // SAFETY: key checked absent above.
+                    unsafe { map.insert_unique_unchecked(key.clone(), d.val) };
+                    placed = true;
+                }
+                writeln!(
+                    out,
+                    "str_insert_unique {key} present={} placed={} len={}",
+                    bit(present),
+                    bit(placed),
+                    map.len()
+                )?;
+            }
+            85..=94 => {
+                let unit: HashMap<String, ()> =
+                    map.keys().map(|k| (k.clone(), ())).collect();
+                let set: HashSet<String> = HashSet::from(unit);
+                writeln!(
+                    out,
+                    "str_from_map len={} contains={}",
+                    set.len(),
+                    bit(set.contains(key.as_str()))
+                )?;
+            }
+            _ => {
+                let mut ksum: i64 = 0;
+                let mut vsum: i64 = 0;
+                for (k, v) in map.iter() {
+                    ksum += k.len() as i64 + k.bytes().map(|b| b as i64).sum::<i64>();
+                    vsum += v;
+                }
+                writeln!(out, "iter count={} ksum={ksum} vsum={vsum}", map.len())?;
+            }
+        }
+    }
+    let mut ksum: i64 = 0;
+    let mut vsum: i64 = 0;
+    for (k, v) in map.iter() {
+        ksum += k.len() as i64 + k.bytes().map(|b| b as i64).sum::<i64>();
+        vsum += v;
+    }
+    writeln!(out, "end {letter} len={} ksum={ksum} vsum={vsum}", map.len())
+}
+
 fn main() -> io::Result<()> {
     let stdout = io::stdout();
     let lock = stdout.lock();
@@ -1660,7 +1847,9 @@ fn main() -> io::Result<()> {
     run_surface_step5(&mut out, 'O', 0x9E37_79B9_7F4A_7C19, 2000, 64)?;
     run_raw_step6(&mut out, 'P', 0xD1B5_4A32_D192_ED07, 2000, 64)?;
     run_str_raw_step6(&mut out, 'Q', 0xA076_1D64_78BD_6430, 2000, 32)?;
+    run_rustc_step7(&mut out, 'R', 0x9E37_79B9_7F4A_7C1A, 2000, 64)?;
+    run_str_rustc_step7(&mut out, 'S', 0xD1B5_4A32_D192_ED08, 2000, 32)?;
 
-    writeln!(out, "TOTAL seqs=17 ops=49000")?;
+    writeln!(out, "TOTAL seqs=19 ops=53000")?;
     out.flush()
 }
