@@ -527,7 +527,7 @@ kaj mul() -> songkhya {
   dhoro bodlano e4: Entry<songkhya, songkhya> = s2.entry(4);
   total = total + 1; pass = pass + eq_num("or_insert_with existing", e4.or_insert_with(| | -> songkhya { ferot 41; }), 40);
   dhoro bodlano e5: Entry<songkhya, songkhya> = s2.entry(5);
-  total = total + 1; pass = pass + eq_num("or_insert_with_key", e5.or_insert_with_key(|k: songkhya| -> songkhya { ferot k * 10; }), 50);
+  total = total + 1; pass = pass + eq_num("or_insert_key_with", e5.or_insert_key_with(|k: songkhya| -> songkhya { ferot k * 10; }), 50);
   dhoro bodlano e6: Entry<songkhya, songkhya> = s2.entry(6);
   total = total + 1; pass = pass + eq_num("or_insert_default new", e6.or_insert_default(), 0);
   dhoro bodlano e7: Entry<songkhya, songkhya> = s2.entry(6);
@@ -954,7 +954,7 @@ kaj mul() -> songkhya {
   dhoro bodlano se3: StrEntry = sm2.entry("grape");
   total = total + 1; pass = pass + eq_num("str or_insert_with", se3.or_insert_with(| | -> songkhya { ferot 11; }), 11);
   dhoro bodlano se4: StrEntry = sm2.entry("kiwi");
-  total = total + 1; pass = pass + eq_num("str or_insert_with_key", se4.or_insert_with_key(|k: &lekha| -> songkhya { ferot k.doirgho(); }), 4);
+  total = total + 1; pass = pass + eq_num("str or_insert_key_with", se4.or_insert_key_with(|k: &lekha| -> songkhya { ferot k.doirgho(); }), 4);
   dhoro bodlano se5: StrEntry = sm2.entry("lemon");
   total = total + 1; pass = pass + eq_num("str or_insert_default", se5.or_insert_default(), 0);
   dhoro bodlano se6: StrEntry = sm2.entry("grape");
