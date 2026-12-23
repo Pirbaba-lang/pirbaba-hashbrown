@@ -164,12 +164,48 @@ shorashori kaj hb_bset(p: songkhya, i: songkhya, v: songkhya) -> songkhya {
   jodi p == 0 { ferot 0; }
   onirapod { ferot lekho8(p, i, v); }
 }
+// SWAR group scan (Step 5): Pirbaba 0.13.1 has memchr_simd
+// (SSE2 pcmpeqb/pmovmskb, first match of one byte) but no
+// SIMD compare-to-mask for a 16-byte control group and no
+// i64x4 comparison (HB14), so group probing scans two
+// aligned u64 words: byte-match mask for a target byte via
+// zero-byte detection, candidates in index order via tzcnt.
+// Occupied tags are 0..127 (high bit clear); EMPTY=255 and
+// DELETED=128 have the high bit set.
+shorashori kaj hb_swar_match(word: osongkhya64, byte: songkhya) -> osongkhya64 {
+  dhoro ones: osongkhya64 = 72340172838076673;
+  dhoro highs: osongkhya64 = 9259542123273814144;
+  dhoro umax: osongkhya64 = 18446744073709551615;
+  dhoro x: osongkhya64 = word ^ (rupantor::<osongkhya64>(byte) * ones);
+  ferot (x - ones) & (x ^ umax) & highs;
+}
+shorashori kaj hb_ctrl_word(ctrl: songkhya, byte_idx: songkhya) -> osongkhya64 {
+  onirapod { ferot rupantor::<osongkhya64>(poro64_byte(ctrl, byte_idx)); }
+}
+// Fill ctrl with EMPTY (255) eight bytes at a time.
+kaj hb_ctrl_fill_empty(ctrl: songkhya, buckets: songkhya) -> songkhya {
+  dhoro bodlano i: songkhya = 0;
+  jotokkhon i < buckets {
+    onirapod { dhoro z: songkhya = lekho64_byte(ctrl, i, 0 - 1); }
+    i = i + 8;
+  }
+  ferot 0;
+}
 // zeroed word buffer; boraddo contents are unspecified
 // (clap CL45), so zero explicitly, always.
 kaj hb_buf(words: songkhya) -> songkhya {
   dhoro buf: songkhya = boraddo(words * 8);
   jodi buf == 0 { ferot 0; }
   dhoro bodlano i: songkhya = 0;
+  jotokkhon i + 4 <= words {
+    onirapod {
+      dhoro z0: songkhya = lekho64(buf, i, 0);
+      dhoro z1: songkhya = lekho64(buf, i + 1, 0);
+      dhoro z2: songkhya = lekho64(buf, i + 2, 0);
+      dhoro z3: songkhya = lekho64(buf, i + 3, 0);
+    }
+    i = i + 4;
+  }
   jotokkhon i < words {
     dhoro z: songkhya = hb_wset(buf, i, 0);
     i = i + 1;
@@ -189,6 +225,12 @@ kaj hb_lekha_ptr(s: &lekha) -> songkhya {
 kaj hb_ptr_eq(p: songkhya, len: songkhya, q: songkhya, qlen: songkhya) -> bul {
   jodi len != qlen { ferot mittha; }
   dhoro bodlano i: songkhya = 0;
+  jotokkhon i + 8 <= len {
+    onirapod {
+      jodi poro64_byte(p, i) != poro64_byte(q, i) { ferot mittha; }
+    }
+    i = i + 8;
+  }
   jotokkhon i < len {
     jodi hb_b(p, i) != hb_b(q, i) { ferot mittha; }
     i = i + 1;
@@ -241,12 +283,10 @@ kaj hb_hash_bytes(kind: songkhya, seed: songkhya, p: songkhya, len: songkhya) ->
   dhoro bodlano h: osongkhya64 = us;
   dhoro bodlano i: songkhya = 0;
   jotokkhon i + 8 <= len {
+    // One unaligned load per chunk (little-endian target;
+    // identical chunk values to the byte assembly).
     dhoro bodlano chunk: osongkhya64 = 0;
-    dhoro bodlano j: songkhya = 7;
-    jotokkhon j >= 0 {
-      chunk = (chunk << 8) | rupantor::<osongkhya64>(hb_b(p, i + j));
-      j = j - 1;
-    }
+    onirapod { chunk = rupantor::<osongkhya64>(poro64_byte(p, i)); }
     jodi kind == HASHER_SPLITMIX { h = hb_splitmix(h ^ chunk); }
     nahole { h = hb_fx_step(h, chunk); }
     i = i + 8;
@@ -388,11 +428,7 @@ kaj hb_is_table_kind(kind: songkhya) -> bul {
 kaj hb_alloc_arrays(st: songkhya, buckets: songkhya) -> bul {
   dhoro ctrl: songkhya = boraddo(buckets);
   jodi ctrl == 0 { ferot mittha; }
-  dhoro bodlano i: songkhya = 0;
-  jotokkhon i < buckets {
-    dhoro z: songkhya = hb_bset(ctrl, i, HB_EMPTY);
-    i = i + 1;
-  }
+  dhoro zf: songkhya = hb_ctrl_fill_empty(ctrl, buckets);
   dhoro bodlano key_words: songkhya = buckets;
   jodi hb_is_str_kind(hb_w(st, 8)) { key_words = buckets * 2; }
   dhoro keys: songkhya = hb_buf(key_words);
@@ -471,34 +507,35 @@ kaj hb_probe_mode(st: songkhya, hash: osongkhya64, key_word: songkhya, key_p: so
   dhoro bodlano offset: songkhya = 0;
   jotokkhon probe < groups {
     dhoro g: songkhya = (home + offset) & (groups - 1);
+    dhoro base: songkhya = g * HB_GROUP;
+    dhoro bodlano half: songkhya = 0;
     dhoro bodlano group_has_empty: songkhya = 0;
-    dhoro bodlano i: songkhya = 0;
-    jotokkhon i < HB_GROUP {
-      dhoro idx: songkhya = g * HB_GROUP + i;
-      dhoro c: songkhya = hb_b(ctrl, idx);
-      jodi c == h2 {
+    jotokkhon half < 2 {
+      dhoro word: osongkhya64 = hb_ctrl_word(ctrl, base + half * 8);
+      // h2 candidates in index order.
+      dhoro bodlano m: osongkhya64 = hb_swar_match(word, h2);
+      jotokkhon m != 0 {
+        dhoro idx: songkhya = base + half * 8 + tzcnt(m) / 8;
         jodi eq_mode == 1 {
           jodi hb_caller_eq(st, idx, eq_code, eq_env) { ferot idx; }
         } nahole jodi eq_mode == 3 {
-          // Indexed eq (get_disjoint_mut shape): closure
-          // kaj(which, element) -> bul; `which` rides the
-          // table scratch cell (word 9 pointer), set by
-          // the caller.
           dhoro bodlano r: songkhya = 0;
           onirapod { r = thikana_dako3(eq_code, eq_env, hb_w(hb_w(st, 9), 0), hb_w(hb_w(st, 1), idx)); }
           jodi r != 0 { ferot idx; }
         } nahole jodi eq_mode == 0 {
           jodi hb_key_eq(st, idx, key_word, key_p, key_len) { ferot idx; }
         }
+        m = m & (m - 1);
       }
-      jodi c == HB_EMPTY {
-        group_has_empty = 1;
-        jodi first_reusable < 0 { first_reusable = idx; }
+      dhoro empty_m: osongkhya64 = hb_swar_match(word, HB_EMPTY);
+      jodi empty_m != 0 { group_has_empty = 1; }
+      jodi first_reusable < 0 {
+        dhoro reuse_m: osongkhya64 = empty_m | hb_swar_match(word, HB_DELETED);
+        jodi reuse_m != 0 {
+          first_reusable = base + half * 8 + tzcnt(reuse_m) / 8;
+        }
       }
-      jodi c == HB_DELETED {
-        jodi first_reusable < 0 { first_reusable = idx; }
-      }
-      i = i + 1;
+      half = half + 1;
     }
     jodi group_has_empty == 1 {
       ferot 0 - (first_reusable + 2);
@@ -522,11 +559,12 @@ kaj hb_place_fresh(ctrl: songkhya, buckets: songkhya, hash: osongkhya64) -> song
   dhoro bodlano offset: songkhya = 0;
   jotokkhon probe < groups {
     dhoro g: songkhya = (home + offset) & (groups - 1);
-    dhoro bodlano i: songkhya = 0;
-    jotokkhon i < HB_GROUP {
-      dhoro idx: songkhya = g * HB_GROUP + i;
-      jodi hb_b(ctrl, idx) == HB_EMPTY { ferot idx; }
-      i = i + 1;
+    dhoro base: songkhya = g * HB_GROUP;
+    dhoro bodlano half: songkhya = 0;
+    jotokkhon half < 2 {
+      dhoro m: osongkhya64 = hb_swar_match(hb_ctrl_word(ctrl, base + half * 8), HB_EMPTY);
+      jodi m != 0 { ferot base + half * 8 + tzcnt(m) / 8; }
+      half = half + 1;
     }
     probe = probe + 1;
     offset = offset + probe;
@@ -573,11 +611,7 @@ kaj hb_rehash_mode(st: songkhya, new_buckets: songkhya, hash_code: songkhya, has
   }
   dhoro ctrl: songkhya = boraddo(new_buckets);
   jodi ctrl == 0 { ferot mittha; }
-  dhoro bodlano i: songkhya = 0;
-  jotokkhon i < new_buckets {
-    dhoro z: songkhya = hb_bset(ctrl, i, HB_EMPTY);
-    i = i + 1;
-  }
+  dhoro zf: songkhya = hb_ctrl_fill_empty(ctrl, new_buckets);
   dhoro bodlano key_words: songkhya = new_buckets;
   jodi hb_is_str_kind(hb_w(st, 8)) { key_words = new_buckets * 2; }
   dhoro keys: songkhya = hb_buf(key_words);
@@ -680,8 +714,10 @@ kaj hb_clear(st: songkhya) -> songkhya {
         dhoro zk1: songkhya = hb_wset(keys, i * 2 + 1, 0);
       }
     }
-    dhoro z: songkhya = hb_bset(ctrl, i, HB_EMPTY);
     i = i + 1;
+  }
+  jodi buckets > 0 {
+    dhoro zf: songkhya = hb_ctrl_fill_empty(ctrl, buckets);
   }
   dhoro z4: songkhya = hb_wset(st, 4, 0);
   dhoro z5: songkhya = hb_wset(st, 5, 0);
@@ -708,8 +744,13 @@ kaj hb_insert_word(st: songkhya, key: songkhya, val: songkhya, old_cell: songkhy
     dhoro zv: songkhya = hb_wset(hb_w(st, 2), r, val);
     ferot 1;
   }
+  dhoro ctrl_before: songkhya = hb_w(st, 0);
   jodi hb_ensure_room(st) == mittha { ferot 0 - 1; }
-  r = hb_probe(st, hash, key, 0, 0);
+  // Re-probe only when ensure_room actually rehashed;
+  // otherwise the first probe result is still exact.
+  jodi hb_w(st, 0) != ctrl_before {
+    r = hb_probe(st, hash, key, 0, 0);
+  }
   jodi r >= 0 {
     dhoro z: songkhya = hb_wset(old_cell, 0, hb_w(hb_w(st, 2), r));
     dhoro zv: songkhya = hb_wset(hb_w(st, 2), r, val);
@@ -755,8 +796,11 @@ kaj hb_insert_str(st: songkhya, key_p: songkhya, key_len: songkhya, val: songkhy
     dhoro zv: songkhya = hb_wset(hb_w(st, 2), r, val);
     ferot 1;
   }
+  dhoro ctrl_before: songkhya = hb_w(st, 0);
   jodi hb_ensure_room(st) == mittha { ferot 0 - 1; }
-  r = hb_probe(st, hash, 0, key_p, key_len);
+  jodi hb_w(st, 0) != ctrl_before {
+    r = hb_probe(st, hash, 0, key_p, key_len);
+  }
   jodi r >= 0 {
     dhoro z: songkhya = hb_wset(old_cell, 0, hb_w(hb_w(st, 2), r));
     dhoro zv: songkhya = hb_wset(hb_w(st, 2), r, val);
@@ -818,14 +862,24 @@ kaj hb_iter_next(it: songkhya) -> songkhya {
   jodi st == 0 { ferot 0 - 1; }
   dhoro buckets: songkhya = hb_w(st, 3);
   dhoro ctrl: songkhya = hb_w(st, 0);
+  dhoro highs: osongkhya64 = 9259542123273814144;
+  dhoro umax: osongkhya64 = 18446744073709551615;
   dhoro bodlano i: songkhya = hb_w(it, 1);
   jotokkhon i < buckets {
-    jodi hb_b(ctrl, i) < HB_DELETED {
-      dhoro z: songkhya = hb_wset(it, 1, i + 1);
-      dhoro zl: songkhya = hb_wset(it, 4, i);
-      ferot i;
+    dhoro word: osongkhya64 = hb_ctrl_word(ctrl, i - (i % 8));
+    dhoro bodlano occ: osongkhya64 = (word ^ umax) & highs;
+    // Mask off occupied bits before i within this word.
+    dhoro shift: songkhya = (i % 8) * 8;
+    occ = (occ >> rupantor::<osongkhya64>(shift)) << rupantor::<osongkhya64>(shift);
+    jodi occ != 0 {
+      dhoro idx: songkhya = i - (i % 8) + tzcnt(occ) / 8;
+      jodi idx < buckets {
+        dhoro z: songkhya = hb_wset(it, 1, idx + 1);
+        dhoro zl: songkhya = hb_wset(it, 4, idx);
+        ferot idx;
+      }
     }
-    i = i + 1;
+    i = i - (i % 8) + 8;
   }
   dhoro z: songkhya = hb_wset(it, 1, i);
   ferot 0 - 1;
@@ -843,11 +897,17 @@ kaj hb_iter_remaining(it: songkhya) -> songkhya {
   jodi st == 0 { ferot 0; }
   dhoro buckets: songkhya = hb_w(st, 3);
   dhoro ctrl: songkhya = hb_w(st, 0);
+  dhoro highs: osongkhya64 = 9259542123273814144;
+  dhoro umax: osongkhya64 = 18446744073709551615;
   dhoro bodlano n: songkhya = 0;
   dhoro bodlano i: songkhya = hb_w(it, 1);
   jotokkhon i < buckets {
-    jodi hb_b(ctrl, i) < HB_DELETED { n = n + 1; }
-    i = i + 1;
+    dhoro word: osongkhya64 = hb_ctrl_word(ctrl, i - (i % 8));
+    dhoro bodlano occ: osongkhya64 = (word ^ umax) & highs;
+    dhoro shift: songkhya = (i % 8) * 8;
+    occ = (occ >> rupantor::<osongkhya64>(shift)) << rupantor::<osongkhya64>(shift);
+    n = n + popcnt(occ);
+    i = i - (i % 8) + 8;
   }
   ferot n;
 }

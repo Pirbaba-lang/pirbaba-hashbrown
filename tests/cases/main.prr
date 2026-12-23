@@ -695,8 +695,8 @@ kaj step5_cases(pass_out: &bodlano songkhya, total_out: &bodlano songkhya) -> so
   dhoro bodlano ht: HashTable = hashtable_new();
   dhoro bodlano hi: songkhya = 0;
   jotokkhon hi < 20 {
-    dhoro occ: TableOccupiedEntry = hashtable_insert_unique(&bodlano ht, table_key_hash(hi), hi * 10000 + hi, table_word_hasher);
-    dhoro of: songkhya = occ.free();
+    dhoro bodlano occ: TableOccupiedEntry = hashtable_insert_unique(&bodlano ht, table_key_hash(hi), hi * 10000 + hi, table_word_hasher);
+    dhoro of: songkhya = table_occupied_free(&bodlano occ);
     hi = hi + 1;
   }
   dhoro bodlano ht_dst: HashTable = hashtable_new();
