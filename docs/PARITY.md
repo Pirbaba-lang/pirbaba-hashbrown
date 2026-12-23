@@ -77,7 +77,7 @@ surface on all four types where it applies:
   `get_key_value` / `remove_entry` (out-params), `try_insert`
   (`folafol<V, V>`), `insert_entry`.
 - Entry completion: `or_insert_with`, `or_insert_with_key`,
-  `or_default`, `and_modify` (chainable), entry `get_mut`,
+  `or_insert_default`, `and_modify` (chainable), entry `get_mut`,
   `insert_entry`, `remove_entry`, `replace_key`.
 - `drain` / `retain` / `extract_if` (lazy iterators; drain `free()`
   removes the rest, extract_if `free()` keeps unvisited entries).
@@ -221,7 +221,7 @@ partial 1:1:1, not complete.
 | HashMap | `get_mut` | PARTIAL | Step 2: get_mut(key, &bodlano V) copy-out + update(key, kaj(V) -> V) in place; no &mut V return (HB5). |
  || HashMap | `entry` → `Entry` (occupied/vacant) | PARTIAL | Step 2: full everyday entry completion on one unified Entry type; no Occupied/Vacant enum split. 
  || HashMap | `Entry::or_insert` | DONE | |
-| HashMap | `Entry::or_insert_with` / `or_insert_with_key` / `or_default` / `or_insert_entry` | PARTIAL | Step 2: first three done; `or_insert_entry` is `Entry::insert_entry` returning the old value, not an occupied entry. |
+| HashMap | `Entry::or_insert_with` / `or_insert_with_key` / `or_insert_default` / `or_insert_entry` | PARTIAL | Step 2: first three done; `or_insert_entry` is `Entry::insert_entry` returning the old value, not an occupied entry. |
  || HashMap | `Entry::and_modify` / `and_replace_entry_with` | PARTIAL | Step 2: `and_modify(kaj(V) -> V)` done, chainable; `and_replace_entry_with` missing. 
  || HashMap | `Entry::key` / `into_map`; `OccupiedEntry` full set (`get`, `get_mut`, `into_mut`, `into_entry`, `insert`, `remove`, `remove_entry`, `replace_key`, `replace_key_unchecked`, `replace_entry_with`, `into_map`, `key`) | PARTIAL | Step 2: key/get/get_mut/insert/remove/remove_entry/replace_key on the unified Entry; no separate OccupiedEntry type, no into_mut/into_entry/into_map/replace_entry_with. 
  || HashMap | `VacantEntry::insert` / `insert_entry` / `into_key` / `key` / `into_map` | PARTIAL | Step 2: insert/insert_entry/key on the unified Entry; no into_key/into_map. 
@@ -249,7 +249,7 @@ partial 1:1:1, not complete.
  || HashMap | `Clone` | DONE | Step 2: deep copy, independent table. 
  || HashMap | `PartialEq` / `Eq` | DONE | Step 2: content eq(), hasher/buckets may differ. 
  || HashMap | `Debug` | PARTIAL | Step 2: debug_format into nijlekha, bucket order; bool prints as word, string keys quoted raw. 
- || HashMap | `Default` | DONE | Step 2: assoc default() + free hashmap_default forms; no Default trait in Pirbaba std. 
+ || HashMap | `Default` | DONE | Step 2: assoc default_empty() + free hashmap_default forms; no Default trait in Pirbaba std. 
  || HashMap | `Index<&Q>` (`map[&key]`, panicking) | PARTIAL | Step 2: at(key) -> bikolpo<V>; no Index trait/operator overloading in Pirbaba, no panic form. 
  || HashMap | `From<[(K, V); N]>` | MISSING | Step 2/3. |
 | HashMap | `FromIterator<(K, V)>` | PARTIAL | Step 2: hashmap_from_iter over HashMapIter; no FromIterator trait. |
@@ -299,7 +299,7 @@ partial 1:1:1, not complete.
  || HashSet | `Clone` | DONE | Step 2: deep copy. 
  || HashSet | `PartialEq` / `Eq` | DONE | Step 2: content eq(). 
  || HashSet | `Debug` | PARTIAL | Step 2: debug_format into nijlekha, bucket order. 
- || HashSet | `Default` | DONE | Step 2: assoc default() + free hashset_default forms. 
+ || HashSet | `Default` | DONE | Step 2: assoc default_empty() + free hashset_default forms. 
  || HashSet | `From<HashMap<T, (), S, A>>` | MISSING | Step 3+. |
 | HashSet | `From<[T; N]>` / `FromIterator<T>` | PARTIAL | Step 2: hashset_from_iter over HashSetIter; array form missing. |
  || HashSet | `Extend<T>` / `Extend<&T>` | PARTIAL | Step 2: extend(other set) + extend_iter(iterator). 
@@ -347,7 +347,7 @@ is out of Step 1. Every row is missing; grouping is by function family.
 | Area | Upstream item | Status | Notes / step |
 | --- | --- | --- | --- |
 | RustcEntry | `HashMap::rustc_entry` → `RustcEntry`; `rustc_try_insert` | MISSING | Exists to back `std`'s entry API; no Pirbaba consumer yet. Later step, if ever. |
-| RustcEntry | `RustcOccupiedEntry` / `RustcVacantEntry` (+ methods: `or_insert`, `or_insert_with`, `and_modify`, `or_default`, `key`, `get`, `get_mut`, `into_mut`, `insert`, `insert_entry`, `remove`, `remove_entry`, `into_key`) | MISSING | Later step, if ever. |
+| RustcEntry | `RustcOccupiedEntry` / `RustcVacantEntry` (+ methods: `or_insert`, `or_insert_with`, `and_modify`, `or_insert_default`, `key`, `get`, `get_mut`, `into_mut`, `insert`, `insert_entry`, `remove`, `remove_entry`, `into_key`) | MISSING | Later step, if ever. |
 | RustcEntry | `RustcOccupiedError` type | MISSING | Later step, if ever. |
 | RustcEntry | `rustc_iter` on entry types | MISSING | Later step, if ever. |
 

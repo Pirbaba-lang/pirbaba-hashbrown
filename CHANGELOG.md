@@ -6,7 +6,7 @@
   at, get_key_value / remove_entry (out-params, HB4),
   try_insert (folafol<V, V>), insert_entry, entry
   completion (or_insert_with, or_insert_with_key,
-  or_default, and_modify chainable, entry get_mut /
+  or_insert_default, and_modify chainable, entry get_mut /
   insert_entry / remove_entry / replace_key), drain /
   retain / extract_if, values_mut / iter_mut (copy-out +
   set_value, HB5), into_iter / into_keys / into_values

@@ -19,7 +19,7 @@ rehash, 7/8 load factor, `reserve`/`with_capacity`.
 `HashMap<K, V>` / `HashSet<K>` generic over scalar
 (word-sized) K/V, `StrHashMap` / `StrHashSet` for string
 keys, entry API with completion (or_insert_with/and_modify/
-or_default), drain/retain/extract_if, clone/eq/debug_format,
+or_insert_default), drain/retain/extract_if, clone/eq/debug_format,
 try_reserve with TryReserveError, iteration (order
 unspecified), FxHash-style default hasher with kind+seed
 selection. This is not full hashbrown parity: no `HashTable`,

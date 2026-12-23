@@ -19,7 +19,7 @@
 // selection (kind + seed) is the custom-hasher hook; a
 // BuildHasher-trait equivalent is a later step. Step 2 adds
 // get_mut/update, get_key_value, remove_entry, try_insert,
-// entry completion (or_insert_with(_key), or_default,
+// entry completion (or_insert_with(_key), or_insert_default,
 // and_modify), drain/retain/extract_if, values_mut/iter_mut,
 // into_keys/into_values/into_iter, shrink_to, try_reserve
 // with TryReserveError, allocation_size, clone/eq/
@@ -1074,7 +1074,7 @@ bastobayon<K, V> HashMap<K, V> {
     ferot r;
   }
   // ---- Step 2 everyday surface ----
-  kaj default() -> HashMap<K, V> {
+  kaj default_empty() -> HashMap<K, V> {
     ferot HashMap { st: hb_table_new(0, HASHER_FX, 0, 0) };
   }
   // Upstream get_mut returns &mut V; no reference into the
@@ -1382,7 +1382,7 @@ bastobayon<K, V> Entry<K, V> {
     }
     ferot ami.or_insert(f(ami.key()));
   }
-  kaj or_default(&bodlano ami) -> V {
+  kaj or_insert_default(&bodlano ami) -> V {
     ferot ami.or_insert(rupantor::<V>(0));
   }
   // Returns a handle to the same entry buffer for chaining
@@ -1446,7 +1446,7 @@ bastobayon<K, V> Entry<K, V> {
   kaj nahole_dhokao(&bodlano ami, default_val: V) -> V { ferot ami.or_insert(default_val); }
   kaj nahole_baniye_dhokao(&bodlano ami, f: kaj() -> V) -> V { ferot ami.or_insert_with(f); }
   kaj nahole_chabi_baniye(&bodlano ami, f: kaj(K) -> V) -> V { ferot ami.or_insert_with_key(f); }
-  kaj nahole_sadharon(&bodlano ami) -> V { ferot ami.or_default(); }
+  kaj nahole_sadharon(&bodlano ami) -> V { ferot ami.or_insert_default(); }
   kaj ar_bodlao(&bodlano ami, f: kaj(V) -> V) -> Entry<K, V> { ferot ami.and_modify(f); }
   kaj bodlano_pao(&bodlano ami, man_out: &bodlano V) -> bul { ferot ami.get_mut(man_out); }
   kaj jora_dhokao(&bodlano ami, man: V) -> bikolpo<V> { ferot ami.insert_entry(man); }
@@ -1456,7 +1456,7 @@ bastobayon<K, V> Entry<K, V> {
   কাজ নাহলে_ঢোকাও(&বদলানো আমি, default_val: V) -> V { ফেরত আমি.or_insert(default_val); }
   কাজ নাহলে_বানিয়ে_ঢোকাও(&বদলানো আমি, f: kaj() -> V) -> V { ফেরত আমি.or_insert_with(f); }
   কাজ নাহলে_চাবি_বানিয়ে(&বদলানো আমি, f: kaj(K) -> V) -> V { ফেরত আমি.or_insert_with_key(f); }
-  কাজ নাহলে_সাধারণ(&বদলানো আমি) -> V { ফেরত আমি.or_default(); }
+  কাজ নাহলে_সাধারণ(&বদলানো আমি) -> V { ফেরত আমি.or_insert_default(); }
   কাজ আর_বদলাও(&বদলানো আমি, f: kaj(V) -> V) -> Entry<K, V> { ফেরত আমি.and_modify(f); }
   কাজ বদলানো_পাও(&বদলানো আমি, man_out: &bodlano V) -> bul { ফেরত আমি.get_mut(man_out); }
   কাজ জোড়া_ঢোকাও(&বদলানো আমি, man: V) -> bikolpo<V> { ফেরত আমি.insert_entry(man); }
@@ -1666,7 +1666,7 @@ bastobayon<K> HashSet<K> {
     ferot r;
   }
   // ---- Step 2 everyday surface ----
-  kaj default() -> HashSet<K> {
+  kaj default_empty() -> HashSet<K> {
     ferot HashSet { st: hb_table_new(1, HASHER_FX, 0, 0) };
   }
   kaj get(&ami, val: K) -> bikolpo<K> {
@@ -2010,7 +2010,7 @@ bastobayon StrHashMap {
     ferot r;
   }
   // ---- Step 2 everyday surface ----
-  kaj default() -> StrHashMap {
+  kaj default_empty() -> StrHashMap {
     ferot StrHashMap { st: hb_table_new(2, HASHER_FX, 0, 0) };
   }
   kaj get_mut(&bodlano ami, key: &lekha, val_out: &bodlano songkhya) -> bul {
@@ -2346,7 +2346,7 @@ bastobayon StrEntry {
     dhoro key: &lekha = nijlekha_lekha(&kbuf);
     ferot ami.or_insert(f(key));
   }
-  kaj or_default(&bodlano ami) -> songkhya {
+  kaj or_insert_default(&bodlano ami) -> songkhya {
     ferot ami.or_insert(0);
   }
   kaj and_modify(&bodlano ami, f: kaj(songkhya) -> songkhya) -> StrEntry {
@@ -2399,7 +2399,7 @@ bastobayon StrEntry {
   kaj nahole_dhokao(&bodlano ami, default_val: songkhya) -> songkhya { ferot ami.or_insert(default_val); }
   kaj nahole_baniye_dhokao(&bodlano ami, f: kaj() -> songkhya) -> songkhya { ferot ami.or_insert_with(f); }
   kaj nahole_chabi_baniye(&bodlano ami, f: kaj(&lekha) -> songkhya) -> songkhya { ferot ami.or_insert_with_key(f); }
-  kaj nahole_sadharon(&bodlano ami) -> songkhya { ferot ami.or_default(); }
+  kaj nahole_sadharon(&bodlano ami) -> songkhya { ferot ami.or_insert_default(); }
   kaj ar_bodlao(&bodlano ami, f: kaj(songkhya) -> songkhya) -> StrEntry { ferot ami.and_modify(f); }
   kaj bodlano_pao(&bodlano ami, man_out: &bodlano songkhya) -> bul { ferot ami.get_mut(man_out); }
   kaj jora_dhokao(&bodlano ami, man: songkhya) -> bikolpo<songkhya> { ferot ami.insert_entry(man); }
@@ -2408,7 +2408,7 @@ bastobayon StrEntry {
   কাজ নাহলে_ঢোকাও(&বদলানো আমি, default_val: songkhya) -> songkhya { ফেরত আমি.or_insert(default_val); }
   কাজ নাহলে_বানিয়ে_ঢোকাও(&বদলানো আমি, f: kaj() -> songkhya) -> songkhya { ফেরত আমি.or_insert_with(f); }
   কাজ নাহলে_চাবি_বানিয়ে(&বদলানো আমি, f: kaj(&lekha) -> songkhya) -> songkhya { ফেরত আমি.or_insert_with_key(f); }
-  কাজ নাহলে_সাধারণ(&বদলানো আমি) -> songkhya { ফেরত আমি.or_default(); }
+  কাজ নাহলে_সাধারণ(&বদলানো আমি) -> songkhya { ফেরত আমি.or_insert_default(); }
   কাজ আর_বদলাও(&বদলানো আমি, f: kaj(songkhya) -> songkhya) -> StrEntry { ফেরত আমি.and_modify(f); }
   কাজ বদলানো_পাও(&বদলানো আমি, man_out: &bodlano songkhya) -> bul { ফেরত আমি.get_mut(man_out); }
   কাজ জোড়া_ঢোকাও(&বদলানো আমি, man: songkhya) -> bikolpo<songkhya> { ফেরত আমি.insert_entry(man); }
@@ -2627,7 +2627,7 @@ bastobayon StrHashSet {
     ferot r;
   }
   // ---- Step 2 everyday surface ----
-  kaj default() -> StrHashSet {
+  kaj default_empty() -> StrHashSet {
     ferot StrHashSet { st: hb_table_new(3, HASHER_FX, 0, 0) };
   }
   kaj get(&ami, val: &lekha, out: &bodlano nijlekha) -> bul {

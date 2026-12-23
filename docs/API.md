@@ -135,7 +135,7 @@ Shapes forced by HB4 (no generic `(K, V)` tuple) and HB5
   or `bhul(existing)`; no OccupiedError type.
 - `insert_entry(key, val) -> Entry` (after insert/replace).
 - Entry completion: `or_insert_with(kaj() -> V)`,
-  `or_insert_with_key(kaj(K) -> V)`, `or_default()` (word
+  `or_insert_with_key(kaj(K) -> V)`, `or_insert_default()` (word
   0), `and_modify(kaj(V) -> V) -> Entry` (chainable; the
   returned handle aliases the same entry — free one),
   entry `get_mut(&bodlano V)`, `insert_entry(val) ->
@@ -174,7 +174,7 @@ Shapes forced by HB4 (no generic `(K, V)` tuple) and HB5
   bul` content equality; `debug_format(&bodlano nijlekha)`
   appends `{k: v, ...}` / `{k, ...}` in bucket order
   (bool prints as word, string keys quoted raw).
-- `default()` associated + `hashmap_default()`-style free
+- `default_empty()` associated + `hashmap_default()`-style free
   forms; `extend(other) -> songkhya` and
   `extend_iter(&bodlano Iter) -> songkhya` (count
   inserted/processed); `hashmap_from_iter(&bodlano Iter)`
