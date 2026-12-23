@@ -1808,6 +1808,7 @@ bastobayon StrHashMap {
     ferot r;
   }
   // ---- Step 2 everyday surface ----
+}
 bastobayon StrEntry {
   kaj is_occupied(&ami) -> bul {
     jodi hb_w(ami.st, 3) == 1 { ferot sotto; }
