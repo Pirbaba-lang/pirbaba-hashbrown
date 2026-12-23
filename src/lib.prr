@@ -1380,11 +1380,13 @@ bastobayon<K, V> Entry<K, V> {
   }
   kaj or_insert_key_with(&bodlano ami, f: kaj(K) -> V) -> V {
     dhoro st: songkhya = hb_w(ami.st, 0);
-    jodi st == 0 { ferot f(ami.key()); }
+    dhoro k: K = ami.key();
+    jodi st == 0 { ferot f(k); }
     jodi hb_get_word(st, hb_w(ami.st, 1), hb_w(st, 9)) {
       ferot rupantor::<V>(hb_w(hb_w(st, 9), 0));
     }
-    ferot ami.or_insert(f(ami.key()));
+    dhoro made: V = f(k);
+    ferot ami.or_insert(made);
   }
   // Returns a handle to the same entry buffer for chaining
   // (upstream returns Self); free only one of the handles.
