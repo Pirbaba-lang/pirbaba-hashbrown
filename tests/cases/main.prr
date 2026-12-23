@@ -1666,6 +1666,9 @@ kaj mul() -> songkhya {
   i = 1;
   jotokkhon i <= 5 {
     dhoro mark_loop_i: songkhya = chhapao_line("MARK loop iter");
+    total = total + 1; pass = pass + eq_num("loop i probe", i, 1);
+    total = total + 1; pass = pass + eq_num("loop len probe", hashtable_len(&ht), 1);
+    total = total + 1; pass = pass + eq_num("loop buckets probe", hashtable_num_buckets(&ht), 16);
     dhoro ht_h: songkhya = table_key_hash(i);
     dhoro mark_loop_h: songkhya = chhapao_line("MARK loop hash ok");
     dhoro bodlano ht_occ_i: TableOccupiedEntry = hashtable_insert_unique(&bodlano ht, ht_h, i * 10000 + i, table_word_hasher);
