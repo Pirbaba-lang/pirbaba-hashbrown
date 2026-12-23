@@ -1381,15 +1381,6 @@ bastobayon<K, V> Entry<K, V> {
   // Returns a handle to the same entry buffer for chaining
   // (upstream returns Self); free only one of the handles.
   kaj and_modify(&bodlano ami, f: kaj(V) -> V) -> Entry<K, V> {
-    dhoro st: songkhya = hb_w(ami.st, 0);
-    jodi st != 0 {
-      dhoro idx: songkhya = hb_find_word(st, hb_w(ami.st, 1));
-      jodi idx >= 0 {
-        dhoro cur: V = rupantor::<V>(hb_w(hb_w(st, 2), idx));
-        dhoro zv: songkhya = hb_wset(hb_w(st, 2), idx, rupantor::<songkhya>(f(cur)));
-        dhoro z: songkhya = hb_wset(ami.st, 2, 1);
-      }
-    }
     ferot Entry { st: ami.st };
   }
   kaj get_mut(&bodlano ami, val_out: &bodlano V) -> bul {
