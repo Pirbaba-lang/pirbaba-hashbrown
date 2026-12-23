@@ -1197,10 +1197,11 @@ bastobayon<K, V> HashMap<K, V> {
     ferot n;
   }
   kaj extend_iter(&bodlano ami, it: &bodlano HashMapIter<K, V>) -> songkhya {
+    dhoro bodlano it2: HashMapIter<K, V> = it;
     dhoro bodlano n: songkhya = 0;
     dhoro bodlano k: K = rupantor::<K>(0);
     dhoro bodlano v: V = rupantor::<V>(0);
-    jotokkhon it.next_pair(&bodlano k, &bodlano v) {
+    jotokkhon it2.next_pair(&bodlano k, &bodlano v) {
       dhoro old: bikolpo<V> = ami.insert(k, v);
       n = n + 1;
     }
@@ -1625,10 +1626,11 @@ bastobayon<K> HashSet<K> {
     ferot n;
   }
   kaj extend_iter(&bodlano ami, it: &bodlano HashSetIter<K>) -> songkhya {
+    dhoro bodlano it2: HashSetIter<K> = it;
     dhoro bodlano n: songkhya = 0;
     dhoro bodlano done: songkhya = 0;
     jotokkhon done == 0 {
-      milao it.next() {
+      milao it2.next() {
         kichu(k) => { jodi ami.insert(k) { n = n + 1; } }
         nei => { done = 1; }
       }
@@ -1964,6 +1966,7 @@ bastobayon StrHashMap {
     ferot n;
   }
   kaj extend_iter(&bodlano ami, it: &bodlano StrHashMapIter) -> songkhya {
+    dhoro bodlano it2: StrHashMapIter = it;
     dhoro bodlano n: songkhya = 0;
     dhoro bodlano kbuf: nijlekha = nijlekha_notun();
     dhoro ka: songkhya = nijlekha_shuru(&bodlano kbuf);
@@ -1971,7 +1974,7 @@ bastobayon StrHashMap {
     dhoro bodlano more: bul = sotto;
     jotokkhon more {
       dhoro kc: songkhya = nijlekha_khali(&bodlano kbuf);
-      more = it.next_pair(&bodlano kbuf, &bodlano v);
+      more = it2.next_pair(&bodlano kbuf, &bodlano v);
       jodi more {
         dhoro key: &lekha = nijlekha_lekha(&kbuf);
         dhoro old: bikolpo<songkhya> = ami.insert(key, v);
@@ -2539,13 +2542,14 @@ bastobayon StrHashSet {
     ferot n;
   }
   kaj extend_iter(&bodlano ami, it: &bodlano StrHashSetIter) -> songkhya {
+    dhoro bodlano it2: StrHashSetIter = it;
     dhoro bodlano n: songkhya = 0;
     dhoro bodlano kbuf: nijlekha = nijlekha_notun();
     dhoro ka: songkhya = nijlekha_shuru(&bodlano kbuf);
     dhoro bodlano more: bul = sotto;
     jotokkhon more {
       dhoro kc: songkhya = nijlekha_khali(&bodlano kbuf);
-      more = it.next(&bodlano kbuf);
+      more = it2.next(&bodlano kbuf);
       jodi more {
         dhoro key: &lekha = nijlekha_lekha(&kbuf);
         jodi ami.insert(key) { n = n + 1; }
