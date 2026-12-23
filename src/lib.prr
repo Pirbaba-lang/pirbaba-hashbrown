@@ -1380,13 +1380,13 @@ bastobayon<K, V> Entry<K, V> {
   }
   // Returns a handle to the same entry buffer for chaining
   // (upstream returns Self); free only one of the handles.
-  kaj and_modify(&bodlano ami, f: kaj(V) -> V) -> Entry<K, V> {
+  kaj and_modify(&bodlano ami, f: kaj(songkhya) -> songkhya) -> Entry<K, V> {
     dhoro st: songkhya = hb_w(ami.st, 0);
     jodi st != 0 {
       dhoro idx: songkhya = hb_find_word(st, hb_w(ami.st, 1));
       jodi idx >= 0 {
-        dhoro cur: V = rupantor::<V>(hb_w(hb_w(st, 2), idx));
-        dhoro zv: songkhya = hb_wset(hb_w(st, 2), idx, rupantor::<songkhya>(f(cur)));
+        dhoro cur: songkhya = hb_w(hb_w(st, 2), idx);
+        dhoro zv: songkhya = hb_wset(hb_w(st, 2), idx, f(cur));
         dhoro z: songkhya = hb_wset(ami.st, 2, 1);
       }
     }
@@ -1450,7 +1450,7 @@ bastobayon<K, V> Entry<K, V> {
   kaj nahole_baniye_dhokao(&bodlano ami, f: kaj() -> V) -> V { ferot ami.or_insert_with(f); }
   kaj nahole_chabi_baniye(&bodlano ami, f: kaj(songkhya) -> V) -> V { ferot ami.or_insert_with_key(f); }
   kaj nahole_sadharon(&bodlano ami) -> V { ferot ami.or_insert_default(); }
-  kaj ar_bodlao(&bodlano ami, f: kaj(V) -> V) -> Entry<K, V> { ferot ami.and_modify(f); }
+  kaj ar_bodlao(&bodlano ami, f: kaj(songkhya) -> songkhya) -> Entry<K, V> { ferot ami.and_modify(f); }
   kaj bodlano_pao(&bodlano ami, man_out: &bodlano V) -> bul { ferot ami.get_mut(man_out); }
   kaj jora_dhokao(&bodlano ami, man: V) -> bikolpo<V> { ferot ami.insert_entry(man); }
   kaj jora_sorao(&bodlano ami, chabi_out: &bodlano K, man_out: &bodlano V) -> bul { ferot ami.remove_entry(chabi_out, man_out); }
@@ -1460,7 +1460,7 @@ bastobayon<K, V> Entry<K, V> {
   কাজ নাহলে_বানিয়ে_ঢোকাও(&বদলানো আমি, f: kaj() -> V) -> V { ফেরত আমি.or_insert_with(f); }
   কাজ নাহলে_চাবি_বানিয়ে(&বদলানো আমি, f: kaj(songkhya) -> V) -> V { ফেরত আমি.or_insert_with_key(f); }
   কাজ নাহলে_সাধারণ(&বদলানো আমি) -> V { ফেরত আমি.or_insert_default(); }
-  কাজ আর_বদলাও(&বদলানো আমি, f: kaj(V) -> V) -> Entry { ফেরত আমি.and_modify(f); }
+  কাজ আর_বদলাও(&বদলানো আমি, f: kaj(songkhya) -> songkhya) -> Entry<K, V> { ফেরত আমি.and_modify(f); }
   কাজ বদলানো_পাও(&বদলানো আমি, man_out: &bodlano V) -> bul { ফেরত আমি.get_mut(man_out); }
   কাজ জোড়া_ঢোকাও(&বদলানো আমি, man: V) -> bikolpo<V> { ফেরত আমি.insert_entry(man); }
   কাজ জোড়া_সরাও(&বদলানো আমি, chabi_out: &bodlano K, man_out: &bodlano V) -> bul { ফেরত আমি.remove_entry(chabi_out, man_out); }
