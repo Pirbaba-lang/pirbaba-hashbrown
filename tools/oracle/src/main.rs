@@ -148,7 +148,9 @@ fn run_int_map<W: Write>(
     writeln!(out, "end {letter} len={} ksum={ksum} vsum={vsum}", map.len())
 }
 
-fn int_map_checksum<S, A>(map: &HashMap<i64, i64, S, A>) -> (usize, i64, i64) {
+fn int_map_checksum<S, A: allocator_api2::alloc::Allocator>(
+    map: &HashMap<i64, i64, S, A>,
+) -> (usize, i64, i64) {
     let mut count = 0usize;
     let mut ksum: i64 = 0;
     let mut vsum: i64 = 0;
@@ -1464,7 +1466,11 @@ fn run_raw_step6<W: Write>(
                 let mut modified = 0;
                 match map.raw_entry_mut().from_key(&key) {
                     RawEntryMut::Occupied(mut e) => {
-                        e.and_modify(|k, v| *v += *k);
+                        // RawOccupiedEntryMut has no and_modify
+                        // upstream (that is on RawEntryMut); same
+                        // observable mutation via get_mut.
+                        let k = *e.key();
+                        *e.get_mut() += k;
                         modified = 1;
                     }
                     RawEntryMut::Vacant(_) => {}
@@ -1562,7 +1568,7 @@ fn run_str_raw_step6<W: Write>(
                 let mut modified = 0;
                 match map.raw_entry_mut().from_key(key.as_str()) {
                     RawEntryMut::Occupied(mut e) => {
-                        e.and_modify(|_k, v| *v += 1);
+                        *e.get_mut() += 1;
                         modified = 1;
                     }
                     RawEntryMut::Vacant(_) => {}

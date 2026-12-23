@@ -135,7 +135,10 @@ kaj print_case_name(code: songkhya) -> songkhya {
   nahole jodi code == 14 { ferot chhapao("int_fx_insert_reserved"); }
   nahole jodi code == 15 { ferot chhapao("int_fx_lookup_hit"); }
   nahole jodi code == 16 { ferot chhapao("table_insert"); }
-  nahole { ferot chhapao("table_lookup_hit"); }
+  nahole jodi code == 17 { ferot chhapao("table_lookup_hit"); }
+  nahole jodi code == 18 { ferot chhapao("int_entry_lean"); }
+  nahole jodi code == 19 { ferot chhapao("str_entry_lean"); }
+  nahole { ferot chhapao("table_lookup_lean"); }
 }
 kaj report(code: songkhya, n: songkhya, ns_per_op: songkhya, checksum: songkhya) -> songkhya {
   dhoro a: songkhya = chhapao("BENCH case=");
