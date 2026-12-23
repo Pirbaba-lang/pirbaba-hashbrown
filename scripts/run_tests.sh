@@ -36,7 +36,7 @@ check() {
   fi
 }
 
-check "in-binary cases" 0 "PASS " - tests/cases/hashbrown-cases
+check "in-binary cases" 0 "PASS 675/675" - tests/cases/hashbrown-cases
 check "demo map"    0 "map len=3 old=20 get2=25 has9=0 rem1=10 len=2" - examples/demo/demo
 check "demo entry"  0 "entry v1=50 v2=50 occupied=1" - examples/demo/demo
 check "demo iter"   0 "iter ksum=10 vsum=105" - examples/demo/demo

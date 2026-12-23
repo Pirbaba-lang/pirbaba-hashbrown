@@ -37,6 +37,10 @@
   closure returning bikolpo unsupported, so
   and_replace_entry_with splits into f + keep closures.
 - No registry publish/signing in Step 6 (main-chat gate).
+- Verdict: CI run 51298516363 green, all 4 jobs
+  (pirbaba-hashbrown, differential 49,035/49,035 lines
+  exact, bench, consumer-proof) on Pirbaba 0.13.1.
+  Lean bench after-numbers in docs/BENCH.md.
 
 ## 0.5.0 — Step 5: performance/exactness + surface remainder (2026-12-23)
 

@@ -140,7 +140,29 @@ iterate/remaining. HB14 logged with probe evidence.
 Before = Step 5 after-run (CI 51279758015) handle-form
 rows: int_entry 135/133/286, str_entry 244/248/638,
 table_lookup_hit 606/607/862 ns/op at n=100/10k/1M.
-After = Step 6 CI bench run (numbers filled from that
-run; different runner, compare directionally, variance
-named). Lean forms allocate nothing per op: no entry
+After = Step 6 CI run 51298516363 (all 4 jobs green;
+bench job checksums exact). Different runner from the
+before run, so before->after is directional; the
+lean-vs-handle comparison inside the after run is the
+clean read. Lean forms allocate nothing per op: no entry
 handle buffer, no capturing eq closure.
+
+| case | n=100 before handle -> lean (same-run handle) | n=10k | n=1M |
+|---|---|---|---|
+| int_entry | 135 -> 37 (109) | 133 -> 35 (106) | 286 -> 114 (186) |
+| str_entry | 244 -> 70 (207) | 248 -> 74 (210) | 638 -> 353 (468) |
+| table_lookup | 606 -> 33 (317) | 607 -> 33 (317) | 862 -> 67 (429) |
+
+ns/op, median. Same-run lean is 2.9-3.0x faster than
+the handle form at n=100/10k for entry (1.3-1.6x at 1M,
+where cache misses dominate both) and 9.6x / 9.6x /
+6.4x for table lookup (capturing-closure creation was
+the table cost, as Step 5 predicted). Lean ratios vs
+upstream in the after run: int_entry_lean 37.0 / 35.0 /
+16.3, str_entry_lean 17.5 / 12.3 / 11.4,
+table_lookup_lean 16.5 / 16.5 / 9.6 — still slower than
+upstream inlined stack-value entry/find, no blanket
+claim. A second bench run the same day (51298037464)
+measured lean 39/34/94, 78/67/253, 36/30/63: same
+ordering, 1M rows move ~20% between runs (runner
+variance, named not hidden).
