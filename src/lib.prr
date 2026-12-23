@@ -1366,6 +1366,10 @@ bastobayon<K, V> Entry<K, V> {
     ferot nei;
   }
   // ---- Step 2 entry completion ----
+  kaj or_insert_default(&bodlano ami) -> V {
+    dhoro zero: V = rupantor::<V>(0);
+    ferot ami.or_insert(zero);
+  }
   kaj or_insert_with(&bodlano ami, f: kaj() -> V) -> V {
     dhoro st: songkhya = hb_w(ami.st, 0);
     jodi st == 0 { ferot f(); }
@@ -1381,10 +1385,6 @@ bastobayon<K, V> Entry<K, V> {
       ferot rupantor::<V>(hb_w(hb_w(st, 9), 0));
     }
     ferot ami.or_insert(f(ami.key()));
-  }
-  kaj or_insert_default(&bodlano ami) -> V {
-    dhoro zero: V = rupantor::<V>(0);
-    ferot ami.or_insert(zero);
   }
   // Returns a handle to the same entry buffer for chaining
   // (upstream returns Self); free only one of the handles.
