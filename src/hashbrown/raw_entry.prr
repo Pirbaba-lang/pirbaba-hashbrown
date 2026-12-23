@@ -358,7 +358,7 @@ bastobayon RawOccupiedEntryMut {
     ferot sotto;
   }
   kaj replace_entry_with(&bodlano ami, f: kaj(songkhya, songkhya) -> songkhya, keep: kaj(songkhya, songkhya) -> bul) -> RawEntryMut {
-    dhoro e: RawEntryMut = RawEntryMut { st: ami.st };
+    dhoro bodlano e: RawEntryMut = RawEntryMut { st: ami.st };
     dhoro r: bul = e.and_replace_entry_with(f, keep);
     ferot e;
   }
@@ -722,7 +722,7 @@ bastobayon StrRawOccupiedEntryMut {
     ferot sotto;
   }
   kaj replace_entry_with(&bodlano ami, f: kaj(&lekha, songkhya) -> songkhya, keep: kaj(&lekha, songkhya) -> bul) -> StrRawEntryMut {
-    dhoro e: StrRawEntryMut = StrRawEntryMut { st: ami.st };
+    dhoro bodlano e: StrRawEntryMut = StrRawEntryMut { st: ami.st };
     dhoro r: bul = e.and_replace_entry_with(f, keep);
     ferot e;
   }
