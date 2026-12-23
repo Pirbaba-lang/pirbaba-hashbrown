@@ -1636,6 +1636,7 @@ kaj mul() -> songkhya {
   total = total + 1; pass = pass + eq_num("table empty capacity", hashtable_capacity(&ht), 0);
   total = total + 1; pass = pass + eq_num("table empty buckets", hashtable_num_buckets(&ht), 0);
   total = total + 1; pass = pass + eq_bool("table empty alloc header", hashtable_allocation_size(&ht) > 0, sotto);
+  dhoro mark_a_empty: songkhya = chhapao_line("MARK a empty");
   dhoro bodlano ht_target: songkhya = 7;
   dhoro bodlano ht_found: songkhya = 0 - 1;
   milao hashtable_find(&ht, table_key_hash(7), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }) {
@@ -1653,6 +1654,7 @@ kaj mul() -> songkhya {
       dhoro f2: songkhya = table_absent_free(&bodlano abs);
     }
   }
+  dhoro mark_b_entry: songkhya = chhapao_line("MARK b entry");
   dhoro bodlano ht_e: TableEntry = hashtable_entry(&bodlano ht, table_key_hash(7), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }, table_word_hasher);
   total = total + 1; pass = pass + eq_bool("table empty entry vacant", table_entry_is_vacant(&ht_e), sotto);
   total = total + 1; pass = pass + eq_num("table entry or_insert", table_entry_or_insert(&bodlano ht_e, 70001), 70001);
@@ -1665,6 +1667,7 @@ kaj mul() -> songkhya {
     i = i + 1;
   }
   total = total + 1; pass = pass + eq_num("table len 6", hashtable_len(&ht), 6);
+  dhoro mark_c_find3: songkhya = chhapao_line("MARK c find3");
   ht_target = 3;
   milao hashtable_find(&ht, table_key_hash(3), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }) {
     kichu(v) => { ht_found = v; }
@@ -1686,6 +1689,7 @@ kaj mul() -> songkhya {
     nei => { ht_found = 0 - 2; }
   }
   total = total + 1; pass = pass + eq_num("table update value", ht_found, 30103);
+  dhoro mark_d_bucket: songkhya = chhapao_line("MARK d bucket");
   dhoro bodlano ht_idx: songkhya = 0 - 1;
   milao hashtable_find_bucket_index(&ht, table_key_hash(3), |el: songkhya| -> bul { jodi el / 10000 == ht_target { ferot sotto; } ferot mittha; }) {
     kichu(v) => { ht_idx = v; }
@@ -1714,6 +1718,7 @@ kaj mul() -> songkhya {
   dhoro bodlano ht_occ_u: TableOccupiedEntry = hashtable_get_bucket_entry_unchecked(&bodlano ht, 99999);
   total = total + 1; pass = pass + eq_bool("table unchecked entry oob safe", table_occupied_get_mut(&bodlano ht_occ_u, &bodlano ht_out), mittha);
   dhoro ht_occ_uf: songkhya = table_occupied_free(&bodlano ht_occ_u);
+  dhoro mark_e_dup: songkhya = chhapao_line("MARK e dup");
   // duplicate insert_unique: stored, both counted by iter_hash
   dhoro bodlano ht_dup: TableOccupiedEntry = hashtable_insert_unique(&bodlano ht, table_key_hash(3), 30999, table_word_hasher);
   dhoro ht_dupf: songkhya = table_occupied_free(&bodlano ht_dup);
