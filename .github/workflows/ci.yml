@@ -137,6 +137,7 @@ jobs:
           "$PIRBABA_BIN" build
           ./hashbrown-probe
       - name: Expected-fail probe (generic tuple element)
+        if: always()
         continue-on-error: true
         run: |
           PIRBABA_DEST=$(dirname "$PIRBABA_BIN")

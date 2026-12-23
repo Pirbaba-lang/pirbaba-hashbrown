@@ -202,10 +202,11 @@ kaj mul() -> songkhya {
   dhoro d1: songkhya = chhapao("p6=");
   dhoro d2: songkhya = print_bool(apply_str(str_pred));
   dhoro d3: songkhya = chhapao(" p6b=");
-  dhoro d4: songkhya = print_bool(apply_str(|k: &lekha, v: songkhya| -> bul {
+  dhoro bodlano f6: kaj(&lekha, songkhya) -> bul = |k: &lekha, v: songkhya| -> bul {
     jodi k.doirgho() == 3 { ferot sotto; }
     ferot mittha;
-  }));
+  };
+  dhoro d4: songkhya = print_bool(apply_str(f6));
   dhoro d5: songkhya = chhapao_line("");
   // P7
   dhoro bodlano ent: Ent<songkhya, songkhya> = Ent { st: 5 };
