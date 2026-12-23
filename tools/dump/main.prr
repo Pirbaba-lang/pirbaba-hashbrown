@@ -1558,8 +1558,6 @@ kaj table_seq_step4(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: 
   dhoro h: songkhya = print_header(letter, ops, keyspace);
   dhoro s: songkhya = rng_seed(seed);
   dhoro bodlano table: HashTable = hashtable_new();
-  dhoro bodlano hasher: kaj(songkhya) -> songkhya = caller_hash_word;
-  jodi collide { hasher = caller_hash_collide; }
   dhoro bodlano op: songkhya = 0;
   jotokkhon op < ops {
     dhoro r1: osongkhya64 = rng_next();
@@ -1570,15 +1568,15 @@ kaj table_seq_step4(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: 
     jodi r2 % 7 == 0 { key = 0 - key; }
     dhoro val: songkhya = rupantor::<songkhya>(r3 % 100000);
     dhoro target: songkhya = key;
-    dhoro hash: songkhya = hasher(key);
-    dhoro eqf: kaj(songkhya) -> bul = |el: songkhya| -> bul {
-      jodi el == target { ferot sotto; }
-      ferot mittha;
-    };
+    dhoro bodlano hash: songkhya = caller_hash_word(key);
+    jodi collide { hash = caller_hash_collide(key); }
     jodi kind < 30 {
-      hasher = caller_hash_word;
-      jodi collide { hasher = caller_hash_collide; }
-      dhoro bodlano e: TableEntry = hashtable_entry(&bodlano table, hash, eqf, hasher);
+      dhoro bodlano e: TableEntry = TableEntry { st: 0 };
+      jodi collide {
+        e = hashtable_entry(&bodlano table, hash, |el: songkhya| -> bul { jodi el == target { ferot sotto; } ferot mittha; }, caller_hash_collide);
+      } nahole {
+        e = hashtable_entry(&bodlano table, hash, |el: songkhya| -> bul { jodi el == target { ferot sotto; } ferot mittha; }, caller_hash_word);
+      }
       dhoro occ: bul = table_entry_is_occupied(&e);
       dhoro inserted: songkhya = table_entry_or_insert(&bodlano e, key);
       dhoro ef: songkhya = table_entry_free(&bodlano e);
@@ -1591,13 +1589,16 @@ kaj table_seq_step4(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: 
       dhoro j: songkhya = chhapao_line("");
     } nahole jodi kind < 45 {
       dhoro bodlano dup: bul = mittha;
-      milao hashtable_find(&table, hash, eqf) {
+      milao hashtable_find(&table, hash, |el: songkhya| -> bul { jodi el == target { ferot sotto; } ferot mittha; }) {
         kichu(v) => { dup = sotto; }
         nei => { dup = mittha; }
       }
-      hasher = caller_hash_word;
-      jodi collide { hasher = caller_hash_collide; }
-      dhoro bodlano occ: TableOccupiedEntry = hashtable_insert_unique(&bodlano table, hash, key, hasher);
+      dhoro bodlano occ: TableOccupiedEntry = TableOccupiedEntry { st: 0 };
+      jodi collide {
+        occ = hashtable_insert_unique(&bodlano table, hash, key, caller_hash_collide);
+      } nahole {
+        occ = hashtable_insert_unique(&bodlano table, hash, key, caller_hash_word);
+      }
       dhoro occf: songkhya = table_occupied_free(&bodlano occ);
       dhoro a: songkhya = chhapao("insu ");
       dhoro b: songkhya = print_num(key);
@@ -1609,7 +1610,7 @@ kaj table_seq_step4(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: 
     } nahole jodi kind < 60 {
       dhoro bodlano has: bul = mittha;
       dhoro bodlano gv: songkhya = 0;
-      milao hashtable_find(&table, hash, eqf) {
+      milao hashtable_find(&table, hash, |el: songkhya| -> bul { jodi el == target { ferot sotto; } ferot mittha; }) {
         kichu(v) => { has = sotto; gv = v; }
         nei => { has = mittha; }
       }
@@ -1620,7 +1621,7 @@ kaj table_seq_step4(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: 
       dhoro j: songkhya = chhapao_line("");
     } nahole jodi kind < 75 {
       dhoro bodlano removed: bul = mittha;
-      milao hashtable_find_entry(&bodlano table, hash, eqf) {
+      milao hashtable_find_entry(&bodlano table, hash, |el: songkhya| -> bul { jodi el == target { ferot sotto; } ferot mittha; }) {
         thik(occ0) => {
           dhoro bodlano occ: TableOccupiedEntry = occ0;
           dhoro bodlano out_v: songkhya = 0;
@@ -1695,13 +1696,13 @@ kaj table_seq_step4(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: 
       dhoro j: songkhya = chhapao_line("");
     } nahole jodi kind < 95 {
       jodi val % 2 == 0 {
-        hasher = caller_hash_word;
-        jodi collide { hasher = caller_hash_collide; }
-        dhoro ok: bul = hashtable_reserve(&bodlano table, 50, hasher);
+        dhoro bodlano ok: bul = mittha;
+        jodi collide { ok = hashtable_reserve(&bodlano table, 50, caller_hash_collide); }
+        nahole { ok = hashtable_reserve(&bodlano table, 50, caller_hash_word); }
       } nahole {
-        hasher = caller_hash_word;
-        jodi collide { hasher = caller_hash_collide; }
-        dhoro z: songkhya = hashtable_shrink_to_fit(&bodlano table, hasher);
+        dhoro bodlano z: songkhya = 0;
+        jodi collide { z = hashtable_shrink_to_fit(&bodlano table, caller_hash_collide); }
+        nahole { z = hashtable_shrink_to_fit(&bodlano table, caller_hash_word); }
       }
       dhoro bodlano sum: songkhya = 0;
       dhoro bodlano count: songkhya = 0;
@@ -1777,16 +1778,8 @@ kaj str_table_seq_step4(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspa
     dhoro key: &lekha = nijlekha_lekha(&key_str);
     dhoro target_n: songkhya = n;
     dhoro hash: songkhya = caller_hash_str(key);
-    dhoro eqf: kaj(&lekha) -> bul = |s: &lekha| -> bul {
-      dhoro bodlano buf: nijlekha = nijlekha_notun();
-      dhoro ba: songkhya = nijlekha_shuru(&bodlano buf);
-      dhoro bm: songkhya = make_key(target_n, &bodlano buf);
-      dhoro t: &lekha = nijlekha_lekha(&buf);
-      jodi s == t { ferot sotto; }
-      ferot mittha;
-    };
     jodi kind < 30 {
-      dhoro bodlano e: StrTableEntry = table.entry(hash, eqf, caller_hash_str);
+      dhoro bodlano e: StrTableEntry = table.entry(hash, |s: &lekha| -> bul { dhoro bodlano buf: nijlekha = nijlekha_notun(); dhoro ba: songkhya = nijlekha_shuru(&bodlano buf); dhoro bm: songkhya = make_key(target_n, &bodlano buf); dhoro t: &lekha = nijlekha_lekha(&buf); jodi s == t { ferot sotto; } ferot mittha; }, caller_hash_str);
       dhoro occ: bul = e.is_occupied();
       dhoro oc: songkhya = nijlekha_khali(&bodlano out_str);
       dhoro inserted: bul = e.or_insert(key, &bodlano out_str);
@@ -1800,7 +1793,7 @@ kaj str_table_seq_step4(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspa
       dhoro j: songkhya = chhapao_line("");
     } nahole jodi kind < 45 {
       dhoro oc: songkhya = nijlekha_khali(&bodlano out_str);
-      dhoro dup: bul = table.find(hash, eqf, &bodlano out_str);
+      dhoro dup: bul = table.find(hash, |s: &lekha| -> bul { dhoro bodlano buf: nijlekha = nijlekha_notun(); dhoro ba: songkhya = nijlekha_shuru(&bodlano buf); dhoro bm: songkhya = make_key(target_n, &bodlano buf); dhoro t: &lekha = nijlekha_lekha(&buf); jodi s == t { ferot sotto; } ferot mittha; }, &bodlano out_str);
       dhoro bodlano occ: StrTableOccupiedEntry = table.insert_unique(hash, key, caller_hash_str);
       dhoro occf: songkhya = occ.free();
       dhoro a: songkhya = chhapao("insu ");
@@ -1812,7 +1805,7 @@ kaj str_table_seq_step4(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspa
       dhoro j: songkhya = chhapao_line("");
     } nahole jodi kind < 60 {
       dhoro oc: songkhya = nijlekha_khali(&bodlano out_str);
-      dhoro has: bul = table.find(hash, eqf, &bodlano out_str);
+      dhoro has: bul = table.find(hash, |s: &lekha| -> bul { dhoro bodlano buf: nijlekha = nijlekha_notun(); dhoro ba: songkhya = nijlekha_shuru(&bodlano buf); dhoro bm: songkhya = make_key(target_n, &bodlano buf); dhoro t: &lekha = nijlekha_lekha(&buf); jodi s == t { ferot sotto; } ferot mittha; }, &bodlano out_str);
       dhoro a: songkhya = chhapao("find ");
       dhoro b: songkhya = nijlekha_chhapao(&key_str);
       dhoro c: songkhya = chhapao(" -> ");
@@ -1824,7 +1817,7 @@ kaj str_table_seq_step4(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspa
       dhoro j: songkhya = chhapao_line("");
     } nahole jodi kind < 75 {
       dhoro bodlano removed: bul = mittha;
-      milao table.find_entry(hash, eqf) {
+      milao table.find_entry(hash, |s: &lekha| -> bul { dhoro bodlano buf: nijlekha = nijlekha_notun(); dhoro ba: songkhya = nijlekha_shuru(&bodlano buf); dhoro bm: songkhya = make_key(target_n, &bodlano buf); dhoro t: &lekha = nijlekha_lekha(&buf); jodi s == t { ferot sotto; } ferot mittha; }) {
         thik(occ0) => {
           dhoro bodlano occ: StrTableOccupiedEntry = occ0;
           dhoro oc: songkhya = nijlekha_khali(&bodlano out_str);
