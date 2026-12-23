@@ -1196,7 +1196,7 @@ bastobayon<K, V> HashMap<K, V> {
     }
     ferot n;
   }
-  kaj extend_iter(&bodlano ami, it: &bodlano HashMapIter<K, V>) -> songkhya {
+  kaj extend_iter(&bodlano ami, it: HashMapIter<K, V>) -> songkhya {
     dhoro bodlano it2: HashMapIter<K, V> = it;
     dhoro bodlano n: songkhya = 0;
     dhoro bodlano k: K = rupantor::<K>(0);
@@ -1214,15 +1214,15 @@ kaj hashmap_new<K, V>() -> HashMap<K, V> { ferot HashMap { st: hb_table_new(0, H
 kaj hashmap_default<K, V>() -> HashMap<K, V> { ferot HashMap { st: hb_table_new(0, HASHER_FX, 0, 0) }; }
 kaj hashmap_sadharon<K, V>() -> HashMap<K, V> { ferot HashMap { st: hb_table_new(0, HASHER_FX, 0, 0) }; }
 কাজ হ্যাশম্যাপ_সাধারণ<K, V>() -> HashMap<K, V> { ফেরত HashMap { st: hb_table_new(0, HASHER_FX, 0, 0) }; }
-kaj hashmap_from_iter<K, V>(it: &bodlano HashMapIter<K, V>) -> HashMap<K, V> {
+kaj hashmap_from_iter<K, V>(it: HashMapIter<K, V>) -> HashMap<K, V> {
   dhoro bodlano map: HashMap<K, V> = HashMap { st: hb_table_new(0, HASHER_FX, 0, 0) };
   dhoro n: songkhya = map.extend_iter(it);
   ferot map;
 }
-kaj hashmap_ghure_theke<K, V>(it: &bodlano HashMapIter<K, V>) -> HashMap<K, V> {
+kaj hashmap_ghure_theke<K, V>(it: HashMapIter<K, V>) -> HashMap<K, V> {
   ferot hashmap_from_iter::<K, V>(it);
 }
-কাজ হ্যাশম্যাপ_ঘুরে_থেকে<K, V>(it: &bodlano HashMapIter<K, V>) -> HashMap<K, V> {
+কাজ হ্যাশম্যাপ_ঘুরে_থেকে<K, V>(it: HashMapIter<K, V>) -> HashMap<K, V> {
   ফেরত hashmap_from_iter::<K, V>(it);
 }
 kaj hashmap_with_capacity<K, V>(capacity: songkhya) -> HashMap<K, V> {
@@ -1625,7 +1625,7 @@ bastobayon<K> HashSet<K> {
     }
     ferot n;
   }
-  kaj extend_iter(&bodlano ami, it: &bodlano HashSetIter<K>) -> songkhya {
+  kaj extend_iter(&bodlano ami, it: HashSetIter<K>) -> songkhya {
     dhoro bodlano it2: HashSetIter<K> = it;
     dhoro bodlano n: songkhya = 0;
     dhoro bodlano done: songkhya = 0;
@@ -1642,15 +1642,15 @@ kaj hashset_new<K>() -> HashSet<K> { ferot HashSet { st: hb_table_new(1, HASHER_
 kaj hashset_default<K>() -> HashSet<K> { ferot HashSet { st: hb_table_new(1, HASHER_FX, 0, 0) }; }
 kaj hashset_sadharon<K>() -> HashSet<K> { ferot HashSet { st: hb_table_new(1, HASHER_FX, 0, 0) }; }
 কাজ হ্যাশসেট_সাধারণ<K>() -> HashSet<K> { ফেরত HashSet { st: hb_table_new(1, HASHER_FX, 0, 0) }; }
-kaj hashset_from_iter<K>(it: &bodlano HashSetIter<K>) -> HashSet<K> {
+kaj hashset_from_iter<K>(it: HashSetIter<K>) -> HashSet<K> {
   dhoro bodlano set: HashSet<K> = HashSet { st: hb_table_new(1, HASHER_FX, 0, 0) };
   dhoro n: songkhya = set.extend_iter(it);
   ferot set;
 }
-kaj hashset_ghure_theke<K>(it: &bodlano HashSetIter<K>) -> HashSet<K> {
+kaj hashset_ghure_theke<K>(it: HashSetIter<K>) -> HashSet<K> {
   ferot hashset_from_iter::<K>(it);
 }
-কাজ হ্যাশসেট_ঘুরে_থেকে<K>(it: &bodlano HashSetIter<K>) -> HashSet<K> {
+কাজ হ্যাশসেট_ঘুরে_থেকে<K>(it: HashSetIter<K>) -> HashSet<K> {
   ফেরত hashset_from_iter::<K>(it);
 }
 kaj hashset_with_capacity<K>(capacity: songkhya) -> HashSet<K> {
@@ -1965,7 +1965,7 @@ bastobayon StrHashMap {
     }
     ferot n;
   }
-  kaj extend_iter(&bodlano ami, it: &bodlano StrHashMapIter) -> songkhya {
+  kaj extend_iter(&bodlano ami, it: StrHashMapIter) -> songkhya {
     dhoro bodlano it2: StrHashMapIter = it;
     dhoro bodlano n: songkhya = 0;
     dhoro bodlano kbuf: nijlekha = nijlekha_notun();
@@ -2019,7 +2019,7 @@ bastobayon StrHashMap {
   kaj soman(&ami, onno: &StrHashMap) -> bul { ferot ami.eq(onno); }
   kaj dibag_lekha(&ami, out: &bodlano nijlekha) -> songkhya { ferot ami.debug_format(out); }
   kaj barano(&bodlano ami, onno: &StrHashMap) -> songkhya { ferot ami.extend(onno); }
-  kaj ghure_barano(&bodlano ami, it: &bodlano StrHashMapIter) -> songkhya { ferot ami.extend_iter(it); }
+  kaj ghure_barano(&bodlano ami, it: StrHashMapIter) -> songkhya { ferot ami.extend_iter(it); }
   কাজ ঢোকাও(&বদলানো আমি, chabi: &lekha, man: songkhya) -> bikolpo<songkhya> { ফেরত আমি.insert(chabi, man); }
   কাজ পাও(&আমি, chabi: &lekha) -> bikolpo<songkhya> { ফেরত আমি.get(chabi); }
   কাজ চাবি_আছে(&আমি, chabi: &lekha) -> bul { ফেরত আমি.contains_key(chabi); }
@@ -2051,7 +2051,7 @@ bastobayon StrHashMap {
   কাজ সমান(&আমি, onno: &StrHashMap) -> bul { ফেরত আমি.eq(onno); }
   কাজ ডিবাগ_লেখা(&আমি, out: &bodlano nijlekha) -> songkhya { ফেরত আমি.debug_format(out); }
   কাজ বাড়ানো(&বদলানো আমি, onno: &StrHashMap) -> songkhya { ফেরত আমি.extend(onno); }
-  কাজ ঘুরে_বাড়ানো(&বদলানো আমি, it: &bodlano StrHashMapIter) -> songkhya { ফেরত আমি.extend_iter(it); }
+  কাজ ঘুরে_বাড়ানো(&বদলানো আমি, it: StrHashMapIter) -> songkhya { ফেরত আমি.extend_iter(it); }
   কাজ জায়গা_রাখো(&বদলানো আমি, aro: songkhya) -> bul { ফেরত আমি.reserve(aro); }
   কাজ ঘুরে_দেখো(&আমি) -> StrHashMapIter { ফেরত আমি.iter(); }
   কাজ চাবিগুলো(&আমি) -> StrHashMapIter { ফেরত আমি.keys(); }
@@ -2062,15 +2062,15 @@ kaj str_hashmap_new() -> StrHashMap { ferot StrHashMap::new(); }
 kaj str_hashmap_default() -> StrHashMap { ferot StrHashMap::new(); }
 kaj str_hashmap_sadharon() -> StrHashMap { ferot StrHashMap::new(); }
 কাজ লেখা_হ্যাশম্যাপ_সাধারণ() -> StrHashMap { ফেরত StrHashMap::new(); }
-kaj str_hashmap_from_iter(it: &bodlano StrHashMapIter) -> StrHashMap {
+kaj str_hashmap_from_iter(it: StrHashMapIter) -> StrHashMap {
   dhoro bodlano map: StrHashMap = StrHashMap::new();
   dhoro n: songkhya = map.extend_iter(it);
   ferot map;
 }
-kaj str_hashmap_ghure_theke(it: &bodlano StrHashMapIter) -> StrHashMap {
+kaj str_hashmap_ghure_theke(it: StrHashMapIter) -> StrHashMap {
   ferot str_hashmap_from_iter(it);
 }
-কাজ লেখা_হ্যাশম্যাপ_ঘুরে_থেকে(it: &bodlano StrHashMapIter) -> StrHashMap {
+কাজ লেখা_হ্যাশম্যাপ_ঘুরে_থেকে(it: StrHashMapIter) -> StrHashMap {
   ফেরত str_hashmap_from_iter(it);
 }
 kaj str_hashmap_notun() -> StrHashMap { ferot StrHashMap::new(); }
@@ -2541,7 +2541,7 @@ bastobayon StrHashSet {
     }
     ferot n;
   }
-  kaj extend_iter(&bodlano ami, it: &bodlano StrHashSetIter) -> songkhya {
+  kaj extend_iter(&bodlano ami, it: StrHashSetIter) -> songkhya {
     dhoro bodlano it2: StrHashSetIter = it;
     dhoro bodlano n: songkhya = 0;
     dhoro bodlano kbuf: nijlekha = nijlekha_notun();
@@ -2584,7 +2584,7 @@ bastobayon StrHashSet {
   kaj soman(&ami, onno: &StrHashSet) -> bul { ferot ami.eq(onno); }
   kaj dibag_lekha(&ami, out: &bodlano nijlekha) -> songkhya { ferot ami.debug_format(out); }
   kaj barano(&bodlano ami, onno: &StrHashSet) -> songkhya { ferot ami.extend(onno); }
-  kaj ghure_barano(&bodlano ami, it: &bodlano StrHashSetIter) -> songkhya { ferot ami.extend_iter(it); }
+  kaj ghure_barano(&bodlano ami, it: StrHashSetIter) -> songkhya { ferot ami.extend_iter(it); }
   কাজ ঢোকাও(&বদলানো আমি, man: &lekha) -> bul { ফেরত আমি.insert(man); }
   কাজ আছে(&আমি, man: &lekha) -> bul { ফেরত আমি.contains(man); }
   কাজ সরাও(&বদলানো আমি, man: &lekha) -> bul { ফেরত আমি.remove(man); }
@@ -2609,7 +2609,7 @@ bastobayon StrHashSet {
   কাজ সমান(&আমি, onno: &StrHashSet) -> bul { ফেরত আমি.eq(onno); }
   কাজ ডিবাগ_লেখা(&আমি, out: &bodlano nijlekha) -> songkhya { ফেরত আমি.debug_format(out); }
   কাজ বাড়ানো(&বদলানো আমি, onno: &StrHashSet) -> songkhya { ফেরত আমি.extend(onno); }
-  কাজ ঘুরে_বাড়ানো(&বদলানো আমি, it: &bodlano StrHashSetIter) -> songkhya { ফেরত আমি.extend_iter(it); }
+  কাজ ঘুরে_বাড়ানো(&বদলানো আমি, it: StrHashSetIter) -> songkhya { ফেরত আমি.extend_iter(it); }
   কাজ জায়গা_রাখো(&বদলানো আমি, aro: songkhya) -> bul { ফেরত আমি.reserve(aro); }
   কাজ ঘুরে_দেখো(&আমি) -> StrHashSetIter { ফেরত আমি.iter(); }
   কাজ মুক্ত_করো(&বদলানো আমি) -> songkhya { ফেরত আমি.free(); }
@@ -2618,15 +2618,15 @@ kaj str_hashset_new() -> StrHashSet { ferot StrHashSet::new(); }
 kaj str_hashset_default() -> StrHashSet { ferot StrHashSet::new(); }
 kaj str_hashset_sadharon() -> StrHashSet { ferot StrHashSet::new(); }
 কাজ লেখা_হ্যাশসেট_সাধারণ() -> StrHashSet { ফেরত StrHashSet::new(); }
-kaj str_hashset_from_iter(it: &bodlano StrHashSetIter) -> StrHashSet {
+kaj str_hashset_from_iter(it: StrHashSetIter) -> StrHashSet {
   dhoro bodlano set: StrHashSet = StrHashSet::new();
   dhoro n: songkhya = set.extend_iter(it);
   ferot set;
 }
-kaj str_hashset_ghure_theke(it: &bodlano StrHashSetIter) -> StrHashSet {
+kaj str_hashset_ghure_theke(it: StrHashSetIter) -> StrHashSet {
   ferot str_hashset_from_iter(it);
 }
-কাজ লেখা_হ্যাশসেট_ঘুরে_থেকে(it: &bodlano StrHashSetIter) -> StrHashSet {
+কাজ লেখা_হ্যাশসেট_ঘুরে_থেকে(it: StrHashSetIter) -> StrHashSet {
   ফেরত str_hashset_from_iter(it);
 }
 kaj str_hashset_notun() -> StrHashSet { ferot StrHashSet::new(); }

@@ -712,12 +712,12 @@ kaj mul() -> songkhya {
   total = total + 1; pass = pass + eq_num("extend count", vm.extend(&ext_src), 2);
   total = total + 1; pass = pass + eq_num("extend len", vm.len(), 6);
   dhoro bodlano ext_it: HashMapIter<songkhya, songkhya> = ext_src.iter();
-  dhoro bodlano from_it: HashMap<songkhya, songkhya> = hashmap_from_iter::<songkhya, songkhya>(&bodlano ext_it);
+  dhoro bodlano from_it: HashMap<songkhya, songkhya> = hashmap_from_iter::<songkhya, songkhya>(ext_it);
   total = total + 1; pass = pass + eq_num("from_iter len", from_it.len(), 2);
   total = total + 1; pass = pass + eq_bool("from_iter eq src", from_it.eq(&ext_src), sotto);
   dhoro ext_itf: songkhya = ext_it.free();
   dhoro bodlano ext_it2: HashMapIter<songkhya, songkhya> = ext_src.iter();
-  total = total + 1; pass = pass + eq_num("extend_iter count", vm.extend_iter(&bodlano ext_it2), 2);
+  total = total + 1; pass = pass + eq_num("extend_iter count", vm.extend_iter(ext_it2), 2);
   dhoro ext_it2f: songkhya = ext_it2.free();
   dhoro from_itf: songkhya = from_it.free();
   dhoro ext_srcf: songkhya = ext_src.free();
@@ -845,7 +845,7 @@ kaj mul() -> songkhya {
   dhoro esn2: bul = ext_set.insert(5);
   total = total + 1; pass = pass + eq_num("set extend new count", sset.extend(&ext_set), 1);
   dhoro bodlano set_it: HashSetIter<songkhya> = ext_set.iter();
-  dhoro bodlano set_from: HashSet<songkhya> = hashset_from_iter::<songkhya>(&bodlano set_it);
+  dhoro bodlano set_from: HashSet<songkhya> = hashset_from_iter::<songkhya>(set_it);
   total = total + 1; pass = pass + eq_bool("set from_iter eq", set_from.eq(&ext_set), sotto);
   dhoro set_itf: songkhya = set_it.free();
   dhoro set_fromf: songkhya = set_from.free();
@@ -1024,7 +1024,7 @@ kaj mul() -> songkhya {
   dhoro seo: bikolpo<songkhya> = sm_ext.insert("r", 3);
   total = total + 1; pass = pass + eq_num("str extend count", sm2.extend(&sm_ext), 1);
   dhoro bodlano sm_it: StrHashMapIter = sm_ext.iter();
-  dhoro bodlano sm_from: StrHashMap = str_hashmap_from_iter(&bodlano sm_it);
+  dhoro bodlano sm_from: StrHashMap = str_hashmap_from_iter(sm_it);
   total = total + 1; pass = pass + eq_bool("str from_iter eq", sm_from.eq(&sm_ext), sotto);
   dhoro sm_itf: songkhya = sm_it.free();
   dhoro sm_fromf: songkhya = sm_from.free();
@@ -1099,7 +1099,7 @@ kaj mul() -> songkhya {
   dhoro ssen: bul = ss_ext.insert("three");
   total = total + 1; pass = pass + eq_num("strset extend count", ss2.extend(&ss_ext), 1);
   dhoro bodlano ss_it: StrHashSetIter = ss_ext.iter();
-  dhoro bodlano ss_from: StrHashSet = str_hashset_from_iter(&bodlano ss_it);
+  dhoro bodlano ss_from: StrHashSet = str_hashset_from_iter(ss_it);
   total = total + 1; pass = pass + eq_bool("strset from_iter eq", ss_from.eq(&ss_ext), sotto);
   dhoro ss_itf: songkhya = ss_it.free();
   dhoro ss_fromf: songkhya = ss_from.free();
