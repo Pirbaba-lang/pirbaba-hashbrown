@@ -515,7 +515,7 @@ kaj hb_probe_mode(st: songkhya, hash: osongkhya64, key_word: songkhya, key_p: so
       // h2 candidates in index order.
       dhoro bodlano m: osongkhya64 = hb_swar_match(word, h2);
       jotokkhon m != 0 {
-        dhoro idx: songkhya = base + half * 8 + tzcnt(m) / 8;
+        dhoro idx: songkhya = base + half * 8 + rupantor::<songkhya>(tzcnt(m)) / 8;
         jodi eq_mode == 1 {
           jodi hb_caller_eq(st, idx, eq_code, eq_env) { ferot idx; }
         } nahole jodi eq_mode == 3 {
@@ -532,7 +532,7 @@ kaj hb_probe_mode(st: songkhya, hash: osongkhya64, key_word: songkhya, key_p: so
       jodi first_reusable < 0 {
         dhoro reuse_m: osongkhya64 = empty_m | hb_swar_match(word, HB_DELETED);
         jodi reuse_m != 0 {
-          first_reusable = base + half * 8 + tzcnt(reuse_m) / 8;
+          first_reusable = base + half * 8 + rupantor::<songkhya>(tzcnt(reuse_m)) / 8;
         }
       }
       half = half + 1;
@@ -563,7 +563,7 @@ kaj hb_place_fresh(ctrl: songkhya, buckets: songkhya, hash: osongkhya64) -> song
     dhoro bodlano half: songkhya = 0;
     jotokkhon half < 2 {
       dhoro m: osongkhya64 = hb_swar_match(hb_ctrl_word(ctrl, base + half * 8), HB_EMPTY);
-      jodi m != 0 { ferot base + half * 8 + tzcnt(m) / 8; }
+      jodi m != 0 { ferot base + half * 8 + rupantor::<songkhya>(tzcnt(m)) / 8; }
       half = half + 1;
     }
     probe = probe + 1;
@@ -872,7 +872,7 @@ kaj hb_iter_next(it: songkhya) -> songkhya {
     dhoro shift: songkhya = (i % 8) * 8;
     occ = (occ >> rupantor::<osongkhya64>(shift)) << rupantor::<osongkhya64>(shift);
     jodi occ != 0 {
-      dhoro idx: songkhya = i - (i % 8) + tzcnt(occ) / 8;
+      dhoro idx: songkhya = i - (i % 8) + rupantor::<songkhya>(tzcnt(occ)) / 8;
       jodi idx < buckets {
         dhoro z: songkhya = hb_wset(it, 1, idx + 1);
         dhoro zl: songkhya = hb_wset(it, 4, idx);
@@ -906,7 +906,7 @@ kaj hb_iter_remaining(it: songkhya) -> songkhya {
     dhoro bodlano occ: osongkhya64 = (word ^ umax) & highs;
     dhoro shift: songkhya = (i % 8) * 8;
     occ = (occ >> rupantor::<osongkhya64>(shift)) << rupantor::<osongkhya64>(shift);
-    n = n + popcnt(occ);
+    n = n + rupantor::<songkhya>(popcnt(occ));
     i = i - (i % 8) + 8;
   }
   ferot n;
