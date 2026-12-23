@@ -1240,3 +1240,4 @@ bastobayon StrHashMap {
     ferot n;
   }
 // 3 occupied flag at creation. free() releases the key copy.
+}
