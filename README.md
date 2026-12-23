@@ -96,6 +96,11 @@ insert_unique_unchecked + from_map + exactness hardening
 thresholds); cases 736, differential 19 sequences /
 53,000 ops, parity 42 DONE / 100 PARTIAL / 12 MISSING
 of 154. No new compiler problems; HB1-HB15 unreleased.
+Step 7 verdict (CI run 51301878597, commit bd85b8b, all
+4 jobs green on Pirbaba 0.13.1): cases **736/736**,
+run_tests **15/15**, differential **53,039/53,039 lines
+exact, mismatched 0, allowlisted 0** (19 sequences,
+53,000 ops).
 Verification is CI-only (GitHub Actions): in-binary counted
 cases, demo + consumer exact-output checks, a clean-HOME
 consumer proof, and a differential job against real

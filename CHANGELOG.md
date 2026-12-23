@@ -28,6 +28,11 @@
   definitions; no new compiler problems (HB1-HB15 still
   unreleased on 0.13.1, latest release re-checked).
 - No registry publish/signing in Step 7 (main-chat gate).
+- Verdict: CI run 51301878597 green, all 4 jobs
+  (pirbaba-hashbrown cases 736/736 + run_tests 15/15,
+  differential 53,039/53,039 lines exact mismatched 0
+  allowlisted 0, bench checksums exact, consumer-proof)
+  on Pirbaba 0.13.1, commit bd85b8b.
 
 ## 0.6.0 — Step 6: allocator + raw entry + lean forms (2026-12-23)
 
