@@ -1370,13 +1370,13 @@ bastobayon<K, V> Entry<K, V> {
     dhoro zero: V = rupantor::<V>(0);
     ferot ami.or_insert(zero);
   }
-  kaj or_insert_with(&bodlano ami, f: kaj() -> V) -> V {
+  kaj or_insert_with(&bodlano ami, f: kaj(songkhya) -> V) -> V {
     dhoro st: songkhya = hb_w(ami.st, 0);
-    jodi st == 0 { ferot f(); }
+    jodi st == 0 { ferot f(0); }
     jodi hb_get_word(st, hb_w(ami.st, 1), hb_w(st, 9)) {
       ferot rupantor::<V>(hb_w(hb_w(st, 9), 0));
     }
-    ferot ami.or_insert(f());
+    ferot ami.or_insert(f(0));
   }
   // Returns a handle to the same entry buffer for chaining
   // (upstream returns Self); free only one of the handles.
@@ -1448,7 +1448,7 @@ bastobayon<K, V> Entry<K, V> {
   kaj dokhol_ache(&ami) -> bul { ferot ami.is_occupied(); }
   kaj khali_ache(&ami) -> bul { ferot ami.is_vacant(); }
   kaj nahole_dhokao(&bodlano ami, default_val: V) -> V { ferot ami.or_insert(default_val); }
-  kaj nahole_baniye_dhokao(&bodlano ami, f: kaj() -> V) -> V { ferot ami.or_insert_with(f); }
+  kaj nahole_baniye_dhokao(&bodlano ami, f: kaj(songkhya) -> V) -> V { ferot ami.or_insert_with(f); }
   kaj nahole_chabi_baniye(&bodlano ami, f: kaj(songkhya) -> V) -> V { ferot ami.or_insert_with_key(f); }
   kaj nahole_sadharon(&bodlano ami) -> V { ferot ami.or_insert_default(); }
   kaj ar_bodlao(&bodlano ami, f: kaj(songkhya) -> songkhya) -> bul { ferot ami.modify_entry(f); }
@@ -1458,7 +1458,7 @@ bastobayon<K, V> Entry<K, V> {
   kaj chabi_bodlao(&bodlano ami, notun_chabi: K) -> bikolpo<K> { ferot ami.replace_key(notun_chabi); }
   kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
   কাজ নাহলে_ঢোকাও(&বদলানো আমি, default_val: V) -> V { ফেরত আমি.or_insert(default_val); }
-  কাজ নাহলে_বানিয়ে_ঢোকাও(&বদলানো আমি, f: kaj() -> V) -> V { ফেরত আমি.or_insert_with(f); }
+  কাজ নাহলে_বানিয়ে_ঢোকাও(&বদলানো আমি, f: kaj(songkhya) -> V) -> V { ফেরত আমি.or_insert_with(f); }
   কাজ নাহলে_চাবি_বানিয়ে(&বদলানো আমি, f: kaj(songkhya) -> V) -> V { ফেরত আমি.or_insert_with_key(f); }
   কাজ নাহলে_সাধারণ(&বদলানো আমি) -> V { ফেরত আমি.or_insert_default(); }
   কাজ আর_বদলাও(&বদলানো আমি, f: kaj(songkhya) -> songkhya) -> bul { ফেরত আমি.modify_entry(f); }
@@ -1693,8 +1693,8 @@ bastobayon<K> HashSet<K> {
     dhoro n: bul = ami.insert(val);
     ferot val;
   }
-  kaj get_or_insert_with(&bodlano ami, f: kaj() -> K) -> K {
-    ferot ami.get_or_insert(f());
+  kaj get_or_insert_with(&bodlano ami, f: kaj(songkhya) -> K) -> K {
+    ferot ami.get_or_insert(f(0));
   }
   kaj drain(&bodlano ami) -> SetDrain<K> {
     ferot SetDrain { st: hb_drain_new(ami.st) };
@@ -1769,7 +1769,7 @@ bastobayon<K> HashSet<K> {
   kaj bodle_dhokao(&bodlano ami, man: K) -> bikolpo<K> { ferot ami.replace(man); }
   kaj niye_nao(&bodlano ami, man: K) -> bikolpo<K> { ferot ami.take(man); }
   kaj pao_ba_dhokao(&bodlano ami, man: K) -> K { ferot ami.get_or_insert(man); }
-  kaj baniye_pao_ba_dhokao(&bodlano ami, f: kaj() -> K) -> K { ferot ami.get_or_insert_with(f); }
+  kaj baniye_pao_ba_dhokao(&bodlano ami, f: kaj(songkhya) -> K) -> K { ferot ami.get_or_insert_with(f); }
   kaj shob_ber_koro(&bodlano ami) -> SetDrain<K> { ferot ami.drain(); }
   kaj rekhe_dao(&bodlano ami, f: kaj(K) -> bul) -> songkhya { ferot ami.retain(f); }
   kaj jodi_ber_koro(&bodlano ami, f: kaj(K) -> bul) -> SetExtractIf<K> { ferot ami.extract_if(f); }
@@ -1794,7 +1794,7 @@ bastobayon<K> HashSet<K> {
   কাজ বদলে_ঢোকাও(&বদলানো আমি, man: K) -> bikolpo<K> { ফেরত আমি.replace(man); }
   কাজ নিয়ে_নাও(&বদলানো আমি, man: K) -> bikolpo<K> { ফেরত আমি.take(man); }
   কাজ পাও_বা_ঢোকাও(&বদলানো আমি, man: K) -> K { ফেরত আমি.get_or_insert(man); }
-  কাজ বানিয়ে_পাও_বা_ঢোকাও(&বদলানো আমি, f: kaj() -> K) -> K { ফেরত আমি.get_or_insert_with(f); }
+  কাজ বানিয়ে_পাও_বা_ঢোকাও(&বদলানো আমি, f: kaj(songkhya) -> K) -> K { ফেরত আমি.get_or_insert_with(f); }
   কাজ সব_বের_করো(&বদলানো আমি) -> SetDrain<K> { ফেরত আমি.drain(); }
   কাজ রেখে_দাও(&বদলানো আমি, f: kaj(K) -> bul) -> songkhya { ফেরত আমি.retain(f); }
   কাজ যদি_বের_করো(&বদলানো আমি, f: kaj(K) -> bul) -> SetExtractIf<K> { ফেরত আমি.extract_if(f); }
@@ -2325,13 +2325,13 @@ bastobayon StrEntry {
     ferot nei;
   }
   // ---- Step 2 entry completion ----
-  kaj or_insert_with(&bodlano ami, f: kaj() -> songkhya) -> songkhya {
+  kaj or_insert_with(&bodlano ami, f: kaj(songkhya) -> songkhya) -> songkhya {
     dhoro st: songkhya = hb_w(ami.st, 0);
-    jodi st == 0 { ferot f(); }
+    jodi st == 0 { ferot f(0); }
     jodi hb_get_str(st, hb_w(ami.st, 1), hb_w(ami.st, 2), hb_w(st, 9)) {
       ferot hb_w(hb_w(st, 9), 0);
     }
-    ferot ami.or_insert(f());
+    ferot ami.or_insert(f(0));
   }
   kaj or_insert_with_key(&bodlano ami, f: kaj(&lekha) -> songkhya) -> songkhya {
     dhoro st: songkhya = hb_w(ami.st, 0);
@@ -2401,7 +2401,7 @@ bastobayon StrEntry {
   kaj dokhol_ache(&ami) -> bul { ferot ami.is_occupied(); }
   kaj khali_ache(&ami) -> bul { ferot ami.is_vacant(); }
   kaj nahole_dhokao(&bodlano ami, default_val: songkhya) -> songkhya { ferot ami.or_insert(default_val); }
-  kaj nahole_baniye_dhokao(&bodlano ami, f: kaj() -> songkhya) -> songkhya { ferot ami.or_insert_with(f); }
+  kaj nahole_baniye_dhokao(&bodlano ami, f: kaj(songkhya) -> songkhya) -> songkhya { ferot ami.or_insert_with(f); }
   kaj nahole_chabi_baniye(&bodlano ami, f: kaj(&lekha) -> songkhya) -> songkhya { ferot ami.or_insert_with_key(f); }
   kaj nahole_sadharon(&bodlano ami) -> songkhya { ferot ami.or_insert_default(); }
   kaj ar_bodlao(&bodlano ami, f: kaj(songkhya) -> songkhya) -> StrEntry { ferot ami.modify_entry(f); }
@@ -2410,7 +2410,7 @@ bastobayon StrEntry {
   kaj jora_sorao(&bodlano ami, chabi_out: &bodlano nijlekha, man_out: &bodlano songkhya) -> bul { ferot ami.remove_entry(chabi_out, man_out); }
   kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
   কাজ নাহলে_ঢোকাও(&বদলানো আমি, default_val: songkhya) -> songkhya { ফেরত আমি.or_insert(default_val); }
-  কাজ নাহলে_বানিয়ে_ঢোকাও(&বদলানো আমি, f: kaj() -> songkhya) -> songkhya { ফেরত আমি.or_insert_with(f); }
+  কাজ নাহলে_বানিয়ে_ঢোকাও(&বদলানো আমি, f: kaj(songkhya) -> songkhya) -> songkhya { ফেরত আমি.or_insert_with(f); }
   কাজ নাহলে_চাবি_বানিয়ে(&বদলানো আমি, f: kaj(&lekha) -> songkhya) -> songkhya { ফেরত আমি.or_insert_with_key(f); }
   কাজ নাহলে_সাধারণ(&বদলানো আমি) -> songkhya { ফেরত আমি.or_insert_default(); }
   কাজ আর_বদলাও(&বদলানো আমি, f: kaj(songkhya) -> songkhya) -> StrEntry { ফেরত আমি.modify_entry(f); }
