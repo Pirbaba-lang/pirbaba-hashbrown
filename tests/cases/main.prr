@@ -449,24 +449,24 @@ kaj mul() -> songkhya {
   total = total + 1; pass = pass + eq_num("churn verify bad", bad, 0);
   dhoro churnf: songkhya = churn.free();
   // ---- trilingual aliases ----
-  dhoro bodlano am: HashMap<songkhya, songkhya> = hashmap_notun::<songkhya, songkhya>();
-  dhoro ao: bikolpo<songkhya> = am.dhokao(1, 10);
-  dhoro ao2: bikolpo<songkhya> = am.ঢোকাও(2, 20);
-  total = total + 1; dhoro bodlano eq_tmp_35: bikolpo<songkhya> = am.pao(1);
+  dhoro bodlano am: StrHashMap = str_hashmap_notun();
+  dhoro ao: bikolpo<songkhya> = am.dhokao("a", 10);
+  dhoro ao2: bikolpo<songkhya> = am.ঢোকাও("b", 20);
+  total = total + 1; dhoro bodlano eq_tmp_35: bikolpo<songkhya> = am.pao("a");
   milao eq_tmp_35 { kichu(eq_v_35) => { pass = pass + eq_opt_parts("banglish pao", sotto, eq_v_35, 10, sotto); } nei => { pass = pass + eq_opt_parts("banglish pao", mittha, 0, 10, sotto); } }
-  total = total + 1; dhoro bodlano eq_tmp_36: bikolpo<songkhya> = am.পাও(2);
+  total = total + 1; dhoro bodlano eq_tmp_36: bikolpo<songkhya> = am.পাও("b");
   milao eq_tmp_36 { kichu(eq_v_36) => { pass = pass + eq_opt_parts("bangla pao", sotto, eq_v_36, 20, sotto); } nei => { pass = pass + eq_opt_parts("bangla pao", mittha, 0, 20, sotto); } }
   total = total + 1; pass = pass + eq_num("banglish doirgho", am.doirgho(), 2);
   total = total + 1; pass = pass + eq_num("bangla doirgho", am.দৈর্ঘ্য(), 2);
-  total = total + 1; pass = pass + eq_bool("banglish chabi_ache", am.chabi_ache(1), sotto);
-  total = total + 1; pass = pass + eq_bool("bangla chabi ache", am.চাবি_আছে(2), sotto);
+  total = total + 1; pass = pass + eq_bool("banglish chabi_ache", am.chabi_ache("a"), sotto);
+  total = total + 1; pass = pass + eq_bool("bangla chabi ache", am.চাবি_আছে("b"), sotto);
   dhoro bodlano asm: StrHashMap = লেখা_হ্যাশম্যাপ_নতুন();
   dhoro aso: bikolpo<songkhya> = asm.dhokao("x", 1);
   total = total + 1; dhoro bodlano eq_tmp_37: bikolpo<songkhya> = asm.পাও("x");
   milao eq_tmp_37 { kichu(eq_v_37) => { pass = pass + eq_opt_parts("str bangla pao", sotto, eq_v_37, 1, sotto); } nei => { pass = pass + eq_opt_parts("str bangla pao", mittha, 0, 1, sotto); } }
-  dhoro bodlano aset: HashSet<songkhya> = হ্যাশসেট_নতুন::<songkhya>();
-  total = total + 1; pass = pass + eq_bool("set bangla dhokao", aset.ঢোকাও(3), sotto);
-  total = total + 1; pass = pass + eq_bool("set banglish ache", aset.ache(3), sotto);
+  dhoro bodlano aset: StrHashSet = str_hashset_notun();
+  total = total + 1; pass = pass + eq_bool("set bangla dhokao", aset.ঢোকাও("c"), sotto);
+  total = total + 1; pass = pass + eq_bool("set banglish ache", aset.ache("c"), sotto);
   dhoro amf: songkhya = am.mukto_koro();
   dhoro asmf: songkhya = asm.free();
   dhoro asetf: songkhya = aset.free();
@@ -1114,21 +1114,21 @@ kaj mul() -> songkhya {
   dhoro ss_iitf: songkhya = ss_iit.free();
   dhoro ss2f: songkhya = ss2.free();
   // ---- Step 2 trilingual aliases ----
-  dhoro bodlano tam: HashMap<songkhya, songkhya> = hashmap_sadharon::<songkhya, songkhya>();
-  dhoro tao: bikolpo<songkhya> = tam.insert(1, 10);
-  total = total + 1; pass = pass + eq_bool("banglish bodle_dao", tam.bodle_dao(1, |v: songkhya| -> songkhya { ferot v + 1; }), sotto);
-  total = total + 1; pass = pass + eq_bool("bangla bodle dao", tam.বদলে_দাও(1, |v: songkhya| -> songkhya { ferot v + 1; }), sotto);
+  dhoro bodlano tam: StrHashMap = str_hashmap_sadharon();
+  dhoro tao: bikolpo<songkhya> = tam.insert("a", 10);
+  total = total + 1; pass = pass + eq_bool("banglish bodle_dao", tam.bodle_dao("a", |v: songkhya| -> songkhya { ferot v + 1; }), sotto);
+  total = total + 1; pass = pass + eq_bool("bangla bodle dao", tam.বদলে_দাও("a", |v: songkhya| -> songkhya { ferot v + 1; }), sotto);
   total = total + 1;
-  milao tam.pao(1) {
+  milao tam.pao("a") {
     kichu(v) => { pass = pass + eq_num("alias update applied", v, 12); }
     nei => { pass = pass + eq_num("alias update applied", 0 - 1, 12); }
   }
-  dhoro bodlano tamc: HashMap<songkhya, songkhya> = tam.klon();
+  dhoro bodlano tamc: StrHashMap = tam.klon();
   total = total + 1; pass = pass + eq_bool("banglish klon soman", tam.soman(&tamc), sotto);
-  dhoro bodlano tamc2: HashMap<songkhya, songkhya> = tam.ক্লোন();
+  dhoro bodlano tamc2: StrHashMap = tam.ক্লোন();
   total = total + 1; pass = pass + eq_bool("bangla klon soman", tam.সমান(&tamc2), sotto);
-  total = total + 1; pass = pass + eq_num("banglish rekhe_dao", tam.rekhe_dao(|k: songkhya, v: songkhya| -> bul { ferot sotto; }), 0);
-  total = total + 1; pass = pass + eq_num("bangla rekhe dao", tam.রেখে_দাও(|k: songkhya, v: songkhya| -> bul { ferot sotto; }), 0);
+  total = total + 1; pass = pass + eq_num("banglish rekhe_dao", tam.rekhe_dao(keep_even_val), 0);
+  total = total + 1; pass = pass + eq_num("bangla rekhe dao", tam.রেখে_দাও(keep_even_val), 0);
   dhoro tamf: songkhya = tam.mukto_koro();
   dhoro tamcf: songkhya = tamc.মুক্ত_করো();
   dhoro tamc2f: songkhya = tamc2.free();

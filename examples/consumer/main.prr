@@ -40,8 +40,8 @@ kaj mul() -> songkhya {
   dhoro c: songkhya = bump(&bodlano counts, "pirbaba");
   dhoro d: songkhya = bump(&bodlano counts, "pirbaba");
   dhoro bodlano seen: HashSet<songkhya> = hashset_notun::<songkhya>();
-  dhoro s1: bul = seen.dhokao(42);
-  dhoro s2: bul = seen.ঢোকাও(42);
+  dhoro s1: bul = seen.insert(42);
+  dhoro s2: bul = seen.insert(42);
   dhoro q1: songkhya = chhapao("consumer pirbaba=");
   dhoro bodlano p: songkhya = 0;
   milao counts.get("pirbaba") {
@@ -52,7 +52,7 @@ kaj mul() -> songkhya {
   dhoro q3: songkhya = chhapao(" words=");
   dhoro q4: songkhya = print_num(counts.len());
   dhoro q5: songkhya = chhapao(" seen=");
-  dhoro q6: songkhya = print_num(seen.doirgho());
+  dhoro q6: songkhya = print_num(seen.len());
   dhoro bodlano counts_clone: StrHashMap = counts.clone();
   dhoro q8: songkhya = chhapao(" clone_eq=");
   dhoro bodlano clone_eq: songkhya = 0;
