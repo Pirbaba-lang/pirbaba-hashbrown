@@ -539,7 +539,7 @@ kaj mul() -> songkhya {
   dhoro am9: bul = e9.modify_entry(|v: songkhya| -> songkhya { ferot v + 1; });
   total = total + 1; pass = pass + eq_num("and_modify vacant+or_insert", e9.or_insert(7), 7);
   dhoro bodlano ev: songkhya = 0;
-  total = total + 1; pass = pass + eq_bool("entry get_mut", e8.get_mut(&bodlano ev), sotto);
+  total = total + 1; pass = pass + eq_bool("entry get_mut", e8.get_value_mut(&bodlano ev), sotto);
   total = total + 1; pass = pass + eq_num("entry get_mut val", ev, 51);
   dhoro bodlano ek: songkhya = 0;
   total = total + 1; pass = pass + eq_bool("entry remove_entry", e8.remove_entry(&bodlano ek, &bodlano ev), sotto);

@@ -1378,7 +1378,7 @@ bastobayon<K, V> Entry<K, V> {
     dhoro purano: bikolpo<V> = ami.insert(val);
     ferot purano;
   }
-  kaj get_mut(&bodlano ami, val_out: &bodlano V) -> bul {
+  kaj get_value_mut(&bodlano ami, val_out: &bodlano V) -> bul {
     dhoro st: songkhya = hb_w(ami.st, 0);
     jodi st != 0 {
       dhoro idx: songkhya = hb_find_word(st, hb_w(ami.st, 1));
@@ -1458,7 +1458,7 @@ bastobayon<K, V> Entry<K, V> {
   kaj nahole_chabi_baniye(&bodlano ami, f: kaj(songkhya) -> V) -> V { ferot ami.or_insert_with_key(f); }
   kaj nahole_sadharon(&bodlano ami) -> V { ferot ami.or_insert_default(); }
   kaj ar_bodlao(&bodlano ami, f: kaj(songkhya) -> songkhya) -> bul { ferot ami.modify_entry(f); }
-  kaj bodlano_pao(&bodlano ami, man_out: &bodlano V) -> bul { ferot ami.get_mut(man_out); }
+  kaj bodlano_pao(&bodlano ami, man_out: &bodlano V) -> bul { ferot ami.get_value_mut(man_out); }
   kaj jora_dhokao(&bodlano ami, man: V) -> bikolpo<V> { ferot ami.insert_entry(man); }
   kaj jora_sorao(&bodlano ami, chabi_out: &bodlano K, man_out: &bodlano V) -> bul { ferot ami.remove_entry(chabi_out, man_out); }
   kaj chabi_bodlao(&bodlano ami, notun_chabi: K) -> bikolpo<K> { ferot ami.replace_key(notun_chabi); }
@@ -2411,7 +2411,7 @@ bastobayon StrEntry {
   kaj nahole_chabi_baniye(&bodlano ami, f: kaj(&lekha) -> songkhya) -> songkhya { ferot ami.or_insert_with_key(f); }
   kaj nahole_sadharon(&bodlano ami) -> songkhya { ferot ami.or_insert_default(); }
   kaj ar_bodlao(&bodlano ami, f: kaj(songkhya) -> songkhya) -> StrEntry { ferot ami.modify_entry(f); }
-  kaj bodlano_pao(&bodlano ami, man_out: &bodlano songkhya) -> bul { ferot ami.get_mut(man_out); }
+  kaj bodlano_pao(&bodlano ami, man_out: &bodlano songkhya) -> bul { ferot ami.get_value_mut(man_out); }
   kaj jora_dhokao(&bodlano ami, man: songkhya) -> bikolpo<songkhya> { ferot ami.insert_entry(man); }
   kaj jora_sorao(&bodlano ami, chabi_out: &bodlano nijlekha, man_out: &bodlano songkhya) -> bul { ferot ami.remove_entry(chabi_out, man_out); }
   kaj mukto_koro(&bodlano ami) -> songkhya { ferot ami.free(); }
