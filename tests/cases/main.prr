@@ -672,7 +672,8 @@ kaj step5_cases(pass_out: &bodlano songkhya, total_out: &bodlano songkhya) -> so
   total = total + 1; pass = pass + eq_bool("clone_from adopt eq", small.eq(&src), sotto);
   dhoro so: bikolpo<songkhya> = small.insert(777, 1);
   total = total + 1; pass = pass + eq_bool("clone_from independence", src.contains_key(777), mittha);
-  total = total + 1; pass = pass + eq_bool("clone_from self", hashmap_clone_from(&bodlano src, &src), sotto);
+  dhoro src_alias: HashMap<songkhya, songkhya> = HashMap { st: src.st };
+  total = total + 1; pass = pass + eq_bool("clone_from self", hashmap_clone_from(&bodlano src, &src_alias), sotto);
   // set clone_from + from_values
   dhoro bodlano sset: HashSet<songkhya> = hashset_from_values3(5, 5, 9);
   total = total + 1; pass = pass + eq_num("set from_values3 dedup len", sset.len(), 2);

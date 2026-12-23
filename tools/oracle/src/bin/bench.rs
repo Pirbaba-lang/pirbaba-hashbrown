@@ -527,7 +527,7 @@ fn str_entry(keys: &Keys) -> (u64, i64) {
             for key in &keys.str_keys {
                 let value = match map.raw_entry_mut().from_key(key.as_str()) {
                     RawEntryMut::Occupied(entry) => *entry.into_mut(),
-                    RawEntryMut::Vacant(entry) => *entry.insert(key.clone(), -1),
+                    RawEntryMut::Vacant(entry) => *entry.insert(key.clone(), -1).1,
                 };
                 round_sum = round_sum.wrapping_add(value);
             }

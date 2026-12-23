@@ -93,7 +93,8 @@ kaj print_num(n: songkhya) -> songkhya {
   dhoro bodlano mag: osongkhya64 = rupantor::<osongkhya64>(n);
   jodi n < 0 {
     dhoro m: songkhya = chhapao("-");
-    mag = 0 - mag;
+    dhoro umax: osongkhya64 = 18446744073709551615;
+    mag = (mag ^ umax) + 1;
   }
   jodi mag == 0 { ferot chhapao("0"); }
   dhoro bodlano rev: osongkhya64 = 0;
