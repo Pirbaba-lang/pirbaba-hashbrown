@@ -1378,16 +1378,6 @@ bastobayon<K, V> Entry<K, V> {
     }
     ferot ami.or_insert(f());
   }
-  kaj or_insert_with_key(&bodlano ami, f: kaj(songkhya) -> V) -> V {
-    dhoro st: songkhya = hb_w(ami.st, 0);
-    dhoro k: songkhya = hb_w(ami.st, 1);
-    jodi st == 0 { ferot f(k); }
-    jodi hb_get_word(st, hb_w(ami.st, 1), hb_w(st, 9)) {
-      ferot rupantor::<V>(hb_w(hb_w(st, 9), 0));
-    }
-    dhoro made: V = f(k);
-    ferot ami.or_insert(made);
-  }
   // Returns a handle to the same entry buffer for chaining
   // (upstream returns Self); free only one of the handles.
   kaj and_modify(&bodlano ami, f: kaj(V) -> V) -> Entry {
@@ -1443,6 +1433,16 @@ bastobayon<K, V> Entry<K, V> {
     dhoro r: songkhya = mukto(ami.st);
     ami.st = 0;
     ferot r;
+  }
+  kaj or_insert_with_key(&bodlano ami, f: kaj(songkhya) -> V) -> V {
+    dhoro st: songkhya = hb_w(ami.st, 0);
+    dhoro k: songkhya = hb_w(ami.st, 1);
+    jodi st == 0 { ferot f(k); }
+    jodi hb_get_word(st, hb_w(ami.st, 1), hb_w(st, 9)) {
+      ferot rupantor::<V>(hb_w(hb_w(st, 9), 0));
+    }
+    dhoro made: V = f(k);
+    ferot ami.or_insert(made);
   }
   kaj dokhol_ache(&ami) -> bul { ferot ami.is_occupied(); }
   kaj khali_ache(&ami) -> bul { ferot ami.is_vacant(); }
