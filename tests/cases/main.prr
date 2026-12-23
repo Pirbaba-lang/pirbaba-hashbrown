@@ -107,6 +107,20 @@ kaj table_key_hash(key: songkhya) -> songkhya {
 kaj table_word_hasher(el: songkhya) -> songkhya {
   ferot table_key_hash(el / 10000);
 }
+kaj disjoint_eq_12(which: songkhya, el: songkhya) -> bul {
+  jodi which == 0 { jodi el / 10000 == 1 { ferot sotto; } ferot mittha; }
+  jodi el / 10000 == 2 { ferot sotto; }
+  ferot mittha;
+}
+kaj disjoint_eq_11(which: songkhya, el: songkhya) -> bul {
+  jodi el / 10000 == 1 { ferot sotto; }
+  ferot mittha;
+}
+kaj disjoint_eq_1_4242(which: songkhya, el: songkhya) -> bul {
+  jodi which == 0 { jodi el / 10000 == 1 { ferot sotto; } ferot mittha; }
+  jodi el / 10000 == 4242 { ferot sotto; }
+  ferot mittha;
+}
 kaj table_str_hasher(s: &lekha) -> songkhya {
   ferot my_str_hash(s);
 }
@@ -1817,36 +1831,19 @@ kaj mul() -> songkhya {
   dhoro bodlano dj2: songkhya = 0;
   dhoro bodlano dji1: songkhya = 0 - 1;
   dhoro bodlano dji2: songkhya = 0 - 1;
-  dhoro dj_mask: songkhya = hashtable_get_disjoint_mut2(&bodlano ht, table_key_hash(1), table_key_hash(2), |which: songkhya, el: songkhya| -> bul {
-    jodi which == 0 { jodi el / 10000 == 1 { ferot sotto; } ferot mittha; }
-    jodi el / 10000 == 2 { ferot sotto; }
-    ferot mittha;
-  }, &bodlano dj1, &bodlano dj2, &bodlano dji1, &bodlano dji2);
+  dhoro dj_mask: songkhya = hashtable_get_disjoint_mut2(&bodlano ht, table_key_hash(1), table_key_hash(2), disjoint_eq_12, &bodlano dj1, &bodlano dj2, &bodlano dji1, &bodlano dji2);
   total = total + 1; pass = pass + eq_num("disjoint mask", dj_mask, 3);
   total = total + 1; pass = pass + eq_num("disjoint out1 key", dj1 / 10000, 1);
   total = total + 1; pass = pass + eq_num("disjoint out2 key", dj2 / 10000, 2);
   total = total + 1; pass = pass + eq_bool("disjoint indices differ", dji1 != dji2, sotto);
-  dhoro dj_overlap: songkhya = hashtable_get_disjoint_mut2(&bodlano ht, table_key_hash(1), table_key_hash(1), |which: songkhya, el: songkhya| -> bul {
-    jodi el / 10000 == 1 { ferot sotto; }
-    ferot mittha;
-  }, &bodlano dj1, &bodlano dj2, &bodlano dji1, &bodlano dji2);
+  dhoro dj_overlap: songkhya = hashtable_get_disjoint_mut2(&bodlano ht, table_key_hash(1), table_key_hash(1), disjoint_eq_11, &bodlano dj1, &bodlano dj2, &bodlano dji1, &bodlano dji2);
   total = total + 1; pass = pass + eq_num("disjoint overlap reported", dj_overlap, 0 - 1);
-  dhoro dj_many: songkhya = hashtable_get_many_mut2(&bodlano ht, table_key_hash(1), table_key_hash(1), |which: songkhya, el: songkhya| -> bul {
-    jodi el / 10000 == 1 { ferot sotto; }
-    ferot mittha;
-  }, &bodlano dj1, &bodlano dj2, &bodlano dji1, &bodlano dji2);
+  dhoro dj_many: songkhya = hashtable_get_many_mut2(&bodlano ht, table_key_hash(1), table_key_hash(1), disjoint_eq_11, &bodlano dj1, &bodlano dj2, &bodlano dji1, &bodlano dji2);
   total = total + 1; pass = pass + eq_num("many overlap reported", dj_many, 0 - 1);
-  dhoro dj_unchecked: songkhya = hashtable_get_disjoint_unchecked_mut2(&bodlano ht, table_key_hash(1), table_key_hash(1), |which: songkhya, el: songkhya| -> bul {
-    jodi el / 10000 == 1 { ferot sotto; }
-    ferot mittha;
-  }, &bodlano dj1, &bodlano dj2, &bodlano dji1, &bodlano dji2);
+  dhoro dj_unchecked: songkhya = hashtable_get_disjoint_unchecked_mut2(&bodlano ht, table_key_hash(1), table_key_hash(1), disjoint_eq_11, &bodlano dj1, &bodlano dj2, &bodlano dji1, &bodlano dji2);
   total = total + 1; pass = pass + eq_num("unchecked disjoint mask safe", dj_unchecked, 3);
   total = total + 1; pass = pass + eq_bool("unchecked disjoint same bucket", dji1 == dji2, sotto);
-  dhoro dj_missing: songkhya = hashtable_get_many_unchecked_mut2(&bodlano ht, table_key_hash(1), table_key_hash(4242), |which: songkhya, el: songkhya| -> bul {
-    jodi which == 0 { jodi el / 10000 == 1 { ferot sotto; } ferot mittha; }
-    jodi el / 10000 == 4242 { ferot sotto; }
-    ferot mittha;
-  }, &bodlano dj1, &bodlano dj2, &bodlano dji1, &bodlano dji2);
+  dhoro dj_missing: songkhya = hashtable_get_many_unchecked_mut2(&bodlano ht, table_key_hash(1), table_key_hash(4242), disjoint_eq_1_4242, &bodlano dj1, &bodlano dj2, &bodlano dji1, &bodlano dji2);
   total = total + 1; pass = pass + eq_num("many unchecked missing mask", dj_missing, 1);
   // clone / eq / debug / alloc
   dhoro bodlano ht_clone: HashTable = hashtable_clone(&ht);

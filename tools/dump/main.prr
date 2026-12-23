@@ -1576,6 +1576,8 @@ kaj table_seq_step4(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: 
       ferot mittha;
     };
     jodi kind < 30 {
+      hasher = caller_hash_word;
+      jodi collide { hasher = caller_hash_collide; }
       dhoro bodlano e: TableEntry = hashtable_entry(&bodlano table, hash, eqf, hasher);
       dhoro occ: bul = table_entry_is_occupied(&e);
       dhoro inserted: songkhya = table_entry_or_insert(&bodlano e, key);
@@ -1593,6 +1595,8 @@ kaj table_seq_step4(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: 
         kichu(v) => { dup = sotto; }
         nei => { dup = mittha; }
       }
+      hasher = caller_hash_word;
+      jodi collide { hasher = caller_hash_collide; }
       dhoro bodlano occ: TableOccupiedEntry = hashtable_insert_unique(&bodlano table, hash, key, hasher);
       dhoro occf: songkhya = table_occupied_free(&bodlano occ);
       dhoro a: songkhya = chhapao("insu ");
@@ -1691,8 +1695,12 @@ kaj table_seq_step4(letter: &lekha, seed: osongkhya64, ops: songkhya, keyspace: 
       dhoro j: songkhya = chhapao_line("");
     } nahole jodi kind < 95 {
       jodi val % 2 == 0 {
+        hasher = caller_hash_word;
+        jodi collide { hasher = caller_hash_collide; }
         dhoro ok: bul = hashtable_reserve(&bodlano table, 50, hasher);
       } nahole {
+        hasher = caller_hash_word;
+        jodi collide { hasher = caller_hash_collide; }
         dhoro z: songkhya = hashtable_shrink_to_fit(&bodlano table, hasher);
       }
       dhoro bodlano sum: songkhya = 0;
