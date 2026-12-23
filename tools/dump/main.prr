@@ -1407,9 +1407,10 @@ kaj custom_char_seq_step3(letter: &lekha, seed: osongkhya64, ops: songkhya, keys
           dhoro p6: songkhya = print_num(v);
         }
         bhul(e2) => {
+          dhoro bodlano e3: OccupiedError<songkhya, songkhya> = e2;
           dhoro p5: songkhya = chhapao(" err=");
-          dhoro p6: songkhya = print_num(occupied_error_value::<songkhya, songkhya>(&e2));
-          dhoro ef2: songkhya = occupied_error_free::<songkhya, songkhya>(&bodlano e2);
+          dhoro p6: songkhya = print_num(occupied_error_value::<songkhya, songkhya>(&e3));
+          dhoro ef2: songkhya = occupied_error_free::<songkhya, songkhya>(&bodlano e3);
         }
       }
       dhoro p7: songkhya = chhapao(" len=");

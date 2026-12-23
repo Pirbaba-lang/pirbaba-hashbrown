@@ -1300,12 +1300,14 @@ kaj mul() -> songkhya {
   total = total + 1; pass = pass + eq_bool("symdiff_assign has 6", xa.contains(6), sotto);
   total = total + 1; pass = pass + eq_bool("symdiff_assign lacks 3", xa.contains(3), mittha);
   dhoro bodlano selfa: HashSet<songkhya> = sa.clone();
-  total = total + 1; pass = pass + eq_num("self union_assign", hashset_union_assign::<songkhya>(&bodlano selfa, &selfa), 0);
-  total = total + 1; pass = pass + eq_num("self intersection_assign", hashset_intersection_assign::<songkhya>(&bodlano selfa, &selfa), 0);
-  total = total + 1; pass = pass + eq_num("self symdiff_assign", hashset_symmetric_difference_assign::<songkhya>(&bodlano selfa, &selfa), 4);
+  dhoro selfa_alias: HashSet<songkhya> = selfa;
+  total = total + 1; pass = pass + eq_num("self union_assign", hashset_union_assign::<songkhya>(&bodlano selfa, &selfa_alias), 0);
+  total = total + 1; pass = pass + eq_num("self intersection_assign", hashset_intersection_assign::<songkhya>(&bodlano selfa, &selfa_alias), 0);
+  total = total + 1; pass = pass + eq_num("self symdiff_assign", hashset_symmetric_difference_assign::<songkhya>(&bodlano selfa, &selfa_alias), 4);
   total = total + 1; pass = pass + eq_num("self symdiff_assign len", selfa.len(), 0);
   dhoro bodlano selfb: HashSet<songkhya> = sa.clone();
-  total = total + 1; pass = pass + eq_num("self difference_assign", hashset_difference_assign::<songkhya>(&bodlano selfb, &selfb), 4);
+  dhoro selfb_alias: HashSet<songkhya> = selfb;
+  total = total + 1; pass = pass + eq_num("self difference_assign", hashset_difference_assign::<songkhya>(&bodlano selfb, &selfb_alias), 4);
   total = total + 1; pass = pass + eq_num("self difference_assign len", selfb.len(), 0);
   dhoro uaf: songkhya = ua.free();
   dhoro iaf: songkhya = ia.free();
@@ -1374,7 +1376,8 @@ kaj mul() -> songkhya {
   total = total + 1; pass = pass + eq_num("str symdiff_assign", sxa.symmetric_difference_assign(&ssb), 2);
   total = total + 1; pass = pass + eq_num("str symdiff_assign len", sxa.len(), 3);
   dhoro bodlano sself: StrHashSet = ssa.clone();
-  total = total + 1; pass = pass + eq_num("str self symdiff_assign", sself.symmetric_difference_assign(&sself), 3);
+  dhoro sself_alias: StrHashSet = sself;
+  total = total + 1; pass = pass + eq_num("str self symdiff_assign", sself.symmetric_difference_assign(&sself_alias), 3);
   total = total + 1; pass = pass + eq_num("str self symdiff len", sself.len(), 0);
   dhoro suaf: songkhya = sua.free();
   dhoro siaf: songkhya = sia.free();
