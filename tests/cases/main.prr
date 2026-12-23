@@ -481,10 +481,13 @@ kaj step4_cases(pass_out: &bodlano songkhya, total_out: &bodlano songkhya) -> so
   dhoro mark_char: songkhya = chhapao_line("MARK char");
   // char codepoint elements (word-typed table, HB13) + trilingual aliases
   dhoro bodlano cht: HashTable = hashtable_notun();
+  dhoro mark_char1: songkhya = chhapao_line("MARK char1");
   dhoro bodlano ch_occ1: TableOccupiedEntry = hashtable_ekok_dhokao(&bodlano cht, 97 * 31, 97, |el: songkhya| -> songkhya { ferot el * 31; });
   dhoro ch_occ1f: songkhya = table_occupied_free(&bodlano ch_occ1);
+  dhoro mark_char2: songkhya = chhapao_line("MARK char2");
   dhoro bodlano ch_occ2: TableOccupiedEntry = হ্যাশটেবিল_একক_ঢোকাও(&bodlano cht, 2437 * 31, 2437, |el: songkhya| -> songkhya { ferot el * 31; });
   dhoro ch_occ2f: songkhya = table_occupied_free(&bodlano ch_occ2);
+  dhoro mark_char3: songkhya = chhapao_line("MARK char3");
   total = total + 1; pass = pass + eq_num("char table len banglish", hashtable_doirgho(&cht), 2);
   total = total + 1; pass = pass + eq_num("char table len bangla", হ্যাশটেবিল_দৈর্ঘ্য(&cht), 2);
   dhoro bodlano ch_found: songkhya = 0;
@@ -493,7 +496,9 @@ kaj step4_cases(pass_out: &bodlano songkhya, total_out: &bodlano songkhya) -> so
     nei => { ch_found = 0; }
   }
   total = total + 1; pass = pass + eq_num("char table find bangla char", ch_found, 1);
+  dhoro mark_char4: songkhya = chhapao_line("MARK char4");
   dhoro chtf: songkhya = হ্যাশটেবিল_মুক্ত_করো(&bodlano cht);
+  dhoro mark_char5: songkhya = chhapao_line("MARK char5");
   dhoro htf: songkhya = hashtable_free(&bodlano ht);
   dhoro mark_str: songkhya = chhapao_line("MARK str");
   // ---- Step 4 StrHashTable ----
